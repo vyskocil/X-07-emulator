@@ -1,0 +1,153 @@
+/*
+ *  EmulC.h
+ *  X-07
+ *
+ *  Created by Vladimir Vyskocil on 12/02/11.
+ *  Copyright 2011 __MyCompanyName__. All rights reserved.
+ *
+ */
+#include <stdint.h>
+#include "Z80.h"
+
+#ifdef __cplusplus
+extern "C" 
+{
+#endif
+
+#define DEBUG_IO 1
+	
+#define NSC800_MEMSIZE 0xFFFF
+#define NSC800_RAMSTART 0x0000
+#define NSC800_RAMEND 0x3FFF+0x1000
+#define NSC800_ROMSTART 0xB000
+#define NSC800_ROMEND 0xFFFF
+
+#define XPCARD_ROMSTART 0x6000
+#define XPCARD_ROMEND (XPCARD_ROMSTART + 0x2000 - 1)
+	
+#define T6834_MEMSIZE 4096
+#define T6834_RAMSTART 0xC000
+#define T6834_RAMEND (T6834_RAMSTART + T6834_MEMSIZE - 1)
+
+#define T6834_VRAMSTART 0xE000
+#define T6834_VRAMEND (T6834_VRAMSTART + 512 - 1)
+
+// Etat de l'emulateur
+typedef	struct _NSC800 {
+	uint8_t Mem[NSC800_MEMSIZE];
+	Z80 Regs;
+    int IntVect;
+} NSC800;
+	
+#define T6834ONOFFSLEEPFLAGS 0xC006
+#define T6834CURSORONOFF 0xC080
+#define T6834KEYBUFSTART 0xC086
+#define T6834KEYBUFEND 0xC088
+#define T6834SCROLLEND 0xC096
+#define T6834SCROLLSTART 0xC09E
+	
+#define T6834UDK 0xC800
+#define T6834UDK1 0xC800
+#define T6834UDK2 0xC82A
+#define T6834UDK3 0xC854
+#define T6834UDK4 0xC87E
+#define T6834UDK5 0xC8A8
+#define T6834UDK6 0xC8D2
+#define T6834UDK7 0xC900
+#define T6834UDK8 0xC92A
+#define T6834UDK9 0xC954
+#define T6834UDK10 0xC97E
+#define T6834UDK11 0xC9A8
+#define T6834UDK12 0xC9D2
+	
+#define T6834UDC1 0xCA00
+#define T6834UDC2 0xCB00
+#define T6834KEYBUF 0xCC00
+#define T6834KEYBUFLEN 0x100 // 256 bytes - 127 keys
+#define T6834SPBUF 0xCE00
+#define T6834SPBUFLEN 0x200
+	
+typedef struct _T6834 {
+    int Reset;
+    uint8_t Mem[T6834_MEMSIZE];
+    uint8_t BufIn[256];
+    int BufInPtr;
+    int NbInputs;
+    uint8_t InF0;
+    uint8_t InF1;
+    uint8_t InF2;
+    uint8_t InF3;
+    uint8_t InF4;
+    uint8_t InF5;
+    uint8_t InF6;
+    uint8_t InF7;
+    uint8_t BufOut[256];
+    int BufOutPtr;
+    int NbOutputs;
+    int IsOutputs;
+    uint8_t OutF0;
+    uint8_t OutF1;
+    uint8_t OutF2;
+    uint8_t OutF3;
+    uint8_t OutF4;
+    uint8_t OutF5;
+    uint8_t OutF6;
+    uint8_t OutF7;
+    int KeyWasPressed;
+    int SystemCmd;
+    int CursorX, CursorY, CursorBlinkCpt;
+    time_t RefTime;
+    uint8_t lockKeys;
+} T6834;
+
+typedef struct _X07State {
+    NSC800 NSC800;
+    T6834 T6834;
+} X07State, *pX07State;
+
+typedef struct _T6834Op {
+    int nbInputs;
+    int nbOutputs;
+    char *descr;
+    void (*fun)(void);
+} T6834Op;
+
+// Fonctions exportée
+int InitX07(const char *path, const char *listing);
+
+Z80 *Registers(void);
+uint8_t *Memory(void);
+pX07State State(void);
+
+void StepX07(void);
+void RunX07(void);
+void setOutZ80Callback(void (*)(uint16_t, uint8_t, char *,  void *), void *);
+void setInZ80Callback(void (*)(uint16_t, uint8_t, void *), void *);
+void setDebugCallback(void (*)(void *), void *);
+
+void T6834Update(void);
+void T6834LogOutputs(void);
+
+void setPsetCallback(void (*)(int, int));
+void setPresetCallback(void (*)(int, int));
+void setLcdOffCallback(void (*)(void));
+void setLcdOnCallback(void (*)(void));
+void setUpdateLcdCallback(void (*)(void));
+void setScrollExetCallback(void (*)(int, int));
+void setLineClearCallback(void (*)(int));
+void setPointCallback(int (*)(int, int));
+void setLineCallback(void (*)(int, int, int, int, int));
+void setCircleCallback(void (*)(int, int, int));
+void setDrawByteCallback(void(*)(int, int, unsigned char));
+
+void KeyPressed(int);
+void SystemCmd(int);
+void StickKey(int, int);
+void StrigKey(int);
+void Strig1Key(int);
+
+int LoadState(char *);
+int SaveState(char *);
+#ifdef __cplusplus
+}
+#endif

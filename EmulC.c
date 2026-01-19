@@ -1,0 +1,1664 @@
+/*
+ *  EmulC.c
+ *  X-07
+ *
+ *  Created by Vladimir Vyskocil on 12/02/11.
+ *  Copyright 2011 __MyCompanyName__. All rights reserved.
+ *
+ */
+
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include "Z80.h"
+#include "EmulC.h"
+#include "defines.h"
+
+// Etat de l'émulateur (RAM, registres,...)
+static X07State X07;
+
+static void T6834Default(void);
+static void T6834Locate(void);
+static void T6834LcdOn(void);
+static void T6834LcdOff(void);
+static void T6834OnState(void);
+static void T6834OffRequest(void);
+static void T6834RamRead(void);
+static void T6834RamWrite(void);
+static void T6834ScrollSet(void);
+static void T6834ScrollExet(void);
+static void T6834LineClear(void);
+static void T6834Point(void);
+static void T6834Pset(void);
+static void T6834Preset(void);
+static void T6834Line(void);
+static void T6834Circle(void);
+static void T6834Peor(void);
+static void T6834CursorOn(void);
+static void T6834CursorOff(void);
+static void T6834ReadUDC(void);
+static void T6834WriteUDC(void);
+static void T6834UDCInit(void);
+static void T6834TimeCall(void);
+static void T6834TimeSet(void);
+static void T6834UDKWrite(void);
+static void T6834UDKRead(void);
+static void T6834SPWrite(void);
+static void T6834SPRead(void);
+static void T6834UDKInit(void);
+static void T6834RequestSleep(void);
+static void T6834Stick(void);
+static void T6834Strig(void);
+static void T6834Strig1(void);
+static void T6834KeyBufferClear(void);
+static void T6834LockKeys(void);
+static void T6834UnlockKeys(void);
+static void T6834TestChr(void);
+static void T6834TestKey(void);
+
+/* Arrow keys
+ * none         : 0
+ * up           : 1
+ * up + right   : 2
+ * right        : 3
+ * right + down : 4
+ * down         : 5
+ * down + left  : 6
+ * left         : 7
+ * up + left    : 8
+ */
+static int stickKeyValue = 0;
+
+/* F6 key
+ * pushed   : 0x00
+ * released : 0xFF
+ */
+static int strigKeyValue = 0xFF;
+
+/* Spacebar key
+ * pushed   : 0x00
+ * released : 0xFF
+ */
+static int strig1KeyValue = 0xFF;
+
+
+static T6834Op T6834Ops[] = {
+	{1,0,"Dummy",T6834Default},                 // 0x00
+	{1,8,"Time Call",T6834TimeCall},            // 0x01
+	{1,1,"Stick",T6834Stick},                   // 0x02
+	{1,1,"Strig",T6834Strig},                   // 0x03
+	{1,1,"Strig1",T6834Strig1},                 // 0x04
+	{3,1,"Ram Read",T6834RamRead},              // 0x05
+	{4,0,"Ram Write",T6834RamWrite},            // 0x06
+	{3,0,"Scroll Set",T6834ScrollSet},          // 0x07
+	{1,0,"Scroll Exet",T6834ScrollExet},        // 0x08
+	{2,0,"Line Clear",T6834LineClear},          // 0x09
+	{9,0,"Time Set",T6834TimeSet},              // 0x0A
+	{1,0,"Day of Week",T6834Default},           // 0x0B
+	{9,0,"Alarm Set",T6834Default},             // 0x0C
+	{1,0,"Buzzer Off",T6834Default},            // 0x0D
+	{1,0,"Buzzer On",T6834Default},             // 0x0E
+	{2,120,"Line Bit Read", T6834Default},      // 0x0F
+	{3,1,"Point",T6834Point},                   // 0x10
+	{3,0,"Pset",T6834Pset},                     // 0x11
+	{3,0,"Preset",T6834Preset},                 // 0x12
+	{3,0,"Peor",T6834Peor},                     // 0x13
+	{5,0,"Line",T6834Line},                     // 0x14
+	{4,0,"Circle",T6834Circle},                 // 0x15
+	{-1,0,"Write UDK",T6834UDKWrite},           // 0x16
+	{2,-1,"Read UDK",T6834UDKRead},             // 0x17
+	{1,0,"UDK On",T6834Default},                // 0x18
+	{1,0,"UDK Off",T6834Default},               // 0x19
+	{10,0,"Write UDC",T6834WriteUDC},           // 0x1A
+	{2,8,"Read UDC",T6834ReadUDC},              // 0x1B
+	{1,0,"UDC Init",T6834UDCInit},              // 0x1C
+	{-1,0,"Write Start Program",T6834SPWrite},  // 0x1D
+	{-1,0,"Write SP Cont",T6834Default},        // 0x1E
+	{1,0,"SP On",T6834Default},                 // 0x1F
+	{1,0,"SP Off",T6834Default},                // 0X20
+	{1,-1,"SP Read",T6834SPRead},               // 0x21
+	{1,1,"On State",T6834OnState},              // 0x22
+	{1,0,"Off Request",T6834OffRequest},        // 0x23
+	{4,0,"Locate",T6834Locate},                 // 0x24
+	{1,0,"Cursor On",T6834CursorOn},            // 0x25
+	{1,0,"Cursor Off",T6834CursorOff},          // 0x26
+	{3,1,"Test Key", T6834TestKey},             // 0x27
+	{2,1,"Test Chr",T6834TestChr},              // 0x28
+	{1,0,"Reset seconds",T6834Default},         // 0x29
+	{2,0,"Set Date Data",T6834Default},         // 0x2A
+	{1,0,"Lcd Off",T6834LcdOff},                // 0x2B
+	{1,0,"Lcd On",T6834LcdOn},                  // 0x2C
+	{1,0,"Key Buffer Clear",T6834KeyBufferClear},   // 0x2D
+    {1,0,"Cls Screen",T6834Default},            // 0x2E
+	{1,0,"Home",T6834Default},                  // 0x2F
+	{1,0,"Show UDK",T6834Default},              // 0x30
+	{1,0,"Hide UDK",T6834Default},              // 0x31
+	{1,0,"Repeat Key On",T6834Default},         // 0x32
+	{1,0,"Repeat Key Off",T6834Default},        // 0x33
+	{1,0,"Set Kana",T6834Default},              // 0x34
+	{-1,0,"Write UDK Cont",T6834Default},       // 0x35
+	{1,8,"Read Alarm",T6834Default},            // 0x36
+	{1,1,"Buzer Zero",T6834Default},            // 0x37
+	{1,0,"Click Off",T6834Default},             // 0x38
+	{1,0,"Click On",T6834Default},              // 0x39
+	{1,0,"Locate Close",T6834Default},          // 0x3A
+	{1,0,"Lock Keys",T6834UnlockKeys},          // 0x3B
+	{1,0,"Unlock Keys",T6834LockKeys},          // 0x3C
+	{1,0,"Exec Start Programme",T6834Default},  // 0x3D
+    {1,0,"No Exec Start Programme",T6834Default},  // 0x3E
+	{1,0,"Request Sleep",T6834RequestSleep},    // 0x3F
+	{1,0,"UDK Init",T6834UDKInit},              // 0x40
+	{9,0,"Write Char",T6834Default},            // 0x41
+	{1,8,"Read Char",T6834Default},             // 0x42
+	{3,2,"Scan Right",T6834Default},            // 0x43
+	{3,2,"Scan Left",T6834Default},             // 0x44
+	{1,1,"Time Check",T6834Default},            // 0x45
+	{1,1,"Alarm Check",T6834Default}            // 0x46
+};
+
+static uint8_t Cursor[][8] = {
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0xF8,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00}
+};
+
+static uint8_t Fonts[][8] = {
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	
+	{0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x20,0x20,0x20,0x20,0x20,0x00,0x20,0x00},
+	{0x50,0x50,0x50,0x00,0x00,0x00,0x00,0x00},
+	{0x50,0x50,0xF8,0x50,0xF8,0x50,0x50,0x00},
+	{0x20,0x78,0xA0,0x70,0x28,0xF0,0x20,0x00},
+	{0xC0,0xC8,0x10,0x20,0x40,0x98,0x18,0x00},
+	{0x40,0xA0,0xA0,0x40,0xA8,0x90,0x68,0x00},
+	{0x10,0x20,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x10,0x20,0x40,0x40,0x40,0x20,0x10,0x00},
+	{0x40,0x20,0x10,0x10,0x10,0x20,0x40,0x00},
+	{0x00,0x20,0xA8,0x70,0xA8,0x20,0x00,0x00},
+	{0x00,0x20,0x20,0xF8,0x20,0x20,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x60,0x20,0x40,0x00},
+	{0x00,0x00,0x00,0xF8,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x60,0x60,0x00},
+	{0x00,0x08,0x10,0x20,0x40,0x80,0x00,0x00},
+	{0x70,0x88,0x98,0xA8,0xC8,0x88,0x70,0x00},
+	{0x20,0x60,0x20,0x20,0x20,0x20,0x70,0x00},
+	{0x70,0x88,0x08,0x30,0x40,0x80,0xF8,0x00},
+	{0x70,0x88,0x08,0x30,0x08,0x88,0x70,0x00},
+	{0x10,0x30,0x50,0x90,0xF8,0x10,0x10,0x00},
+	{0xF8,0x80,0xF0,0x08,0x08,0x88,0x70,0x00},
+	{0x30,0x40,0x80,0xF0,0x88,0x88,0x70,0x00},
+	{0xF8,0x08,0x10,0x20,0x40,0x40,0x40,0x00},
+	{0x70,0x88,0x88,0x70,0x88,0x88,0x70,0x00},
+	{0x70,0x88,0x88,0x78,0x08,0x10,0x60,0x00},
+	{0x00,0x60,0x60,0x00,0x60,0x60,0x00,0x00},
+	{0x00,0x60,0x60,0x00,0x60,0x20,0x40,0x00},
+	{0x10,0x20,0x40,0x80,0x40,0x20,0x10,0x00},
+	{0x00,0x00,0xF8,0x00,0xF8,0x00,0x00,0x00},
+	{0x40,0x20,0x10,0x08,0x10,0x20,0x40,0x00},
+	{0x70,0x88,0x08,0x10,0x20,0x00,0x20,0x00},
+	{0x70,0x88,0xB8,0xA8,0xB8,0x80,0x78,0x00},
+	{0x70,0x88,0x88,0xF8,0x88,0x88,0x88,0x00},
+	{0xF0,0x88,0x88,0xF0,0x88,0x88,0xF0,0x00},
+	{0x70,0x88,0x80,0x80,0x80,0x88,0x70,0x00},
+	{0xE0,0x90,0x88,0x88,0x88,0x90,0xE0,0x00},
+	{0xF8,0x80,0x80,0xF0,0x80,0x80,0xF8,0x00},
+	{0xF8,0x80,0x80,0xF0,0x80,0x80,0x80,0x00},
+	{0x70,0x88,0x80,0xB8,0x88,0x98,0x68,0x00},
+	{0x88,0x88,0x88,0xF8,0x88,0x88,0x88,0x00},
+	{0x70,0x20,0x20,0x20,0x20,0x20,0x70,0x00},
+	{0x38,0x10,0x10,0x10,0x10,0x90,0x60,0x00},
+	{0x88,0x90,0xA0,0xC0,0xA0,0x90,0x88,0x00},
+	{0x80,0x80,0x80,0x80,0x80,0x80,0xF8,0x00},
+	{0x88,0xD8,0xA8,0xA8,0x88,0x88,0x88,0x00},
+	{0x88,0x88,0xC8,0xA8,0x98,0x88,0x88,0x00},
+	{0x70,0x88,0x88,0x88,0x88,0x88,0x70,0x00},
+	{0xF0,0x88,0x88,0xF0,0x80,0x80,0x80,0x00},
+	{0x70,0x88,0x88,0x88,0xA8,0x90,0x68,0x00},
+	{0xF0,0x88,0x88,0xF0,0xA0,0x90,0x88,0x00},
+	{0x70,0x88,0x80,0x70,0x08,0x88,0x70,0x00},
+	{0xF8,0x20,0x20,0x20,0x20,0x20,0x20,0x00},
+	{0x88,0x88,0x88,0x88,0x88,0x88,0x70,0x00},
+	{0x88,0x88,0x88,0x88,0x88,0x50,0x20,0x00},
+	{0x88,0x88,0x88,0x88,0xA8,0xA8,0x50,0x00},
+	{0x88,0x88,0x50,0x20,0x50,0x88,0x88,0x00},
+	{0x88,0x88,0x50,0x20,0x20,0x20,0x20,0x00},
+	{0xF8,0x08,0x10,0x20,0x40,0x80,0xF8,0x00},
+	{0x70,0x40,0x40,0x40,0x40,0x40,0x70,0x00},
+	{0x88,0x50,0x20,0xF8,0x20,0xF8,0x20,0x00},
+	{0x70,0x10,0x10,0x10,0x10,0x10,0x70,0x00},
+	{0x20,0x50,0x88,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x00,0x00,0x00,0x00,0xF8,0x00},
+	{0x40,0x20,0x00,0x00,0x00,0x00,0x00,0x00},
+	{0x00,0x00,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x80,0x80,0xF0,0x88,0x88,0x88,0xF0,0x00},
+	{0x00,0x00,0x70,0x80,0x80,0x80,0x70,0x00},
+	{0x08,0x08,0x78,0x88,0x88,0x88,0x78,0x00},
+	{0x00,0x00,0x70,0x88,0xF8,0x80,0x78,0x00},
+	{0x18,0x20,0x78,0x20,0x20,0x20,0x20,0x00},
+	{0x00,0x00,0x78,0x88,0x78,0x08,0xF0,0x00},
+	{0x00,0x80,0x80,0xF0,0x88,0x88,0x88,0x00},
+	{0x00,0x20,0x00,0x60,0x20,0x20,0x70,0x00},
+	{0x10,0x00,0x30,0x10,0x10,0x10,0x60,0x00},
+	{0x40,0x40,0x48,0x50,0x60,0x50,0x48,0x00},
+	{0x60,0x20,0x20,0x20,0x20,0x20,0x70,0x00},
+	{0x00,0x00,0x50,0xA8,0xA8,0xA8,0xA8,0x00},
+	{0x00,0x00,0xB0,0x48,0x48,0x48,0x48,0x00},
+	{0x00,0x00,0x70,0x88,0x88,0x88,0x70,0x00},
+	{0x00,0x00,0xF0,0x88,0xF0,0x80,0x80,0x00},
+	{0x00,0x00,0x78,0x88,0x78,0x08,0x08,0x00},
+	{0x00,0x00,0x58,0x60,0x40,0x40,0x40,0x00},
+	{0x00,0x00,0x78,0x80,0x70,0x08,0xF0,0x00},
+	{0x20,0x20,0x78,0x20,0x20,0x20,0x18,0x00},
+	{0x00,0x00,0x90,0x90,0x90,0x90,0x68,0x00},
+	{0x00,0x00,0x88,0x88,0x88,0x50,0x20,0x00},
+	{0x00,0x00,0x88,0x88,0xA8,0xA8,0x50,0x00},
+	{0x00,0x00,0xC8,0x30,0x20,0x60,0x98,0x00},
+	{0x00,0x00,0x88,0x88,0x78,0x08,0x70,0x00},
+	{0x00,0x00,0xF8,0x10,0x20,0x40,0xF8,0x00},
+	{0x10,0x20,0x20,0x40,0x20,0x20,0x10,0x00},
+	{0x20,0x20,0x20,0x00,0x20,0x20,0x20,0x00},
+	{0x40,0x20,0x20,0x10,0x20,0x20,0x40,0x00},
+	{0x40,0xA8,0x10,0x00,0x00,0x00,0x00,0x00},
+	{0x20,0x00,0x20,0x40,0x80,0x88,0x70,0x00},
+	{0x00,0x20,0x70,0xF8,0xF8,0x20,0x70,0x00},
+	{0x00,0xD8,0xF8,0xF8,0x70,0x70,0x20,0x00},
+	{0x00,0x70,0x70,0xF8,0xF8,0x20,0x70,0x00},
+	{0x00,0x20,0x70,0xF8,0xF8,0x70,0x20,0x00},
+	{0x00,0x70,0x88,0x88,0x88,0x70,0x00,0x00},
+	{0x00,0x70,0xF8,0xF8,0xF8,0x70,0x00,0x00},
+	{0x50,0x00,0x70,0x88,0xF8,0x88,0x88,0x00},
+	{0x20,0x50,0x20,0x70,0x88,0xF8,0x88,0x00},
+	{0x50,0x00,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x40,0x20,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x20,0x88,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x10,0x20,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x20,0x20,0x70,0x08,0x78,0x88,0x78,0x00},
+	{0x70,0x08,0x78,0x88,0x78,0x00,0xF8,0x00},
+	{0x50,0x00,0x70,0x20,0x20,0x20,0x70,0x00},
+	{0x50,0x00,0x00,0x60,0x20,0x20,0x70,0x00},
+	{0x40,0x20,0x00,0x60,0x20,0x20,0x70,0x00},
+	{0x20,0x88,0x00,0x60,0x20,0x20,0x70,0x00},
+	{0x10,0x20,0x00,0x60,0x20,0x20,0x70,0x00},
+	{0x50,0x00,0x88,0x88,0x88,0x88,0x70,0x00},
+	{0x50,0x00,0x90,0x90,0x90,0x90,0x68,0x00},
+	{0x40,0x20,0x90,0x90,0x90,0x90,0x68,0x00},
+	{0x20,0x88,0x00,0x90,0x90,0x90,0x68,0x00},
+	{0x10,0x20,0x90,0x90,0x90,0x90,0x68,0x00},
+	{0x10,0x20,0xF8,0x80,0xF0,0x80,0xF8,0x00},
+	{0x50,0x00,0x70,0x88,0xF8,0x80,0x78,0x00},
+	{0x40,0x20,0x70,0x88,0xF8,0x80,0x78,0x00},
+	{0x20,0x88,0x70,0x88,0xF8,0x80,0x78,0x00},
+	{0x10,0x20,0x70,0x88,0xF8,0x80,0x78,0x00},
+	{0x50,0x00,0x70,0x88,0x88,0x88,0x70,0x00},
+	{0x50,0x00,0x00,0x70,0x88,0x88,0x70,0x00},
+	{0x40,0x20,0x00,0x70,0x88,0x88,0x70,0x00},
+	{0x38,0x20,0x20,0x20,0xA0,0x60,0x20,0x00},
+	{0x00,0x00,0x00,0x00,0x20,0x50,0x20,0x00},
+	{0x70,0x40,0x40,0x40,0x40,0x40,0x40,0x00},
+	{0x10,0x10,0x10,0x10,0x10,0x10,0x70,0x00},
+	{0x00,0x00,0x00,0x00,0x40,0x20,0x10,0x00},
+	{0x00,0x00,0x00,0x00,0x20,0x70,0x20,0x00},
+	{0xF8,0x08,0xF8,0x08,0x08,0x10,0x20,0x00},
+	{0x00,0x00,0xF8,0x08,0x30,0x20,0x40,0x00},
+	{0x00,0x00,0x18,0x60,0xA0,0x20,0x20,0x00},
+	{0x00,0x00,0x20,0xF8,0x88,0x10,0x20,0x00},
+	{0x00,0x00,0xF8,0x20,0x20,0x20,0xF8,0x00},
+	{0x00,0x00,0x10,0xF8,0x30,0x50,0x90,0x00},
+	{0x00,0x00,0x40,0xF8,0x48,0x50,0x40,0x00},
+	{0x00,0x00,0x70,0x10,0x10,0x10,0xF8,0x00},
+	{0x00,0x00,0xF0,0x10,0xF0,0x10,0xF0,0x00},
+	{0x00,0x00,0xA8,0xA8,0x08,0x10,0x20,0x00},
+	{0x00,0x00,0x00,0x70,0x00,0x00,0x00,0x00},
+	{0xF8,0x08,0x28,0x30,0x20,0x20,0x40,0x00},
+	{0x08,0x10,0x30,0x50,0x90,0x10,0x10,0x00},
+	{0x20,0xF8,0x88,0x08,0x08,0x10,0x20,0x00},
+	{0xF8,0x20,0x20,0x20,0x20,0x20,0xF8,0x00},
+	{0x10,0xF8,0x10,0x30,0x50,0x90,0x10,0x00},
+	{0x40,0xF8,0x48,0x48,0x48,0x48,0x98,0x00},
+	{0x20,0xF8,0x20,0x20,0xF8,0x20,0x20,0x00},
+	{0x78,0x48,0x88,0x08,0x08,0x10,0x20,0x00},
+	{0x40,0x78,0x90,0x10,0x10,0x20,0x40,0x00},
+	{0xF8,0x08,0x08,0x08,0x08,0x08,0xF8,0x00},
+	{0x50,0xF8,0x50,0x50,0x10,0x20,0x40,0x00},
+	{0xC0,0x00,0xC8,0x08,0x08,0x10,0xE0,0x00},
+	{0xF8,0x08,0x08,0x10,0x20,0x50,0x88,0x00},
+	{0x40,0xF8,0x48,0x40,0x40,0x40,0x38,0x00},
+	{0x88,0x48,0x08,0x08,0x08,0x10,0x20,0x00},
+	{0x78,0x48,0x88,0x38,0x08,0x10,0x20,0x00},
+	{0xF8,0x20,0xF8,0x20,0x20,0x40,0x80,0x00},
+	{0xA8,0xA8,0xA8,0x08,0x08,0x10,0x20,0x00},
+	{0x70,0x00,0xF8,0x20,0x20,0x40,0x80,0x00},
+	{0x40,0x40,0x40,0x60,0x50,0x40,0x40,0x00},
+	{0x20,0xF8,0x20,0x20,0x20,0x40,0x80,0x00},
+	{0x70,0x00,0x00,0x00,0x00,0x00,0xF8,0x00},
+	{0xF8,0x08,0x08,0x50,0x20,0x50,0x88,0x00},
+	{0x20,0xF8,0x10,0x20,0x70,0xA8,0x20,0x00},
+	{0x08,0x08,0x08,0x08,0x10,0x20,0x40,0x00},
+	{0x50,0x50,0x50,0x48,0x48,0x48,0x88,0x00},
+	{0x80,0x80,0xF8,0x80,0x80,0x80,0x78,0x00},
+	{0xF8,0x08,0x08,0x08,0x10,0x20,0x40,0x00},
+	{0x40,0xA0,0xA0,0x90,0x10,0x08,0x08,0x00},
+	{0x20,0xF8,0x20,0xA8,0xA8,0xA8,0x20,0x00},
+	{0xF8,0x08,0x08,0x50,0x20,0x10,0x10,0x00},
+	{0xF8,0x00,0x00,0xF8,0x00,0x00,0xF8,0x00},
+	{0x20,0x20,0x40,0x40,0x88,0x88,0xF8,0x00},
+	{0x08,0x08,0x50,0x20,0x30,0x48,0x80,0x00},
+	{0xF8,0x40,0xF8,0x40,0x40,0x40,0x38,0x00},
+	{0x40,0xF8,0x48,0x50,0x40,0x40,0x40,0x00},
+	{0x70,0x10,0x10,0x10,0x10,0x10,0xF8,0x00},
+	{0xF8,0x08,0x08,0xF8,0x08,0x08,0xF8,0x00},
+	{0x70,0x00,0xF8,0x08,0x08,0x10,0x20,0x00},
+	{0x88,0x88,0x88,0x88,0x08,0x10,0x20,0x00},
+	{0x20,0xA0,0xA0,0xA0,0xA0,0xA8,0xB0,0x00},
+	{0x80,0x80,0x80,0x88,0x90,0xA0,0xC0,0x00},
+	{0xF8,0x88,0x88,0x88,0x88,0x88,0xF8,0x00},
+	{0xF8,0x88,0x88,0x08,0x08,0x10,0x20,0x00},
+	{0xC0,0x00,0x08,0x08,0x08,0x10,0xE0,0x00},
+	{0x40,0x20,0x80,0x40,0x00,0x00,0x00,0x00},
+	{0x40,0xA0,0x40,0x00,0x00,0x00,0x00,0x00},
+	{0x20,0x88,0x00,0x70,0x88,0x88,0x70,0x00},
+	{0x10,0x20,0x00,0x70,0x88,0x88,0x70,0x00},
+	{0x00,0x70,0x88,0x88,0x70,0x00,0xF8,0x00},
+	{0x50,0x00,0x88,0x50,0x20,0x40,0x80,0x00},
+	{0x70,0x88,0x80,0x88,0x70,0x20,0x40,0x00},
+	{0x00,0x70,0x80,0x80,0x70,0x20,0x40,0x00},
+	{0x70,0x00,0x88,0xC8,0xA8,0x98,0x88,0x00},
+	{0x70,0x00,0xB0,0x48,0x48,0x48,0x48,0x00},
+	{0xF8,0x88,0x80,0x80,0x80,0x80,0x80,0x00},
+	{0xF8,0x88,0x40,0x20,0x40,0x88,0xF8,0x00},
+	{0xF8,0x88,0x88,0x88,0x88,0x88,0x88,0x00},
+	{0x70,0x88,0x88,0x88,0x88,0x50,0xD8,0x00},
+	{0x00,0x68,0x90,0x90,0x90,0x68,0x00,0x00},
+	{0x60,0x90,0xB0,0x88,0x88,0xF0,0x80,0x00},
+	{0x00,0xC8,0x30,0x20,0x20,0x20,0x20,0x00},
+	{0x30,0x48,0xA0,0x90,0x90,0x60,0x00,0x00},
+	{0x00,0x70,0x80,0x70,0x80,0x70,0x00,0x00},
+	{0x08,0x78,0xA0,0x90,0x90,0x60,0x00,0x00},
+	{0x60,0x90,0xF8,0x90,0x90,0x60,0x00,0x00},
+	{0x00,0x98,0xA0,0xC0,0xA0,0x98,0x00,0x00},
+	{0x40,0x20,0x20,0x20,0x50,0x98,0x00,0x00},
+	{0x00,0x90,0x90,0x90,0xE8,0x80,0x80,0x00},
+	{0x00,0x70,0x88,0x88,0xB0,0x80,0x80,0x00},
+	{0x00,0xF8,0x50,0x50,0x50,0x98,0x00,0x00},
+	{0x00,0xF8,0x40,0x40,0x48,0x30,0x00,0x00},
+	{0x20,0x70,0xA8,0xA8,0x70,0x20,0x20,0x00},
+	{0x00,0xC8,0x30,0x20,0x20,0x60,0x98,0x00},
+	{0x00,0x98,0x88,0xA8,0xA8,0xD8,0x00,0x00},
+	{0x00,0x88,0x88,0x90,0xA0,0xC0,0x00,0x00},
+	{0x18,0x20,0x70,0x20,0x60,0xA0,0x58,0x00},
+	{0x20,0x70,0xA8,0xA0,0xA8,0x70,0x20,0x00},
+	{0x00,0x20,0x00,0xF8,0x00,0x20,0x00,0x00}
+};
+
+static char DebugBuffer[100];
+
+static uint8_t *listingBuffer;
+static size_t listingBufferLen;
+ 
+// Callbacks vers le C++
+
+static void (*PsetCallback)(int, int) = NULL;
+void setPsetCallback(void (*cb)(int, int)){
+	PsetCallback = cb;
+}
+
+static void (*PresetCallback)(int, int) = NULL;
+void setPresetCallback(void (*cb)(int, int)){
+	PresetCallback = cb;
+}
+
+static void (*LineCallback)(int, int, int, int, int) = NULL;
+void setLineCallback(void (*cb)(int, int, int, int, int)){
+	LineCallback = cb;
+}
+
+static void (*CircleCallback)(int, int, int) = NULL;
+void setCircleCallback(void (*cb)(int, int, int)){
+	CircleCallback = cb;
+}
+
+static void (*LcdOffCallback)(void) = NULL;
+void setLcdOffCallback(void (*cb)(void)){
+	LcdOffCallback = cb;
+}
+
+static void (*LcdOnCallback)(void) = NULL;
+void setLcdOnCallback(void (*cb)(void)){
+	LcdOnCallback = cb;
+}
+
+static void (*UpdateLcdCallback)(void) = NULL;
+void setUpdateLcdCallback(void (*cb)(void)){
+	UpdateLcdCallback = cb;
+}
+
+static void (*ScrollExetCallback)(int, int) = NULL;
+void setScrollExetCallback(void (*cb)(int, int)){
+	ScrollExetCallback = cb;
+}
+
+static void (*LineClearCallback)(int) = NULL;
+void setLineClearCallback(void (*cb)(int)){
+	LineClearCallback = cb;
+}
+
+static int (*PointCallback)(int, int) = NULL;
+void setPointCallback(int (*cb)(int, int)){
+	PointCallback = cb;
+}
+
+static void (*DrawByteCallback)(int, int, uint8_t) = NULL;
+void setDrawByteCallback(void (*cb)(int, int, uint8_t)) {
+    DrawByteCallback = cb;
+}
+
+// Acces a la RAM du T6834
+uint8_t T6834Peek(uint16_t addr){
+	if(addr>=T6834_RAMSTART && addr<=T6834_RAMEND){
+		return X07.T6834.Mem[addr-T6834_RAMSTART];
+	} else {
+		return 0;
+	}
+}
+
+void T6834Poke(uint16_t addr, uint8_t value){
+	if(addr>=T6834_RAMSTART && addr<=T6834_RAMEND){
+		X07.T6834.Mem[addr-T6834_RAMSTART] = value;
+	}
+}
+
+uint16_t T6834PeekW(uint16_t addr){
+	uint8_t *Mem=X07.T6834.Mem;
+	if(addr>=T6834_RAMSTART && addr<T6834_RAMEND){
+		return Mem[addr-T6834_RAMSTART]*256 + Mem[addr-T6834_RAMSTART+1];
+	} else {
+		return 0;
+	}
+}
+
+void T6834PokeW(uint16_t addr, uint16_t value){
+	uint8_t *Mem=X07.T6834.Mem;
+	if(addr>=T6834_RAMSTART && addr<T6834_RAMEND){
+		Mem[addr-T6834_RAMSTART]   = value >> 8;
+		Mem[addr-T6834_RAMSTART+1] = value & 0xFF;
+	}
+}
+
+void T6834PutKeyInBuf(uint8_t chr){
+	uint16_t start = T6834PeekW(T6834KEYBUFSTART);
+	uint16_t end = T6834PeekW(T6834KEYBUFEND);
+	uint16_t len = (start<=end ? end-start : T6834KEYBUFLEN-start+end);
+	if(len<T6834KEYBUFLEN){
+		T6834Poke(end++,chr);
+		if(end>T6834KEYBUF+T6834KEYBUFLEN){
+			end = T6834KEYBUF;
+		}
+		T6834PokeW(T6834KEYBUFEND, end);
+	}
+}
+
+int T6834NbKeyInBuf(void){
+	uint16_t start = T6834PeekW(T6834KEYBUFSTART);
+	uint16_t end = T6834PeekW(T6834KEYBUFEND);
+	return (start<=end ? end-start : T6834KEYBUFLEN-start+end);
+}
+
+int T6834GetKeyFromBuf(void){
+	uint16_t start = T6834PeekW(T6834KEYBUFSTART);
+	uint16_t len = T6834NbKeyInBuf();
+	int key = -1;
+	if(len>0){
+		key = T6834Peek(start++);
+		if(start>T6834KEYBUF+T6834KEYBUFLEN){
+			start = T6834KEYBUF;
+		}
+		T6834PokeW(T6834KEYBUFSTART, start);
+	}
+	return key;
+}
+
+void T6834ClearKeyBuf(void){
+    for(int i=0; i<T6834KEYBUFLEN; i++){
+        T6834Poke(T6834KEYBUF+i, 0);
+    }
+    T6834PokeW(T6834KEYBUFSTART, T6834KEYBUF);
+    T6834PokeW(T6834KEYBUFEND, T6834KEYBUF);
+}
+
+__inline static void DrawChrFnt(uint8_t font[8], int x, int y){
+	int i,j,xx=x*6,yy=y*8;
+	uint8_t m;
+	for(j=0; j<8;j++){
+		m=0x80;
+		for(i=0; i<6;i++){
+			if(font[j] & m){
+				(*PsetCallback)(xx+i, yy+j);
+			} else {
+				(*PresetCallback)(xx+i, yy+j);
+			}
+			m >>= 1;
+		}
+	}
+	
+}
+
+__inline static void DrawChr(int x, int y, uint8_t c){
+	uint8_t *Mem=X07.T6834.Mem;
+	uint16_t c16 = c;
+	// Charactere 0 transparent
+	if(c){
+		if(c16>=0x80 && c16<=0x9F){
+			DrawChrFnt(&Mem[T6834UDC1+(c-0x80)*8-T6834_RAMSTART], x, y);
+		} else if (c16>=0xE0u && c16<=0xFF) {
+			DrawChrFnt(&Mem[T6834UDC2+(c-0xE0)*8-T6834_RAMSTART], x, y);
+		} else {
+			DrawChrFnt(&Fonts[c][0], x, y);
+		}
+	}
+}
+
+static void UpdateLcd(void){
+	(*UpdateLcdCallback)();
+}
+
+
+__inline static void SaveChr(uint8_t *font, int x, int y){
+	int i,j,xx=x*6,yy=y*8;
+	uint8_t m;
+	for(j=0; j<8;j++){
+		m=0x00;	
+		for(i=0; i<6;i++){
+			m <<= 1;
+			if((*PointCallback)(xx+i, yy+j)){
+				m |= 4;
+			}
+		}
+		font[j] = m;
+	}
+}
+
+__inline static void DrawCursor(int x, int y, int onoff){
+	static int oldX=-1, oldY=-1;
+	if(onoff){
+		if(oldX != x || oldY != y){
+			SaveChr(Cursor[2], x, y);
+		}
+		// Affiche le curseur
+		DrawChrFnt(&Cursor[1][0], x, y);
+	} else {
+		// Affiche le fond sauvegardé
+		DrawChrFnt(&Cursor[2][0], x, y);
+	}
+	oldX = x;
+	oldY = y;
+	UpdateLcd();
+}
+
+
+void UDKInit(uint8_t *Mem){
+	// UDK par defaults
+	strcpy((char *)&Mem[T6834UDK1-T6834_RAMSTART], "tim?TIME$\r");
+	strcpy((char *)&Mem[T6834UDK2-T6834_RAMSTART], "cldCLOAD\"");
+	strcpy((char *)&Mem[T6834UDK3-T6834_RAMSTART], "locLOCATE ");
+	strcpy((char *)&Mem[T6834UDK4-T6834_RAMSTART], "lstLIST ");
+	strcpy((char *)&Mem[T6834UDK5-T6834_RAMSTART], "runRUN\r");
+	strcpy((char *)&Mem[T6834UDK6-T6834_RAMSTART], "nul");
+	strcpy((char *)&Mem[T6834UDK7-T6834_RAMSTART], "dat?DATE$\r");
+	strcpy((char *)&Mem[T6834UDK8-T6834_RAMSTART], "csvCSAVE\"");
+	strcpy((char *)&Mem[T6834UDK9-T6834_RAMSTART], "prtPRINT ");
+	strcpy((char *)&Mem[T6834UDK10-T6834_RAMSTART], "slpSLEEP\r");
+	strcpy((char *)&Mem[T6834UDK11-T6834_RAMSTART], "cntCONT\r");
+	strcpy((char *)&Mem[T6834UDK12-T6834_RAMSTART], "nul");
+}
+
+//
+// Fonctions du T6834
+//
+static void T6834Default(void){
+	T6834 *p=&X07.T6834;
+	sprintf(DebugBuffer, "T6834 Command : TODO: %s (0x%02X with %d args)\n",
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], p->NbInputs - 1);
+}
+
+static void T6834Locate(void){
+	T6834 *p=&X07.T6834;
+	int x = p->BufIn[1];
+	int y = p->BufIn[2];
+	char c = p->BufIn[3];
+	DrawChr(x,y,c);
+	p->CursorX = x;
+	p->CursorY = y;
+	(*UpdateLcdCallback)();
+	if(p->BufIn[3]>31 && p->BufIn[3]<127){
+		sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> '%c'\n",
+				T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
+	} else {
+		sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> Chr(%d)\n", 
+				T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
+	}
+}
+
+static void T6834LcdOn(void){
+	T6834 *p=&X07.T6834;
+	(*LcdOnCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834LcdOff(void){
+	T6834 *p=&X07.T6834;
+	(*LcdOffCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834OnState(void){
+	T6834 *p=&X07.T6834;
+	// Positionne le flag ONSTATE a 0
+	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) & 0xFE));
+	(*LcdOnCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834OffRequest(void){
+	T6834 *p=&X07.T6834;
+	// Positionne le flag ONSTATE a 1
+	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) | 0x01));
+	T6834Poke(T6834CURSORONOFF, 0);
+	p->CursorBlinkCpt = 0;
+	(*LcdOffCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834RequestSleep(void){
+	T6834 *p=&X07.T6834;
+	// Positionne les flags ONSTATE et SLEEP a 1
+	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) | 0x41));
+	T6834Poke(T6834CURSORONOFF, 0);
+	p->CursorBlinkCpt = 0;
+	(*LcdOffCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834RamRead(void){
+	T6834 *p=&X07.T6834;
+	uint16_t address = p->BufIn[2]*256 + p->BufIn[1];
+	uint8_t value;
+    if (address == 0xC00E) {
+        value = 0x0A;
+    } else if (address == 0xD000) {
+        /* Battery status OK=0x00, Low battery=0xFF */
+        value = 0x00;
+    } else {
+        value = T6834Peek(address);
+    }
+	p->BufOut[0] = value;
+	sprintf(DebugBuffer, "T6834 Command : %s @ %04X -> %02X\n", 
+			T6834Ops[p->BufIn[0]].descr, address, value);
+}
+
+static void T6834RamWrite(void){
+	T6834 *p=&X07.T6834;
+	uint16_t address = p->BufIn[3]*256 + p->BufIn[2];
+	uint8_t value = p->BufIn[1];
+	T6834Poke(address, value);
+    if (address >= T6834_VRAMSTART && address <= T6834_VRAMEND) {
+        uint16_t offset = address - 0xE000;
+        uint16_t y = offset >> 4;
+        uint16_t x = offset - (y<<4);
+        (*DrawByteCallback)(x, y, value);
+        (*UpdateLcdCallback)();
+    }
+	sprintf(DebugBuffer, "T6834 Command : %s @ %04X <- %02X\n",
+			T6834Ops[p->BufIn[0]].descr, address, value);
+}
+
+static void T6834ScrollSet(void){
+	T6834 *p=&X07.T6834;
+	T6834Poke(T6834SCROLLSTART, p->BufIn[1]);
+	T6834Poke(T6834SCROLLEND, p->BufIn[2]);
+	sprintf(DebugBuffer, "T6834 Command : %s l1=%d l2=%d\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
+}
+
+static void T6834ScrollExet(void){
+	T6834 *p=&X07.T6834;
+	(*ScrollExetCallback)(T6834Peek(T6834SCROLLSTART), 
+						  T6834Peek(T6834SCROLLEND));
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
+static void T6834LineClear(void){
+	T6834 *p=&X07.T6834;
+	(*LineClearCallback)(p->BufIn[1]);
+	sprintf(DebugBuffer, "T6834 Command : %s ligne %d\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1]);
+}
+
+static void T6834Point(void){
+	T6834 *p=&X07.T6834;
+	p->BufOut[0] = (*PointCallback)(p->BufIn[1], p->BufIn[2]);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0]);
+}
+
+static void T6834Pset(void){
+	T6834 *p=&X07.T6834;
+	(*PsetCallback)(p->BufIn[1], p->BufIn[2]);
+	(*UpdateLcdCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
+}
+
+static void T6834Preset(void){
+	T6834 *p=&X07.T6834;
+	(*PresetCallback)(p->BufIn[1], p->BufIn[2]);
+	(*UpdateLcdCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
+}
+
+static void T6834Line(void){
+	T6834 *p=&X07.T6834;
+	(*LineCallback)(p->BufIn[1], p->BufIn[2], p->BufIn[3], p->BufIn[4], 1);
+	(*UpdateLcdCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)-(%d,%d)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], 
+			p->BufIn[3], p->BufIn[4]);
+}
+
+static void T6834Circle(void){
+	T6834 *p=&X07.T6834;
+	(*CircleCallback)(p->BufIn[1], p->BufIn[2], p->BufIn[3]);
+	(*UpdateLcdCallback)();
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)-%d\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
+}
+
+static void T6834Peor(void){
+	T6834 *p=&X07.T6834;
+	
+	if((*PointCallback)(p->BufIn[1], p->BufIn[2]))
+		(*PresetCallback)(p->BufIn[1], p->BufIn[2]);
+	else	
+		(*PsetCallback)(p->BufIn[1], p->BufIn[2]);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
+}
+
+static void T6834CursorOn(void){
+	T6834 *p=&X07.T6834;
+	T6834Poke(T6834CURSORONOFF, 1);
+	p->CursorBlinkCpt = 0;
+	DrawCursor(p->CursorX, p->CursorY, 1);
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834CursorOff(void){
+	T6834 *p=&X07.T6834;
+	T6834Poke(T6834CURSORONOFF, 0);
+	p->CursorBlinkCpt = 0;
+	DrawCursor(p->CursorX, p->CursorY, 0);
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834ReadUDC(void){
+	T6834 *p=&X07.T6834;
+	uint8_t c = p->BufIn[1];
+	uint16_t c16 = c;
+	uint8_t *ptrChr;
+	int i;
+	if(c16>=0x80 && c16<=0x9F)
+		ptrChr = &p->Mem[T6834UDC1+8*(c-0x80)-T6834_RAMSTART];
+	else if (c16>=0xE0 && c16<=0xFF){
+		ptrChr = &p->Mem[T6834UDC2+8*(c-0xE0)-T6834_RAMSTART];
+	} else {
+		sprintf(DebugBuffer, "Warning T6834 Command : %s out of range\n", 
+				T6834Ops[p->BufIn[0]].descr);
+		return;
+	}
+	for(i=0; i<8; i++){
+		p->BufOut[i] = *(ptrChr+i);
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834WriteUDC(void){
+	T6834 *p=&X07.T6834;
+	uint8_t c = p->BufIn[1];
+	uint16_t c16 = c;
+	uint8_t *ptrChr;
+	int i;
+	if(c16>=0x80 && c16<=0x9F)
+		ptrChr = &p->Mem[T6834UDC1+8*(c-0x80)-T6834_RAMSTART];
+	else if (c16>=0xE0 && c16<=0xFF){
+		ptrChr = &p->Mem[T6834UDC2+8*(c-0xE0)-T6834_RAMSTART];
+	} else {
+		sprintf(DebugBuffer, "Warning T6834 Command : %s out of range\n", 
+				T6834Ops[p->BufIn[0]].descr);
+		return;
+	}
+	for(i=0; i<8; i++){
+		*(ptrChr+i) = p->BufIn[i+2];
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834UDCInit(void){
+	T6834 *p=&X07.T6834;
+	int i,j;
+	for(i=0; i<32; i++){
+		for(j=0; j<8; j++){
+			T6834Poke((uint16_t)(T6834UDC1+i*8+j), Fonts[i+0x80][j]);
+			T6834Poke((uint16_t)(T6834UDC2+i*8+j), Fonts[i+0xE0][j]);
+		}
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+// A corriger...
+static void T6834TimeCall(void){
+	T6834 *p=&X07.T6834;
+	time_t now, dftime; 
+	struct tm *tm;
+	time(&now);
+	dftime = (time_t)difftime(now, p->RefTime);
+	tm = gmtime(&dftime);
+	// la date de reference pour time est 1970
+	tm->tm_year += 30;
+	// decalage d'une heure ?????
+	now = mktime(tm)+3600;
+	tm = gmtime(&now);
+	
+	p->BufOut[0] = tm->tm_year / 256;
+	p->BufOut[1] = tm->tm_year % 256;
+	p->BufOut[2] = tm->tm_mon + 1;
+	p->BufOut[3] = tm->tm_mday;
+	p->BufOut[4] = ~(0x40>>(tm->tm_wday));
+	p->BufOut[5] = tm->tm_hour;
+	p->BufOut[6] = tm->tm_min;
+	p->BufOut[7] = tm->tm_sec;
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+// A finir
+static void T6834TimeSet(void){
+	T6834 *p=&X07.T6834;
+	struct tm tm;
+	tm.tm_sec =p->BufIn[1];
+	tm.tm_min =p->BufIn[2];
+	tm.tm_hour=p->BufIn[3];
+	tm.tm_mday =p->BufIn[5];
+	tm.tm_mon =p->BufIn[6];
+	tm.tm_year =p->BufIn[7]*256+p->BufIn[8];
+	p->RefTime = mktime(&tm);
+	sprintf(DebugBuffer, "T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n", 
+			T6834Ops[p->BufIn[0]].descr, tm.tm_mday, tm.tm_mon, tm.tm_year,
+			tm.tm_hour, tm.tm_min, tm.tm_sec);
+}
+
+static void T6834UDKWrite(void){
+	T6834 *p=&X07.T6834;
+	uint8_t k=p->BufIn[1]-1;
+	int i=2;
+	do {
+		T6834Poke((uint16_t)(T6834UDK+0x2A*k+i-2), p->BufIn[i]);
+	} while(p->BufIn[i++]);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n", 
+			T6834Ops[p->BufIn[0]].descr, k, &p->BufIn[2]);
+}
+
+static void T6834UDKRead(void){
+	T6834 *p=&X07.T6834;
+	uint8_t k=p->BufIn[1]-1;
+	int i=0;
+	do {
+		p->BufOut[i]=T6834Peek((uint16_t)(T6834UDK+0x2A*k+i));
+	} while(p->BufOut[i++]);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n", 
+			T6834Ops[p->BufIn[0]].descr, k, &p->BufOut[0]);
+}
+
+static void T6834SPWrite(void){
+	T6834 *p=&X07.T6834;
+	int i=1;
+	do {
+		T6834Poke((uint16_t)(T6834SPBUF+i-1), p->BufIn[i]);
+	} while(p->BufIn[i++]);
+	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n", 
+			T6834Ops[p->BufIn[0]].descr, &p->BufIn[1]);
+}
+
+static void T6834SPRead(void){
+	T6834 *p=&X07.T6834;
+	int i=0;
+	do {
+		p->BufOut[i]=T6834Peek((uint16_t)(T6834SPBUF+i));
+	} while(p->BufOut[i++]);
+	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n", 
+			T6834Ops[p->BufIn[0]].descr, &p->BufOut[0]);
+}
+
+static void T6834UDKInit(void){
+	T6834 *p=&X07.T6834;
+	uint8_t *Mem=p->Mem;
+	UDKInit(Mem);
+	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * none         : 0
+ * up           : 1
+ * up + right   : 2
+ * right        : 3
+ * right + down : 4
+ * down         : 5
+ * down + left  : 6
+ * left         : 7
+ * up + left    : 8
+ */
+static void T6834Stick(void){
+    T6834 *p=&X07.T6834;
+    p->BufOut[0] = stickKeyValue;
+    T6834ClearKeyBuf();
+    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+            T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
+}
+
+/*
+ * F6 Key
+ * pushed   : 0x00
+ * released : 0xFF
+ */
+static void T6834Strig(void){
+    T6834 *p=&X07.T6834;
+    p->BufOut[0] = strigKeyValue;
+    T6834ClearKeyBuf();
+    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+            T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
+}
+
+/*
+ * Space Key
+ * pushed   : 0x00
+ * released : 0xFF
+ */
+static void T6834Strig1(void){
+    T6834 *p=&X07.T6834;
+    p->BufOut[0] = strig1KeyValue;
+    T6834ClearKeyBuf();
+    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+            T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
+}
+
+static void T6834KeyBufferClear(void){
+    T6834 *p=&X07.T6834;
+    T6834ClearKeyBuf();
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834LockKeys(void) {
+    T6834 *p=&X07.T6834;
+    p->lockKeys = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+static void T6834UnlockKeys(void) {
+    T6834 *p=&X07.T6834;
+    p->lockKeys = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+// TODO
+/*
+ * Test key (0x27)
+ */
+static void T6834TestKey(void) {
+    T6834 *p=&X07.T6834;
+    uint16_t lines = p->BufIn[3]*256 + p->BufIn[2];
+    p->BufOut[0] = 0x00;
+    sprintf(DebugBuffer, "T6834 Command : %s(%c) -> %2b\n",
+            T6834Ops[p->BufIn[0]].descr, lines, p->BufOut[0]);
+}
+
+// TODO
+/*
+ * Test Chr (0x28)
+ * pushed   : 0x00
+ * released : 0xFF
+ */
+static void T6834TestChr(void) {
+    T6834 *p=&X07.T6834;
+    int chr = p->BufIn[1];
+    p->BufOut[0] = 0x00;
+    T6834ClearKeyBuf();
+    sprintf(DebugBuffer, "T6834 Command : %s(%c) -> %2x\n",
+            T6834Ops[p->BufIn[0]].descr, chr, p->BufOut[0]);
+}
+
+static void *OutZ80CbData = NULL;
+static void *InZ80CbData = NULL;
+static void *DebugCbData = NULL;
+static void (*OutZ80Callback)(uint16_t, uint8_t, char *, void *) = NULL;
+static void (*InZ80Callback)(uint16_t, uint8_t, void *) = NULL;
+static void (*DebugCallback)(void *) = NULL;
+
+/** RdZ80()/WrZ80() **/
+/** These functions are called when access to RAM occurs.   **/
+/** They allow to control memory access.                    **/
+void WrZ80(register uint16_t addr,register uint8_t value){
+	uint32_t addr32 = addr;
+	// on ecrit que dans la zone MEM correspondant a de la RAM
+	if (addr32>=NSC800_RAMSTART && addr32<=NSC800_RAMEND) {
+		X07.NSC800.Mem[addr] = value;
+	}
+}
+
+uint8_t RdZ80(register uint16_t Addr){
+	return X07.NSC800.Mem[Addr];
+}
+
+/** InZ80()/OutZ80() *****************************************/
+/** Z80 emulation calls these functions to read/write from  **/
+/** I/O ports. There can be 65536 I/O ports, but only first **/
+/** 256 are usually used                                    **/
+/************************************ TO BE WRITTEN BY USER **/
+void OutZ80(register uint16_t Port,register uint8_t Value){
+	T6834 *p=&X07.T6834;
+	char *DebugStr = NULL;
+	uint32_t opcode;
+#ifdef DEBUG_IO
+    if ((Port!=0xf0) && (Value!=0x44)) {
+        printf("OUT(%02x,%02x)\n",Port,Value);
+    }
+#endif
+    
+	switch(Port) {
+        case 0xBB:
+            X07.NSC800.Regs.ICR = Value;
+            break;
+		case 0xF0:
+			p->InF0=Value;
+			break;
+		case 0xF1:
+			p->InF1=Value;
+			break;
+		case 0xF2:
+			p->InF2=Value;
+			break;
+		case 0xF3:
+			p->InF3=Value;
+			break;
+		case 0xF4:
+			p->InF4=Value;
+			break;
+		case 0xF5:
+            if (Value & 0x01) {
+                p->InF2 |= 0x1;
+            }
+            
+			// Prend en compte un octet envoye au T6834 par le port 0xF1
+			if (Value & 0x02) {
+				// Est ce une commande
+				if (p->InF0 & 0x80) {
+					opcode = p->InF1 & 0x7F;
+					// Les commandes reconnues par le T6834 ont pour opcode
+					// >=0 et <0x47
+					if(opcode<0x47) {
+						p->BufIn[0] = opcode;
+						p->NbInputs = T6834Ops[opcode].nbInputs;
+						p->BufInPtr = 1;
+						p->NbOutputs = T6834Ops[opcode].nbOutputs;
+						p->BufOutPtr = 0;
+                    } else {
+                        break;
+                    }
+				} else {
+					// C'est un octet de parametre
+					p->BufIn[p->BufInPtr++] = p->InF1;
+				}
+                
+				if (p->BufInPtr==p->NbInputs ||
+                    (p->NbInputs==-1 && p->InF1==0)) {
+                    
+					if (p->NbOutputs) {
+						p->IsOutputs = 1;
+					}
+                    
+					T6834Ops[p->BufIn[0]].fun();
+                    p->OutF2 &= 0xFE;
+					DebugStr = DebugBuffer;
+                    Value &= 0xFD;
+				}
+			}
+			p->InF5=Value;
+			break;
+		case 0xF6:
+			p->InF6=Value;
+			break;
+		case 0xF7:
+			p->InF7=Value;
+			break;
+	}
+	if (OutZ80Callback)
+		(*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
+}
+
+uint8_t InZ80(register uint16_t Port){
+	uint8_t retval = 0;
+	T6834 *p=&X07.T6834;
+	
+	switch(Port) {
+		case 0xF0:
+			retval = p->OutF0;
+			break;
+		case 0xF1:
+			retval = p->OutF1;
+			break;
+		case 0xF2:
+			if(X07.T6834.Reset){
+				// Le premier IN($F2) ne doit pas renvoyer le bit 0
+				// à 1 (indique que le T6834 n'est pas prêt)
+
+				// On considere que le T6834 est initialisé
+				p->Reset = 0;
+				p->OutF2 = 0x2; // Puce IO Ready
+            }
+            retval = p->OutF2;
+           /* if (p->InF5 & 0x04) {
+                p->OutF2 |= 0x02;
+            } else {
+                p->OutF2 &= 0xFD;
+            }
+            retval = p->OutF2 | 2*/;
+			break;
+		case 0xF3:
+			retval = p->OutF3;
+			break;
+		case 0xF4:
+			retval = p->OutF4;
+			break;
+		case 0xF5:
+			retval = p->OutF5;
+			break;
+		case 0xF6:
+			retval = p->OutF6;
+			break;
+		case 0xF7:
+			retval = p->OutF7;
+			break;
+	}
+#ifdef DEBUG_IO
+    printf("IN(%02x)->%02x\n",Port, retval);
+#endif
+	if (InZ80Callback)
+		(*InZ80Callback)(Port, retval, InZ80CbData);
+	return retval;
+}
+
+/** PatchZ80() **/
+/** Z80 emulation calls this function when it encounters a  **/
+/** special patch command (ED FE) provided for user needs.  **/
+/** For example, it can be called to emulate BIOS calls,    **/
+/** such as disk and tape access. Replace it with an empty  **/
+/** macro for no patching.                                  **/
+void PatchZ80(register Z80 *R){
+}
+
+/** DebugZ80() **/
+/** This function should exist if DEBUG is #defined. When   **/
+/** Trace!=0, it is called after each command executed by   **/
+/** the CPU, and given the Z80 registers. Emulation exits   **/
+/** if DebugZ80() returns 0.                                **/
+uint8_t DebugZ80(register Z80 *R){
+	//T6834 *p=&X07.T6834;
+	if (DebugCallback)
+		(*DebugCallback)(DebugCbData);
+	
+	return (uint8_t)1;
+}
+
+/** LoopZ80() **/
+/** Z80 emulation calls this function periodically to check **/
+/** if the system hardware requires any interrupts. This    **/
+/** function must return an address of the interrupt vector **/
+/** (0x0038, 0x0066, etc.) or INT_NONE for no interrupt.    **/
+/** Return INT_QUIT to exit the emulation loop.             **/
+uint16_t LoopZ80(register Z80 *R){
+	T6834 *p=&X07.T6834;
+	int IntVect = INT_NONE;
+    
+    static size_t listingIndex = 0;
+    static int skipLoop = 2000;
+    static int watchDog = 100;
+    if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
+        T6834PutKeyInBuf(listingBuffer[listingIndex++]);
+        skipLoop = 20;
+    }
+	
+	usleep(500);
+	if (T6834Peek(T6834CURSORONOFF)) {
+		if (p->CursorBlinkCpt==1000) {
+			DrawCursor(p->CursorX, p->CursorY, 0);
+		} else if (p->CursorBlinkCpt == 0) {
+			DrawCursor(p->CursorX, p->CursorY, 1);
+		}
+        if (p->CursorBlinkCpt++ > 2000) {
+            p->CursorBlinkCpt = 0;
+        }
+    } else {
+        p->CursorBlinkCpt = 0;
+    }
+    
+    if (RdZ80(0x20F) && !(--watchDog)) {
+        WrZ80(0x20F, 0);
+        watchDog = 150;
+    }
+	
+	// Est-ce que le que le T6834 vient d'eteindre le CPU
+	if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
+		return INT_QUIT;
+	}
+	
+    T6834Update();
+    
+    IntVect = X07.NSC800.IntVect;
+    if (IntVect != INT_NONE) {
+        X07.NSC800.IntVect = INT_NONE;
+    }
+    
+	return IntVect;
+}
+
+void T6834Update(void) {
+    T6834 *p=&X07.T6834;
+
+    // Est-ce que le T6834 est en train d'envoyer une reponse au CPU ?
+    if (p->IsOutputs) {
+        if (p->NbOutputs) {
+            T6834LogOutputs();
+            
+            // Signale que c'est le T6834 qui a généré une INTA
+            p->OutF2 |= 0x01;
+            // Le T6834 va renvoyer des octets de reponse
+            // a une commande (F0 = 01xx xxxx)
+            p->OutF0 = (p->OutF0 & 0x3F) | 0x40;
+            p->OutF1 = p->BufOut[p->BufOutPtr++];
+            // NbOutputs==-1 veut dire que le flot d'octets se
+            // termine par un 0
+            if(p->NbOutputs==-1){
+                // un 0 signale la fin des octets a renvoyer
+                if(!p->OutF1){
+                    p->NbOutputs=0;
+                }
+            } else {
+                p->NbOutputs--;
+            }
+            X07.NSC800.IntVect = NSC800_RSTA;
+            
+        } else {
+            // Reactive la reconnaissance des INTA
+            p->OutF2 &= 0xFE;
+            p->OutF0 &= 0x40;
+            p->IsOutputs = 0;
+            //p->BufOutPtr = 0;
+        }
+        
+    } else if (p->KeyWasPressed) {
+        // Reactive la reconnaissance des INTA
+        p->OutF2 &= 0xFE;
+        p->KeyWasPressed = 0;
+    
+    // si une touche a été pressée et que les INT sont
+    // permises
+    } else if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && !(p->InF5 & 0x2)) {
+        // Lit la prochaine touche dans le buffer
+        int key=T6834GetKeyFromBuf();
+        // Signale que c'est le T6834 qui a généré une INTA
+        p->OutF2 |= 0x01;
+        // Frappe d'une touche (F0 = 00xx xxxx)
+        p->OutF0 = (p->OutF0 & 0x3F);
+        // Caractere
+        p->OutF1 = (uint8_t)key;
+        p->KeyWasPressed = 1;
+        X07.NSC800.IntVect = NSC800_RSTA;
+        
+    } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) && !(p->InF5 & 0x2)) {
+        // Signale que c'est le T6834 qui a généré une INTA
+        p->OutF2 |= 0x01;
+        // Commande systeme (OFF, pile HS,...)
+        // (F0 = 11xx xxxx)
+        p->OutF0 |= 0xC0 ;
+        // System command
+        p->OutF1 = (uint8_t)p->SystemCmd;
+        p->SystemCmd = 0;
+        p->KeyWasPressed = 1;
+        X07.NSC800.IntVect = NSC800_RSTA;
+    }
+}
+
+void T6834LogOutputs(void) {
+    T6834 *p=&X07.T6834;
+
+    if (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] == 0) {
+        printf("NB outputs: %d  values: ", p->BufOutPtr);
+        for(int i=0; i<p->BufOutPtr; i++) {
+            uint8_t c = p->BufOut[i];
+            if(c>31 && c<127) {
+                printf("%c", c);
+            } else {
+                printf(" 0x%02d ", c);
+            }
+        }
+        printf("\n");
+        
+    } else if (p->NbOutputs == p->BufOutPtr + 1) {
+        printf("NB outputs: %d  value: ", p->NbOutputs);
+        for(int i=0; i<p->BufOutPtr+1; i++) {
+            printf("%02d ", p->BufOut[i]);
+        }
+        printf("\n");
+    }
+}
+
+/* */
+
+int LoadROM(char *fileName, word base, word len){
+	FILE *f;
+	f = fopen(fileName, "r");
+	if (f != NULL){
+		fread(X07.NSC800.Mem+base, 1, len, f); 
+		fclose(f);
+		return 0;
+	} else {
+		return 1;
+	}
+}
+
+int SaveState(char *fileName){
+	FILE *f;
+	f = fopen(fileName, "w");
+	if (f != NULL){
+		fwrite(&X07, 1, sizeof(X07State), f); 
+		fclose(f);
+		return 0;
+	} else {
+		return 1;
+	}
+	
+}
+
+int LoadState(char *fileName){
+	FILE *f;
+	f = fopen(fileName, "r");
+	if (f != NULL){
+		fread(&X07, 1, sizeof(X07State), f); 
+		fclose(f);
+		return 0;
+	} else {
+		return 1;
+	}
+	
+}
+
+void ResetT6834(T6834 *cpu) {
+	byte *Mem=cpu->Mem;
+	int i,j;
+	
+	memset(cpu, 0, sizeof(T6834));
+	cpu->Reset = 1;
+	cpu->OutF0 = 4;
+	
+	time(&cpu->RefTime);
+	
+	// no ligne de début du scrolling
+	T6834Poke(T6834SCROLLSTART,0);
+	// no ligne de fin du scrolling
+	T6834Poke(T6834SCROLLEND,3);
+	// cursor off
+	// A verifier !!
+	T6834Poke(T6834CURSORONOFF,0);
+	//
+	T6834Poke(T6834ONOFFSLEEPFLAGS, 0);
+	// Copie les caracteres programmables (0x80->0x9F et
+	// 0xE0 -> 0xFF dans la RAM du T6834
+	for(i=0; i<32; i++){
+		for(j=0; j<8; j++){
+			T6834Poke((word)(T6834UDC1+i*8+j), Fonts[i+0x80][j]);
+			T6834Poke((word)(T6834UDC2+i*8+j), Fonts[i+0xE0][j]);
+		}
+	}
+	// Tampon circulaire d'entree des touches
+    T6834ClearKeyBuf();
+    
+	UDKInit(Mem);
+}
+
+int InitX07(const char *path, const char *listing){
+	int ret;
+	char pathBuf[512];
+	memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
+	memset(X07.T6834.Mem, 0xFF, T6834_MEMSIZE);
+    
+    snprintf(pathBuf, sizeof(pathBuf),"%s/X07.bin",path);
+	ret = LoadROM(pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
+    if (ret) {
+        return 1;
+    } else {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
+    }
+    
+	snprintf(pathBuf, sizeof(pathBuf),"%s/XP140.bin",path);
+	ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    if (!ret) {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    }
+    
+    listingBuffer = 0;
+    listingBufferLen = 0;
+    if (listing) {
+        snprintf(pathBuf, sizeof(pathBuf),"%s/%s", path, listing);
+        FILE *fp;
+        fp = fopen(pathBuf, "r");
+        if (fp != NULL){
+            fseek(fp, 0L, SEEK_END);
+            listingBufferLen = ftell(fp);
+            rewind(fp);
+            listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
+            fread(listingBuffer, 1, listingBufferLen, fp);
+            for(int i=0;i<listingBufferLen;i++) {
+                if (listingBuffer[i] == '\n') {
+                    listingBuffer[i] = '\r';
+                }
+            }
+        }
+    }
+    
+	ResetZ80(&X07.NSC800.Regs);
+	ResetT6834(&X07.T6834);
+	// boot de la ROM 
+	X07.NSC800.Regs.PC.W = 0xC3C3;
+	// Un test d'interruption tous les 1000 cycles
+	X07.NSC800.Regs.IPeriod = 1000;
+	X07.NSC800.Regs.Trace = 0;
+    X07.NSC800.IntVect = INT_NONE;
+	return 0;
+}
+
+Z80 *Registers(void){
+	return &X07.NSC800.Regs;
+}
+
+byte *Memory(void){
+	return X07.NSC800.Mem;
+}
+
+pX07State State(void){
+	return &X07;
+}
+
+void StepX07(void){
+	ExecZ80(&X07.NSC800.Regs);
+}
+
+void RunX07(void){
+	RunZ80(&X07.NSC800.Regs);
+}
+
+void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
+	OutZ80Callback = cb;
+	OutZ80CbData = data;
+}
+
+void setInZ80Callback(void (*cb)(word, byte, void *), void *data){
+	InZ80Callback = cb;
+	InZ80CbData = data;
+}
+
+void setDebugCallback(void (*cb)(void *), void *data){
+	DebugCallback = cb;
+	DebugCbData = data;
+}
+
+void KeyPressed(int chr){
+    T6834 *p=&X07.T6834;
+    if (!p->lockKeys) {
+        T6834PutKeyInBuf((uint8_t)chr);
+    }
+}
+
+void StrigKey(int isDown) {
+    strigKeyValue = isDown ? 0x00 : 0xFF;
+}
+
+void Strig1Key(int isDown) {
+    strig1KeyValue = isDown ? 0x00 : 0xFF;
+}
+
+void StickKey(int code, int state) {
+    if (state) {
+        switch(code) {
+            // left
+            case leftArrowX07Code:
+                if (stickKeyValue==0) {
+                    stickKeyValue = 7;
+                } else if (stickKeyValue==1) {
+                    stickKeyValue = 8;
+                } else if (stickKeyValue==5) {
+                    stickKeyValue = 6;
+                } else if (stickKeyValue==2) {
+                    stickKeyValue = 1;
+                } else if (stickKeyValue==4) {
+                    stickKeyValue = 5;
+                } else {
+                    stickKeyValue = 0;
+                }
+                break;
+            // right
+            case rightArrowX07Code:
+                if (stickKeyValue==0) {
+                    stickKeyValue = 3;
+                } else if (stickKeyValue==1) {
+                    stickKeyValue = 2;
+                } else if (stickKeyValue==5) {
+                    stickKeyValue = 4;
+                } else if (stickKeyValue==8) {
+                    stickKeyValue = 1;
+                } else if (stickKeyValue==6) {
+                    stickKeyValue = 5;
+                } else {
+                    stickKeyValue = 0;
+                }
+                break;
+            // up
+            case upArrowX07Code:
+                if (stickKeyValue==0) {
+                    stickKeyValue = 1;
+                } else if (stickKeyValue==3) {
+                    stickKeyValue = 2;
+                } else if (stickKeyValue==7) {
+                    stickKeyValue = 8;
+                } else if (stickKeyValue==4) {
+                    stickKeyValue = 3;
+                } else if (stickKeyValue==6) {
+                    stickKeyValue = 7;
+                } else {
+                    stickKeyValue = 0;
+                }
+                break;
+            // down
+            case downArrowX07Code:
+                if (stickKeyValue==0) {
+                    stickKeyValue = 5;
+                } else if (stickKeyValue==3) {
+                    stickKeyValue = 4;
+                } else if (stickKeyValue==7) {
+                    stickKeyValue = 6;
+                } else if (stickKeyValue==8) {
+                    stickKeyValue = 7;
+                } else if (stickKeyValue==2) {
+                    stickKeyValue = 3;
+                } else {
+                    stickKeyValue = 0;
+                }
+                break;
+        }
+        
+    } else {
+        stickKeyValue = 0;
+    }
+}
+
+void SystemCmd(int cmd){
+	T6834 *p=&X07.T6834;
+	p->SystemCmd = cmd;
+}

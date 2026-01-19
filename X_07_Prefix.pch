@@ -1,0 +1,7 @@
+//
+// Prefix header for all source files of the 'X-07' target in the 'X-07' project
+//
+
+#ifdef __OBJC__
+    #import <Cocoa/Cocoa.h>
+#endif

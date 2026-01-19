@@ -1,0 +1,8 @@
+#ifndef X07_INCLUDE
+#define X07_INCLUDE
+
+#define LCD_PIXELS_WIDTH 120
+#define LCD_PIXELS_HEIGHT 32
+#define LCD_PIXEL_SIZE 4
+
+#endif

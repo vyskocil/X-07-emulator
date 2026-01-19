@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="21507" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" useTraitCollections="YES" colorMatched="YES" initialViewController="BYZ-38-t0r">
+    <device id="retina4_7" orientation="portrait" appearance="light"/>
+    <dependencies>
+        <deployment identifier="iOS"/>
+        <plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="21505"/>
+        <capability name="documents saved in the Xcode 8 format" minToolsVersion="8.0"/>
+    </dependencies>
+    <scenes>
+        <!--View Controller-->
+        <scene sceneID="tne-QT-ifu">
+            <objects>
+                <viewController id="BYZ-38-t0r" customClass="ViewController" sceneMemberID="viewController">
+                    <layoutGuides>
+                        <viewControllerLayoutGuide type="top" id="y3c-jy-aDJ"/>
+                        <viewControllerLayoutGuide type="bottom" id="wfy-db-euE"/>
+                    </layoutGuides>
+                    <view key="view" contentMode="scaleToFill" id="8bC-Xf-vdC">
+                        <rect key="frame" x="0.0" y="0.0" width="720" height="400"/>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <view contentMode="scaleToFill" translatesAutoresizingMaskIntoConstraints="NO" id="NrG-Ms-gwe" customClass="LcdView">
+                                <rect key="frame" x="20" y="20" width="480" height="128"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="480" id="b5n-pL-49P"/>
+                                    <constraint firstAttribute="height" constant="128" id="nlu-Tt-KNm"/>
+                                </constraints>
+                            </view>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ESG-Yf-KLg">
+                                <rect key="frame" x="492" y="228" width="64" height="64"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="height" constant="64" id="1Ej-VA-shq"/>
+                                    <constraint firstAttribute="width" constant="64" id="Wnf-Iu-8ue"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="leftAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="KiJ-uV-Nfz"/>
+                                </connections>
+                            </button>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="lPK-YP-fLQ">
+                                <rect key="frame" x="636" y="228" width="64" height="64"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="64" id="EPU-We-vqn"/>
+                                    <constraint firstAttribute="height" constant="64" id="qJF-H6-mzg"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="rightAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="IdF-xn-zyF"/>
+                                </connections>
+                            </button>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Yok-We-6Vy">
+                                <rect key="frame" x="564" y="300" width="64" height="64"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="64" id="Kqx-kW-aso"/>
+                                    <constraint firstAttribute="height" constant="64" id="LY1-ea-4hl"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="downAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="QWL-jA-uWH"/>
+                                </connections>
+                            </button>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Z8k-wu-f3V">
+                                <rect key="frame" x="564" y="156" width="64" height="64"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="64" id="AwB-D7-byG"/>
+                                    <constraint firstAttribute="height" constant="64" id="oVq-rh-dZZ"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="upAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="wd2-NL-fbd"/>
+                                </connections>
+                            </button>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="vXa-C5-9E5">
+                                <rect key="frame" x="564" y="228" width="64" height="64"/>
+                                <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" constant="64" id="4x9-Wz-zsY"/>
+                                    <constraint firstAttribute="height" constant="64" id="elN-j0-bT3"/>
+                                </constraints>
+                                <connections>
+                                    <action selector="centerAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="JXz-Fr-P8y"/>
+                                </connections>
+                            </button>
+                        </subviews>
+                        <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="calibratedWhite"/>
+                        <constraints>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="trailing" secondItem="8bC-Xf-vdC" secondAttribute="trailingMargin" id="197-IG-XfW"/>
+                            <constraint firstItem="Z8k-wu-f3V" firstAttribute="bottom" secondItem="ESG-Yf-KLg" secondAttribute="top" constant="-8" id="7fZ-4S-8B8"/>
+                            <constraint firstItem="vXa-C5-9E5" firstAttribute="centerX" secondItem="Z8k-wu-f3V" secondAttribute="centerX" id="Afo-fZ-Guy"/>
+                            <constraint firstItem="NrG-Ms-gwe" firstAttribute="leading" secondItem="8bC-Xf-vdC" secondAttribute="leadingMargin" id="CL9-0F-i20"/>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="centerY" secondItem="vXa-C5-9E5" secondAttribute="centerY" id="H86-Om-gdy"/>
+                            <constraint firstItem="Yok-We-6Vy" firstAttribute="top" secondItem="Z8k-wu-f3V" secondAttribute="bottom" constant="80" id="IlS-0a-Bvg"/>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="leading" secondItem="ESG-Yf-KLg" secondAttribute="trailing" constant="80" id="J0g-W7-Ilo"/>
+                            <constraint firstItem="Yok-We-6Vy" firstAttribute="centerX" secondItem="Z8k-wu-f3V" secondAttribute="centerX" id="Jkr-AK-VPq"/>
+                            <constraint firstItem="NrG-Ms-gwe" firstAttribute="top" secondItem="y3c-jy-aDJ" secondAttribute="bottom" constant="20" id="THl-DJ-w93"/>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="leading" secondItem="Z8k-wu-f3V" secondAttribute="trailing" constant="8" id="W6m-xr-9Y0"/>
+                            <constraint firstItem="wfy-db-euE" firstAttribute="top" secondItem="Yok-We-6Vy" secondAttribute="bottom" constant="36" id="XfG-Ji-qKf"/>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="centerY" secondItem="ESG-Yf-KLg" secondAttribute="centerY" id="if1-uH-I4m"/>
+                        </constraints>
+                    </view>
+                    <nil key="simulatedStatusBarMetrics"/>
+                    <nil key="simulatedTopBarMetrics"/>
+                    <nil key="simulatedBottomBarMetrics"/>
+                    <freeformSimulatedSizeMetrics key="simulatedDestinationMetrics"/>
+                    <size key="freeformSize" width="720" height="400"/>
+                    <connections>
+                        <outlet property="centerButton" destination="vXa-C5-9E5" id="zdf-xm-ZvX"/>
+                        <outlet property="downButton" destination="Yok-We-6Vy" id="3Bl-ey-INx"/>
+                        <outlet property="emul" destination="EmU-sJ-CNg" id="lvr-7Z-q2b"/>
+                        <outlet property="leftButton" destination="ESG-Yf-KLg" id="jiv-v6-pcj"/>
+                        <outlet property="rightButton" destination="lPK-YP-fLQ" id="IW4-qp-dOo"/>
+                        <outlet property="upButton" destination="Z8k-wu-f3V" id="GKp-Kn-2b8"/>
+                    </connections>
+                </viewController>
+                <placeholder placeholderIdentifier="IBFirstResponder" id="dkx-z0-nzr" sceneMemberID="firstResponder"/>
+                <customObject id="EmU-sJ-CNg" customClass="Emul">
+                    <connections>
+                        <outlet property="lcd" destination="NrG-Ms-gwe" id="gQ1-rq-qYU"/>
+                    </connections>
+                </customObject>
+            </objects>
+            <point key="canvasLocation" x="48" y="-21"/>
+        </scene>
+    </scenes>
+</document>

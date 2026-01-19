@@ -1,0 +1,47 @@
+//
+//  Emul.h
+//  X-07
+//
+//  Created by Vladimir Vyskocil on 12/02/11.
+//  Copyright 2011 __MyCompanyName__. All rights reserved.
+//
+
+#include "TargetConditionals.h"
+#if TARGET_OS_IPHONE
+#import <UIKit/UIKit.h>
+#else
+#import <Cocoa/Cocoa.h>
+#endif 
+
+#include "EmulC.h"
+#include "LcdView.h"
+#include "defines.h"
+
+
+@interface Emul : NSObject {
+	IBOutlet LcdView *lcd;
+}
+
+@property (readonly) IBOutlet LcdView *lcd;
+
+-(void)start;
+#if TARGET_OS_IPHONE
+-(void)keyUp:(UIEvent *)event;
+-(void)keyDown:(UIEvent *)event;
+#else
+-(void)keyUp:(NSEvent *)event;
+-(void)keyDown:(NSEvent *)event;
+#endif
+-(void)onPressed;
+-(void)offPressed;
+-(void)sendKey:(int)keyCode;
+-(void)sendFuncKey:(int)n;
+-(void)keyDownFromCode:(unsigned short) keyCode;
+-(void)keyUpFromCode:(unsigned short) keyCode;
+
+void updateLcd(void);
+void clearLcd(void);
+void lcdOn(void);
+void lcdOff(void);
+
+@end

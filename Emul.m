@@ -1,0 +1,310 @@
+//
+//  Emul.m
+//  X-07
+//
+//  Created by Vladimir Vyskocil on 12/02/11.
+//  Copyright 2011 __MyCompanyName__. All rights reserved.
+//
+
+#import "Emul.h"
+
+@interface Emul ()
+@end
+
+@implementation Emul
+@synthesize lcd;
+
+static Emul *emul = nil;
+
+void pset(int x, int y){
+    if(emul && x<LCD_PIXELS_WIDTH && y<LCD_PIXELS_HEIGHT && x>=0 && y>=0){
+        emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH] = 1;
+    }
+}
+
+void preset(int x, int y){
+    if(emul && x<LCD_PIXELS_WIDTH && y<LCD_PIXELS_HEIGHT && x>=0 && y>=0){
+        emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH] = 0;
+    }
+}
+
+int point(int x, int y) {
+    if(emul && x<LCD_PIXELS_WIDTH && y<LCD_PIXELS_HEIGHT && x>=0 && y>=0){
+        return emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH];
+    } else {
+        return 0;
+    }
+}
+
+void peor(int x, int y) {
+    if (point(x,y)) {
+        preset(x,y);
+    } else {
+        pset(x,y);
+    }
+}
+
+void line(int x1, int y1, int x2, int y2, int c){
+    int t,i,m,n;
+    m=abs(x2-x1);
+    n=abs(y2-y1);
+    if (m>n) {
+        if (x2<x1) {
+            t=x2;x2=x1;x1=t;t=y2;y2=y1;y1=t;
+        }
+        if (y2>y1) {
+            for (i=0; i<=m; i++) {
+                pset(x1+i,y1+n*i/m);
+            }
+        } else {
+            for (i=0; i<=m; i++) {
+                pset(x1+i,y1-n*i/m);
+            }
+        }
+    } else {
+        if (y2<y1) {
+            t=x2;x2=x1;x1=t;t=y2;y2=y1;y1=t;
+        }
+        if (x2>x1) {
+            for (i=0; i<=n; i++) {
+                pset(x1+m*i/n,y1+i);
+            }
+        } else {
+            for (i=0; i<=n; i++) {
+                pset(x1-m*i/n,y1+i);
+            }
+        }
+    }
+}
+
+void circle(int x, int y, int r){
+    double xlim = sqrt((double)(r * r) / 2);
+    
+    for (int cx = 0, cy = r; cx <= xlim ; cx++) {
+        double d1 = (cx * cx + cy * cy) - r * r;
+        double d2 = (cx * cx + (cy - 1) * (cy - 1)) - r * r;
+        if (fabs(d1) > fabs(d2)) {
+            cy--;
+        }
+        pset(cx + x, cy + y);
+        pset(cx + x, -cy + y);
+        pset(-cx + x, cy + y);
+        pset(-cx + x, -cy + y);
+        pset(cy + x, cx + y);
+        pset(cy + x, -cx + y);
+        pset(-cy + x, cx + y);
+        pset(-cy + x, -cx + y);
+    }
+}
+
+void lineClear(int n){
+    int i,j;
+    int d=n*8, f=d+8;
+    for(j=d; j<f; j++) {
+        for(i=0; i<LCD_PIXELS_WIDTH; i++) {
+            preset(i,j);
+        }
+    }
+}
+
+void updateLcd(void){
+    dispatch_async(dispatch_get_main_queue(), ^{
+#if TARGET_OS_IPHONE
+        [emul.lcd setNeedsDisplay];
+#else
+        [emul.lcd setNeedsDisplay:YES];
+#endif
+    });
+}
+
+// Draw a byte b (8 px horizontal line) at column c (x=8*c) and line y
+void drawByte(int c, int y, uint8_t b) {
+    int x = c<<3;
+    for(int i=0; i<8; i++) {
+        if (b & 0x80) {
+            pset(x+i, y);
+        } else {
+            preset(x+i, y);
+        }
+        b <<= 1;
+    }
+}
+
+void clearLcd(void){
+    for (int j=0;j<LCD_PIXELS_HEIGHT;j++) {
+        for (int i=0;i<LCD_PIXELS_WIDTH; i++) {
+            preset(i,j);
+        }
+    }
+}
+
+void lcdOn(void){
+    clearLcd();
+    updateLcd();
+}
+
+void lcdOff(void){
+    clearLcd();
+    updateLcd();
+}
+
+void scrollExet(int l1, int l2){
+    if (emul && l1 >= 0 && l1 < 4 && l2 >= 0 && l2 < 4 && l1 <= l2) {
+        for(int y=l1*8; y<l2*8; y++){
+            for(int x=0; x<LCD_PIXELS_WIDTH; x++){
+                emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH] = emul.lcd.pixels[x+(y+8)*LCD_PIXELS_WIDTH];
+            }
+        }
+        lineClear(l2);
+        updateLcd();
+    }
+}
+
+void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
+    if (debugStr && strlen(debugStr)) {
+        NSLog(@"%@",[NSString stringWithUTF8String:debugStr]);
+    }
+}
+
+-(Emul *)init {
+    char pathBuf[512];
+    
+    emul = self;
+    setPsetCallback(pset);
+    setPresetCallback(preset);
+    setPointCallback(point);
+    setScrollExetCallback(scrollExet);
+    setLcdOnCallback(lcdOn);
+    setLcdOffCallback(lcdOff);
+    setUpdateLcdCallback(updateLcd);
+    setLineClearCallback(lineClear);
+    setLineCallback(line);
+    setCircleCallback(circle);
+    setDrawByteCallback(drawByte);
+    
+    setOutZ80Callback(outZ80Cb,NULL);
+    
+    const char *path = [[[NSBundle mainBundle] bundlePath] UTF8String];
+#if TARGET_OS_IPHONE
+    snprintf(pathBuf, sizeof(pathBuf),"%s",path);
+#else
+    snprintf(pathBuf, sizeof(pathBuf),"%s/Contents/Resources",path);
+#endif
+    //InitX07(pathBuf, "Temple.lst");
+    //InitX07(pathBuf, "DuckRoger.lst");
+    //InitX07(pathBuf, "Painter.lst");
+    InitX07(pathBuf, "Tests.lst");
+    //InitX07(pathBuf, "ASM.lst");
+    //InitX07(pathBuf, "");
+    return self;
+}
+
+-(void) emulThread:(id)obj {
+    RunX07();
+}
+
+-(void) start {
+    [NSThread detachNewThreadSelector:@selector(emulThread:) toTarget:self withObject:nil];
+}
+
+#if !TARGET_OS_IPHONE
+
+-(int) decodeKey:(unsigned short) keyCode chars:(NSString *)chars isDown:(BOOL) isDown {
+    int c = -1;
+    
+    switch (keyCode) {
+        case leftArrowKeyCode:
+            c = leftArrowX07Code;
+            StickKey(c, isDown);
+            break;
+        case rightArrowKeyCode:
+             c = rightArrowX07Code;
+            StickKey(c, isDown);
+            break;
+        case upArrowKeyCode:
+            c = upArrowX07Code;
+            StickKey(c, isDown);
+            break;
+        case downArrowKeyCode:
+            c = downArrowX07Code;
+            StickKey(c, isDown);
+            break;
+        case backspaceKeyCode:
+            c = 8;
+            break;
+        case spaceKeyCode:
+            Strig1Key(isDown);
+            break;
+        default: {
+            if ([chars length] == 1) {
+                c = [chars UTF8String][0];
+                if (c >= 'a' && c <= 'z') {
+                    c = c + 'A' - 'a';
+                } else if (c >= 'A' && c <= 'Z') {
+                    c = c + 'a' - 'A';
+                }
+            }
+            break;
+        }
+    }
+    
+    return c;
+}
+
+-(int) keyCodeFromEvent:(NSEvent *)event pushed:(BOOL) pushed {
+    int isDown = pushed ? 1 : 0;
+    unsigned short keyCode = [event keyCode];
+    NSString *chars = [event characters];
+
+    return [self decodeKey:keyCode chars: chars isDown:isDown];
+}
+
+-(void) keyUp:(NSEvent *)event {
+    [self keyCodeFromEvent: event pushed:NO];
+}
+
+-(void) keyDown:(NSEvent *)event {
+    int c = [self keyCodeFromEvent: event pushed: YES];
+    if (c >= 0){
+        KeyPressed(c);
+    }
+}
+
+-(void) keyDownFromCode:(unsigned short) keyCode {
+    int c = [self decodeKey: keyCode chars:@"" isDown: YES];
+    if (c >= 0){
+        KeyPressed(c);
+    }
+}
+
+-(void) keyUpFromCode:(unsigned short) keyCode {
+    [self decodeKey: keyCode chars:@"" isDown: NO];
+}
+
+#else
+
+-(void) keyUp:(UIEvent *)event {
+}
+
+-(void) keyDown:(UIEvent *)event {
+}
+
+#endif
+
+-(void) onPressed {
+	SystemCmd(0x05);
+}
+
+-(void) offPressed {
+	SystemCmd(0x04);
+}
+
+-(void) sendKey:(int)keyCode {
+	KeyPressed(keyCode);
+}
+
+-(void) sendFuncKey:(int)n {
+	
+}
+
+@end
