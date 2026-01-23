@@ -145,8 +145,8 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Click Off",T6834Default},             // 0x38
 	{1,0,"Click On",T6834Default},              // 0x39
 	{1,0,"Locate Close",T6834Default},          // 0x3A
-	{1,0,"Lock Keys",T6834UnlockKeys},          // 0x3B
-	{1,0,"Unlock Keys",T6834LockKeys},          // 0x3C
+	{1,0,"Unlock Keys",T6834UnlockKeys},        // 0x3B
+	{1,0,"Lock Keys",T6834LockKeys},            // 0x3C
 	{1,0,"Exec Start Programme",T6834Default},  // 0x3D
     {1,0,"No Exec Start Programme",T6834Default},  // 0x3E
 	{1,0,"Request Sleep",T6834RequestSleep},    // 0x3F
@@ -690,10 +690,12 @@ static void T6834LcdOff(void){
 static void T6834OnState(void){
 	T6834 *p=&X07.T6834;
 	// Positionne le flag ONSTATE a 0
-	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) & 0xFE));
+    uint8_t value = (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) & 0xFE);
+	T6834Poke(T6834ONOFFSLEEPFLAGS, value);
 	(*LcdOnCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
-			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+    p->BufOut[0] = value;
+	sprintf(DebugBuffer, "T6834 Command : %s (%02X) -> %02X\n",
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], value);
 }
 
 static void T6834OffRequest(void){
@@ -1044,6 +1046,9 @@ static void T6834KeyBufferClear(void){
             T6834Ops[p->BufIn[0]].descr);
 }
 
+/*
+ * Lock keys (3C)
+ */
 static void T6834LockKeys(void) {
     T6834 *p=&X07.T6834;
     p->lockKeys = 1;
@@ -1051,6 +1056,9 @@ static void T6834LockKeys(void) {
             T6834Ops[p->BufIn[0]].descr);
 }
 
+/*
+ * Unlock keys (3B)
+ */
 static void T6834UnlockKeys(void) {
     T6834 *p=&X07.T6834;
     p->lockKeys = 0;
@@ -1107,17 +1115,16 @@ uint8_t RdZ80(register uint16_t Addr){
 	return X07.NSC800.Mem[Addr];
 }
 
-/** InZ80()/OutZ80() *****************************************/
+/** InZ80()/OutZ80() **/
 /** Z80 emulation calls these functions to read/write from  **/
 /** I/O ports. There can be 65536 I/O ports, but only first **/
 /** 256 are usually used                                    **/
-/************************************ TO BE WRITTEN BY USER **/
 void OutZ80(register uint16_t Port,register uint8_t Value){
 	T6834 *p=&X07.T6834;
 	char *DebugStr = NULL;
 	uint32_t opcode;
 #ifdef DEBUG_IO
-    if ((Port!=0xf0) && (Value!=0x44)) {
+    if (!(Port == 0xf0 && Value == 0x44)) {
         printf("OUT(%02x,%02x)\n",Port,Value);
     }
 #endif
@@ -1143,13 +1150,13 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
 			break;
 		case 0xF5:
             if (Value & 0x01) {
-                p->InF2 |= 0x1;
+                //T6834Read();
             }
             
 			// Prend en compte un octet envoye au T6834 par le port 0xF1
 			if (Value & 0x02) {
 				// Est ce une commande
-				if (p->InF0 & 0x80) {
+                if (p->BufInPtr == 0) {
 					opcode = p->InF1 & 0x7F;
 					// Les commandes reconnues par le T6834 ont pour opcode
 					// >=0 et <0x47
@@ -1162,22 +1169,23 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                     } else {
                         break;
                     }
+                    
 				} else {
 					// C'est un octet de parametre
 					p->BufIn[p->BufInPtr++] = p->InF1;
 				}
                 
+                
 				if (p->BufInPtr==p->NbInputs ||
                     (p->NbInputs==-1 && p->InF1==0)) {
                     
 					if (p->NbOutputs) {
-						p->IsOutputs = 1;
+                        p->IsOutputs = 1;
 					}
                     
 					T6834Ops[p->BufIn[0]].fun();
-                    p->OutF2 &= 0xFE;
+                    p->BufInPtr = 0;
 					DebugStr = DebugBuffer;
-                    Value &= 0xFD;
 				}
 			}
 			p->InF5=Value;
@@ -1206,7 +1214,7 @@ uint8_t InZ80(register uint16_t Port){
 			break;
 		case 0xF2:
 			if(X07.T6834.Reset){
-				// Le premier IN($F2) ne doit pas renvoyer le bit 0
+				// Le premier IN(0xF2) ne doit pas renvoyer le bit 0
 				// à 1 (indique que le T6834 n'est pas prêt)
 
 				// On considere que le T6834 est initialisé
@@ -1214,12 +1222,6 @@ uint8_t InZ80(register uint16_t Port){
 				p->OutF2 = 0x2; // Puce IO Ready
             }
             retval = p->OutF2;
-           /* if (p->InF5 & 0x04) {
-                p->OutF2 |= 0x02;
-            } else {
-                p->OutF2 &= 0xFD;
-            }
-            retval = p->OutF2 | 2*/;
 			break;
 		case 0xF3:
 			retval = p->OutF3;
@@ -1300,8 +1302,8 @@ uint16_t LoopZ80(register Z80 *R){
     }
     
     if (RdZ80(0x20F) && !(--watchDog)) {
-        WrZ80(0x20F, 0);
-        watchDog = 150;
+        //WrZ80(0x20F, 0);
+        watchDog = 100;
     }
 	
 	// Est-ce que le que le T6834 vient d'eteindre le CPU
@@ -1323,44 +1325,12 @@ void T6834Update(void) {
     T6834 *p=&X07.T6834;
 
     // Est-ce que le T6834 est en train d'envoyer une reponse au CPU ?
-    if (p->IsOutputs) {
-        if (p->NbOutputs) {
-            T6834LogOutputs();
-            
-            // Signale que c'est le T6834 qui a généré une INTA
-            p->OutF2 |= 0x01;
-            // Le T6834 va renvoyer des octets de reponse
-            // a une commande (F0 = 01xx xxxx)
-            p->OutF0 = (p->OutF0 & 0x3F) | 0x40;
-            p->OutF1 = p->BufOut[p->BufOutPtr++];
-            // NbOutputs==-1 veut dire que le flot d'octets se
-            // termine par un 0
-            if(p->NbOutputs==-1){
-                // un 0 signale la fin des octets a renvoyer
-                if(!p->OutF1){
-                    p->NbOutputs=0;
-                }
-            } else {
-                p->NbOutputs--;
-            }
-            X07.NSC800.IntVect = NSC800_RSTA;
-            
-        } else {
-            // Reactive la reconnaissance des INTA
-            p->OutF2 &= 0xFE;
-            p->OutF0 &= 0x40;
-            p->IsOutputs = 0;
-            //p->BufOutPtr = 0;
-        }
+    if (p->IsOutputs)  {
+        T6834ReadCmdResponse();
         
-    } else if (p->KeyWasPressed) {
-        // Reactive la reconnaissance des INTA
-        p->OutF2 &= 0xFE;
-        p->KeyWasPressed = 0;
-    
-    // si une touche a été pressée et que les INT sont
-    // permises
-    } else if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && !(p->InF5 & 0x2)) {
+        // si une touche a été pressée et que les INT sont
+        // permises
+    } else if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
         // Lit la prochaine touche dans le buffer
         int key=T6834GetKeyFromBuf();
         // Signale que c'est le T6834 qui a généré une INTA
@@ -1369,10 +1339,10 @@ void T6834Update(void) {
         p->OutF0 = (p->OutF0 & 0x3F);
         // Caractere
         p->OutF1 = (uint8_t)key;
-        p->KeyWasPressed = 1;
+        //p->KeyWasPressed = 1;
         X07.NSC800.IntVect = NSC800_RSTA;
         
-    } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) && !(p->InF5 & 0x2)) {
+    } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
         // Signale que c'est le T6834 qui a généré une INTA
         p->OutF2 |= 0x01;
         // Commande systeme (OFF, pile HS,...)
@@ -1381,8 +1351,51 @@ void T6834Update(void) {
         // System command
         p->OutF1 = (uint8_t)p->SystemCmd;
         p->SystemCmd = 0;
-        p->KeyWasPressed = 1;
+        //p->KeyWasPressed = 1;
         X07.NSC800.IntVect = NSC800_RSTA;
+    }
+}
+
+void T6834ReadCmdResponse(void) {
+    T6834 *p=&X07.T6834;
+
+    if (p->NbOutputs) {
+        T6834LogOutputs();
+        
+        // Signale que c'est le T6834 qui a généré une INTA
+        p->OutF2 |= 0x01;
+        T6834Read();
+
+        X07.NSC800.IntVect = NSC800_RSTA;
+        
+    } else {
+        // Reactive la reconnaissance des INTA
+        p->OutF2 &= 0xFE;
+        p->OutF0 &= 0x40;
+    }
+    
+}
+
+void T6834Read(void) {
+    T6834 *p=&X07.T6834;
+    
+    // Le T6834 va renvoyer des octets de reponse
+    // a une commande (F0 = 01xx xxxx)
+    p->OutF0 = (p->OutF0 & 0x3F) | 0x40;
+    p->OutF1 = p->BufOut[p->BufOutPtr++];
+    // NbOutputs==-1 veut dire que le flot d'octets se
+    // termine par un 0
+    if(p->NbOutputs==-1){
+        // un 0 signale la fin des octets a renvoyer
+        if(!p->OutF1){
+            p->NbOutputs=0;
+            p->IsOutputs=0;
+        }
+    } else {
+        p->NbOutputs--;
+        if(p->NbOutputs == 0) {
+            p->IsOutputs=0;
+        }
     }
 }
 
@@ -1496,13 +1509,13 @@ int InitX07(const char *path, const char *listing){
     } else {
         printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
     }
-    
+    /*
 	snprintf(pathBuf, sizeof(pathBuf),"%s/XP140.bin",path);
 	ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
     if (!ret) {
         printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
     }
-    
+    */
     listingBuffer = 0;
     listingBufferLen = 0;
     if (listing) {
@@ -1570,10 +1583,10 @@ void setDebugCallback(void (*cb)(void *), void *data){
 }
 
 void KeyPressed(int chr){
-    T6834 *p=&X07.T6834;
-    if (!p->lockKeys) {
+    //T6834 *p=&X07.T6834;
+    //if (!p->lockKeys) {
         T6834PutKeyInBuf((uint8_t)chr);
-    }
+    //}
 }
 
 void StrigKey(int isDown) {

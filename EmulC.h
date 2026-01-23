@@ -93,7 +93,7 @@ typedef struct _T6834 {
     uint8_t OutF5;
     uint8_t OutF6;
     uint8_t OutF7;
-    int KeyWasPressed;
+    //int KeyWasPressed;
     int SystemCmd;
     int CursorX, CursorY, CursorBlinkCpt;
     time_t RefTime;
@@ -126,6 +126,8 @@ void setInZ80Callback(void (*)(uint16_t, uint8_t, void *), void *);
 void setDebugCallback(void (*)(void *), void *);
 
 void T6834Update(void);
+void T6834Read(void);
+void T6834ReadCmdResponse(void);
 void T6834LogOutputs(void);
 
 void setPsetCallback(void (*)(int, int));
