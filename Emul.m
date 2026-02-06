@@ -6,13 +6,19 @@
 //  Copyright 2011 __MyCompanyName__. All rights reserved.
 //
 
+#import "Foundation/Foundation.h"
+
 #import "Emul.h"
 
 @interface Emul ()
+@property NSMutableSet<NSNumber *> *keyStatus;
 @end
 
 @implementation Emul
 @synthesize lcd;
+@synthesize keyStatus;
+
+static char pathBuf[512];
 
 static Emul *emul = nil;
 
@@ -30,9 +36,9 @@ void preset(int x, int y){
 
 int point(int x, int y) {
     if(emul && x<LCD_PIXELS_WIDTH && y<LCD_PIXELS_HEIGHT && x>=0 && y>=0){
-        return emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH];
+        return emul.lcd.pixels[x+y*LCD_PIXELS_WIDTH] ? 0xFF : 0x00;
     } else {
-        return 0;
+        return 0xFF;
     }
 }
 
@@ -166,9 +172,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     }
 }
 
--(Emul *)init {
-    char pathBuf[512];
-    
+-(Emul *)init {    
     emul = self;
     setPsetCallback(pset);
     setPresetCallback(preset);
@@ -184,6 +188,8 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     
     setOutZ80Callback(outZ80Cb,NULL);
     
+    keyStatus = [NSMutableSet new];
+    
     const char *path = [[[NSBundle mainBundle] bundlePath] UTF8String];
 #if TARGET_OS_IPHONE
     snprintf(pathBuf, sizeof(pathBuf),"%s",path);
@@ -193,9 +199,11 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     //InitX07(pathBuf, "Temple.lst");
     //InitX07(pathBuf, "DuckRoger.lst");
     //InitX07(pathBuf, "Painter.lst");
-    InitX07(pathBuf, "Tests.lst");
+    //InitX07(pathBuf, "Tests.lst");
     //InitX07(pathBuf, "ASM.lst");
-    //InitX07(pathBuf, "");
+    //InitX07(pathBuf, "CRC.lst");
+    //InitX07(pathBuf, "X720.lst");
+    InitX07(pathBuf, "");
     return self;
 }
 
@@ -234,6 +242,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
             break;
         case spaceKeyCode:
             Strig1Key(isDown);
+            c = 32;
             break;
         default: {
             if ([chars length] == 1) {
@@ -260,12 +269,21 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 }
 
 -(void) keyUp:(NSEvent *)event {
-    [self keyCodeFromEvent: event pushed:NO];
+    int c = [self keyCodeFromEvent: event pushed:NO];
+    NSNumber *cNum = [NSNumber numberWithInt:c];
+    [keyStatus removeObject:cNum];
+    printf("Key up event c=%d\n", c);
 }
 
 -(void) keyDown:(NSEvent *)event {
+    T6834 *p=&State()->T6834;
     int c = [self keyCodeFromEvent: event pushed: YES];
-    if (c >= 0){
+    NSNumber *cNum = [NSNumber numberWithInt:c];
+    if (c >= 0 && (p->repeatKeys || ![keyStatus containsObject: cNum])) {
+        printf("Key down event c=%d\n", c);
+        if (!p->repeatKeys) {
+            [keyStatus addObject:cNum];
+        }
         KeyPressed(c);
     }
 }
@@ -305,6 +323,21 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 
 -(void) sendFuncKey:(int)n {
 	
+}
+
+-(NSData *)dumpRam {
+    NSData *dump =  [NSData dataWithBytes:Memory() length:NSC800_RAMEND - NSC800_RAMSTART + 1];
+    
+    return dump;
+}
+
+-(void)restoreRam:(NSData *)data {
+    HaltX07();
+    byte *ram = Memory() + NSC800_RAMSTART;
+    [data getBytes:ram length:NSC800_RAMEND - NSC800_RAMSTART + 1];
+    SoftResetX07();
+    clearLcd();
+    ResumeX07();
 }
 
 @end

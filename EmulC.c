@@ -58,6 +58,8 @@ static void T6834LockKeys(void);
 static void T6834UnlockKeys(void);
 static void T6834TestChr(void);
 static void T6834TestKey(void);
+static void T6834RepeatKeyOn(void);
+static void T6834RepeatKeyOff(void);
 
 /* Arrow keys
  * none         : 0
@@ -70,7 +72,7 @@ static void T6834TestKey(void);
  * left         : 7
  * up + left    : 8
  */
-static int stickKeyValue = 0;
+static int stickKeyValue = 0x30;
 
 /* F6 key
  * pushed   : 0x00
@@ -136,8 +138,8 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Home",T6834Default},                  // 0x2F
 	{1,0,"Show UDK",T6834Default},              // 0x30
 	{1,0,"Hide UDK",T6834Default},              // 0x31
-	{1,0,"Repeat Key On",T6834Default},         // 0x32
-	{1,0,"Repeat Key Off",T6834Default},        // 0x33
+	{1,0,"Repeat Key On",T6834RepeatKeyOn},     // 0x32
+	{1,0,"Repeat Key Off",T6834RepeatKeyOff},   // 0x33
 	{1,0,"Set Kana",T6834Default},              // 0x34
 	{-1,0,"Write UDK Cont",T6834Default},       // 0x35
 	{1,8,"Read Alarm",T6834Default},            // 0x36
@@ -549,7 +551,7 @@ int T6834GetKeyFromBuf(void){
 		}
 		T6834PokeW(T6834KEYBUFSTART, start);
 	}
-	return key;
+    return key>0 ? key : -1;
 }
 
 void T6834ClearKeyBuf(void){
@@ -1047,7 +1049,27 @@ static void T6834KeyBufferClear(void){
 }
 
 /*
- * Lock keys (3C)
+ * Repeat key on (0x32)
+ */
+static void T6834RepeatKeyOn(void){
+    T6834 *p=&X07.T6834;
+    p->repeatKeys = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Repeat key off (0x33)
+ */
+static void T6834RepeatKeyOff(void){
+    T6834 *p=&X07.T6834;
+    p->repeatKeys = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Lock keys (0x3c)
  */
 static void T6834LockKeys(void) {
     T6834 *p=&X07.T6834;
@@ -1104,15 +1126,29 @@ static void (*DebugCallback)(void *) = NULL;
 /** These functions are called when access to RAM occurs.   **/
 /** They allow to control memory access.                    **/
 void WrZ80(register uint16_t addr,register uint8_t value){
-	uint32_t addr32 = addr;
 	// on ecrit que dans la zone MEM correspondant a de la RAM
-	if (addr32>=NSC800_RAMSTART && addr32<=NSC800_RAMEND) {
+	if (addr>=NSC800_RAMSTART && addr<=NSC800_RAMEND) {
 		X07.NSC800.Mem[addr] = value;
-	}
+    
+    // X-720 extension VRAM
+    } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
+#ifdef DEBUG_X720
+        printf("X720 VRAM [%04Xh] <- %02Xh\n",
+                addr, value);
+#endif
+        X07.NSC800.Mem[addr] = value;
+    }
 }
 
-uint8_t RdZ80(register uint16_t Addr){
-	return X07.NSC800.Mem[Addr];
+uint8_t RdZ80(register uint16_t addr){
+    uint8_t value = X07.NSC800.Mem[addr];
+#ifdef DEBUG_X720
+    // X-720 extension VRAM
+    if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
+        printf("X720 VRAM [%04Xh] -> %02Xh\n",
+                addr, value);
+#endif
+	return value;
 }
 
 /** InZ80()/OutZ80() **/
@@ -1129,65 +1165,88 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     }
 #endif
     
-	switch(Port) {
+    switch(Port) {
+        case 0x90:
+            p->InF0=Value;
+            break;
         case 0xBB:
             X07.NSC800.Regs.ICR = Value;
             break;
-		case 0xF0:
-			p->InF0=Value;
-			break;
-		case 0xF1:
-			p->InF1=Value;
-			break;
-		case 0xF2:
-			p->InF2=Value;
-			break;
-		case 0xF3:
-			p->InF3=Value;
-			break;
-		case 0xF4:
-			p->InF4=Value;
-			break;
-		case 0xF5:
-            if (Value & 0x01) {
-                //T6834Read();
+        case 0xF0:
+            p->InF0=Value;
+            if (Value & 0x40) {
+                p->OutF2 |= 0x01;
+            }
+            break;
+        case 0xF1:
+            p->InF1=Value;
+            break;
+        case 0xF2:
+            p->InF2=Value;
+            break;
+        case 0xF3:
+            p->InF3=Value;
+            break;
+        case 0xF4:
+            p->InF4=Value & 0x7E;
+            p->OutF4 = Value & 0x7F;
+            p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;
+            if ((Value & 0x0e) == 0x0e) {
+                uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
+                p->soundFreq = div == 0 ? 0 : 19200 / div;
+                p->soundOn = 1;
+            } else {
+                p->soundOn = 0;
             }
             
-			// Prend en compte un octet envoye au T6834 par le port 0xF1
-			if (Value & 0x02) {
-				// Est ce une commande
+            break;
+        case 0xF5:
+            if (Value & 0x01) {
+                //T6834DataRead();
+            }
+            
+            // Prend en compte un octet envoye au T6834 par le port 0xF1
+            if (Value & 0x02) {
+                // Est ce une commande
                 if (p->BufInPtr == 0) {
-					opcode = p->InF1 & 0x7F;
-					// Les commandes reconnues par le T6834 ont pour opcode
-					// >=0 et <0x47
-					if(opcode<0x47) {
-						p->BufIn[0] = opcode;
-						p->NbInputs = T6834Ops[opcode].nbInputs;
-						p->BufInPtr = 1;
-						p->NbOutputs = T6834Ops[opcode].nbOutputs;
-						p->BufOutPtr = 0;
+                    opcode = p->InF1 & 0x7F;
+                    // Les commandes reconnues par le T6834 ont pour opcode
+                    // >=0 et <0x47
+                    if(opcode<0x47) {
+                        p->BufIn[0] = opcode;
+                        p->NbInputs = T6834Ops[opcode].nbInputs;
+                        p->BufInPtr = 1;
+                        p->NbOutputs = T6834Ops[opcode].nbOutputs;
+                        p->BufOutPtr = 0;
                     } else {
                         break;
                     }
                     
-				} else {
-					// C'est un octet de parametre
-					p->BufIn[p->BufInPtr++] = p->InF1;
-				}
+                } else {
+                    // C'est un octet de parametre
+                    p->BufIn[p->BufInPtr++] = p->InF1;
+                }
                 
                 
-				if (p->BufInPtr==p->NbInputs ||
+                if (p->BufInPtr==p->NbInputs ||
                     (p->NbInputs==-1 && p->InF1==0)) {
                     
-					if (p->NbOutputs) {
-                        p->IsOutputs = 1;
-					}
+                    if (p->NbOutputs) {
+                        //p->OutF2 &= 0xFD;
+                        p->OutF2 |= 1;
+                    }
                     
-					T6834Ops[p->BufIn[0]].fun();
+                    T6834Ops[p->BufIn[0]].fun();
                     p->BufInPtr = 0;
-					DebugStr = DebugBuffer;
-				}
-			}
+                    DebugStr = DebugBuffer;
+                }
+                
+            }
+            
+            if (Value & 0x04) {
+                X07.NSC800.IntVect = ReceiveFromTape();
+            }
+            
 			p->InF5=Value;
 			break;
 		case 0xF6:
@@ -1206,6 +1265,8 @@ uint8_t InZ80(register uint16_t Port){
 	T6834 *p=&X07.T6834;
 	
 	switch(Port) {
+        case 0x90:
+            retval = p->Out90;
 		case 0xF0:
 			retval = p->OutF0;
 			break;
@@ -1233,6 +1294,9 @@ uint8_t InZ80(register uint16_t Port){
 			retval = p->OutF5;
 			break;
 		case 0xF6:
+            if (p->tapeMotor) {
+                p->OutF6 |= 0x04;
+            }
 			retval = p->OutF6;
 			break;
 		case 0xF7:
@@ -1262,7 +1326,6 @@ void PatchZ80(register Z80 *R){
 /** the CPU, and given the Z80 registers. Emulation exits   **/
 /** if DebugZ80() returns 0.                                **/
 uint8_t DebugZ80(register Z80 *R){
-	//T6834 *p=&X07.T6834;
 	if (DebugCallback)
 		(*DebugCallback)(DebugCbData);
 	
@@ -1282,12 +1345,13 @@ uint16_t LoopZ80(register Z80 *R){
     static size_t listingIndex = 0;
     static int skipLoop = 2000;
     static int watchDog = 100;
+    static int updateSkip = 4;
+    
     if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
         T6834PutKeyInBuf(listingBuffer[listingIndex++]);
         skipLoop = 20;
     }
 	
-	usleep(500);
 	if (T6834Peek(T6834CURSORONOFF)) {
 		if (p->CursorBlinkCpt==1000) {
 			DrawCursor(p->CursorX, p->CursorY, 0);
@@ -1302,7 +1366,7 @@ uint16_t LoopZ80(register Z80 *R){
     }
     
     if (RdZ80(0x20F) && !(--watchDog)) {
-        //WrZ80(0x20F, 0);
+        WrZ80(0x20F, 0);
         watchDog = 100;
     }
 	
@@ -1311,8 +1375,15 @@ uint16_t LoopZ80(register Z80 *R){
 		return INT_QUIT;
 	}
 	
-    T6834Update();
+    if (!--updateSkip) {
+        T6834Update();
+        updateSkip = 4;
+    }
     
+    do {
+        usleep(500);
+    } while (X07.NSC800.isHalted);
+
     IntVect = X07.NSC800.IntVect;
     if (IntVect != INT_NONE) {
         X07.NSC800.IntVect = INT_NONE;
@@ -1324,24 +1395,21 @@ uint16_t LoopZ80(register Z80 *R){
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
 
-    // Est-ce que le T6834 est en train d'envoyer une reponse au CPU ?
-    if (p->IsOutputs)  {
-        T6834ReadCmdResponse();
-        
-        // si une touche a été pressée et que les INT sont
-        // permises
-    } else if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
+    // si une touche a été pressée et que les INT sont permises
+    if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
         // Lit la prochaine touche dans le buffer
         int key=T6834GetKeyFromBuf();
-        // Signale que c'est le T6834 qui a généré une INTA
-        p->OutF2 |= 0x01;
-        // Frappe d'une touche (F0 = 00xx xxxx)
-        p->OutF0 = (p->OutF0 & 0x3F);
-        // Caractere
-        p->OutF1 = (uint8_t)key;
-        //p->KeyWasPressed = 1;
-        X07.NSC800.IntVect = NSC800_RSTA;
+        if (key > 0) {
+            // Signale que c'est le T6834 qui a généré une INTA
+            p->OutF2 |= 0x01;
+            // Frappe d'une touche (F0 = 00xx xxxx)
+            p->OutF0 = (p->OutF0 & 0x3F);
+            // Caractere
+            p->OutF1 = (uint8_t)key;
+            X07.NSC800.IntVect = NSC800_RSTA;
+        }
         
+    // System commands
     } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
         // Signale que c'est le T6834 qui a généré une INTA
         p->OutF2 |= 0x01;
@@ -1351,17 +1419,25 @@ void T6834Update(void) {
         // System command
         p->OutF1 = (uint8_t)p->SystemCmd;
         p->SystemCmd = 0;
-        //p->KeyWasPressed = 1;
         X07.NSC800.IntVect = NSC800_RSTA;
+        
+    // Est-ce que le T6834 est en train d'envoyer une reponse au CPU ?
+    } else if (p->OutF2 & 0x01) {
+        //p->OutF2 &= 0xfe;
+        T6834DataRead();
     }
 }
 
+/*
 void T6834ReadCmdResponse(void) {
     T6834 *p=&X07.T6834;
 
+    p->OutF2 &= 0xFE;
+    
     if (p->NbOutputs) {
         T6834LogOutputs();
         
+        p->InF0 = 0x40;
         // Signale que c'est le T6834 qui a généré une INTA
         p->OutF2 |= 0x01;
         T6834Read();
@@ -1370,7 +1446,6 @@ void T6834ReadCmdResponse(void) {
         
     } else {
         // Reactive la reconnaissance des INTA
-        p->OutF2 &= 0xFE;
         p->OutF0 &= 0x40;
     }
     
@@ -1389,13 +1464,34 @@ void T6834Read(void) {
         // un 0 signale la fin des octets a renvoyer
         if(!p->OutF1){
             p->NbOutputs=0;
-            p->IsOutputs=0;
         }
     } else {
         p->NbOutputs--;
-        if(p->NbOutputs == 0) {
-            p->IsOutputs=0;
+    }
+}
+    
+*/
+
+void T6834DataRead(void) {
+    T6834 *p=&X07.T6834;
+    
+    if((p->BufOutPtr < p->NbOutputs) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
+        p->OutF0 = 0x40;
+        p->OutF1 = p->BufOut[p->BufOutPtr++];
+        p->OutF2 |= 0x01;
+        
+        if ((p->BufOutPtr == p->NbOutputs) || (p->NbOutputs == -1 && p->OutF1 == 0)) {
+            T6834LogOutputs();
         }
+        
+        X07.NSC800.IntVect = NSC800_RSTA;
+        //m_rsta_clear->adjust(attotime::from_msec(50));
+        
+    } else {
+        //p->OutF0 = (p->OutF0 & 0x3F) | 0x40;
+        //p->OutF2 |= 0x01;
+        p->OutF2 &= 0xfe;
+        //X07.NSC800.IntVect = NSC800_RSTA;
     }
 }
 
@@ -1409,19 +1505,57 @@ void T6834LogOutputs(void) {
             if(c>31 && c<127) {
                 printf("%c", c);
             } else {
-                printf(" 0x%02d ", c);
+                printf(" 0x%02x ", c);
             }
         }
         printf("\n");
         
-    } else if (p->NbOutputs == p->BufOutPtr + 1) {
+    } else if (p->NbOutputs == p->BufOutPtr) {
         printf("NB outputs: %d  value: ", p->NbOutputs);
-        for(int i=0; i<p->BufOutPtr+1; i++) {
-            printf("%02d ", p->BufOut[i]);
+        for(int i=0; i<p->BufOutPtr; i++) {
+            printf("0x%02x ", p->BufOut[i]);
         }
         printf("\n");
     }
 }
+
+static byte Mode_K7      = 0;
+static byte Presence_k7  = 0; /* Une k7 est presente */
+static FILE *Fichier_k7  = 0; /* Fichier de k7 */
+static int Lec_K7=0;
+
+uint16_t ReceiveFromTape(void) {
+    T6834 *p=&X07.T6834;
+// static int Cpt=0;
+ 
+ if (!Presence_k7) {
+//   Fichier = fopen ("fichiers.xo7/DOMINO.LST","r");
+//   Fichier = fopen ("fichiers.xo7/BURGER.LST","r");
+//   Fichier = fopen ("fichiers.xo7/KARATE.LST","r");
+   Fichier_k7 = fopen ("/Users/vladimirvyskocil/Dev/X-07/Listings/test.cas","r");
+   Presence_k7 = 1;
+ }
+ 
+    if (Presence_k7 && p->InF4 & 0x08) {
+        if (feof(Fichier_k7)) {
+            rewind (Fichier_k7);
+        }
+        p->OutF7  = fgetc(Fichier_k7);
+        p->OutF6 |= 0x02;
+        fprintf (stderr,"Receive from K7: %02X\n",p->OutF7);
+        //   if (Cpt>=60)
+        //    Cpt=0;
+        
+        //if (Lec_K7 >= 100) {
+        //    Lec_K7 = 0;
+            return NSC800_RSTB;
+        //} else {
+        //    Lec_K7 ++;
+        //}
+    }
+    return INT_NONE;
+}
+
 
 /* */
 
@@ -1494,6 +1628,29 @@ void ResetT6834(T6834 *cpu) {
     T6834ClearKeyBuf();
     
 	UDKInit(Mem);
+    
+    cpu->repeatKeys = 1; // Key autorepeat on
+    cpu->tapeMotor = 0;    // Tape motor off
+}
+
+int loadXPROM(const char *path, const char *fileName){
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path,fileName);
+    int ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    if (!ret) {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    }
+    return ret;
+}
+
+int loadX720ROM(const char *path){
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf),"%s/X720.bin",path);
+    int ret = LoadROM(pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
+    if (!ret) {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
+    }
+    return ret;
 }
 
 int InitX07(const char *path, const char *listing){
@@ -1509,13 +1666,10 @@ int InitX07(const char *path, const char *listing){
     } else {
         printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
     }
-    /*
-	snprintf(pathBuf, sizeof(pathBuf),"%s/XP140.bin",path);
-	ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-    if (!ret) {
-        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-    }
-    */
+    
+    loadXPROM(path, "XP140.bin");
+    //loadX720ROM(path);
+
     listingBuffer = 0;
     listingBufferLen = 0;
     if (listing) {
@@ -1536,17 +1690,27 @@ int InitX07(const char *path, const char *listing){
         }
     }
     
-	ResetZ80(&X07.NSC800.Regs);
-	ResetT6834(&X07.T6834);
-	// boot de la ROM 
-	X07.NSC800.Regs.PC.W = 0xC3C3;
-	// Un test d'interruption tous les 1000 cycles
-	X07.NSC800.Regs.IPeriod = 1000;
-	X07.NSC800.Regs.Trace = 0;
-    X07.NSC800.IntVect = INT_NONE;
+    ResetX07();
 	return 0;
 }
 
+void ResetX07(void) {
+    ResetZ80(&X07.NSC800.Regs);
+    ResetT6834(&X07.T6834);
+    // boot de la ROM
+    X07.NSC800.Regs.PC.W = 0xC3C3;
+    // Un test d'interruption tous les 1000 cycles
+    X07.NSC800.Regs.IPeriod = 1000;
+    X07.NSC800.Regs.Trace = 0;
+    X07.NSC800.IntVect = INT_NONE;
+}
+    
+void SoftResetX07(void) {
+    // BASIC input loop entry point
+    X07.NSC800.Regs.PC.W = 0xF23D;
+    X07.NSC800.IntVect = INT_NONE;
+}
+    
 Z80 *Registers(void){
 	return &X07.NSC800.Regs;
 }
@@ -1565,6 +1729,14 @@ void StepX07(void){
 
 void RunX07(void){
 	RunZ80(&X07.NSC800.Regs);
+}
+    
+void HaltX07(void) {
+    X07.NSC800.isHalted = 1;
+}
+    
+void ResumeX07(void) {
+    X07.NSC800.isHalted = 0;
 }
 
 void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
@@ -1598,76 +1770,67 @@ void Strig1Key(int isDown) {
 }
 
 void StickKey(int code, int state) {
-    if (state) {
-        switch(code) {
-            // left
-            case leftArrowX07Code:
-                if (stickKeyValue==0) {
-                    stickKeyValue = 7;
-                } else if (stickKeyValue==1) {
-                    stickKeyValue = 8;
-                } else if (stickKeyValue==5) {
-                    stickKeyValue = 6;
-                } else if (stickKeyValue==2) {
-                    stickKeyValue = 1;
-                } else if (stickKeyValue==4) {
-                    stickKeyValue = 5;
-                } else {
-                    stickKeyValue = 0;
-                }
-                break;
-            // right
-            case rightArrowX07Code:
-                if (stickKeyValue==0) {
-                    stickKeyValue = 3;
-                } else if (stickKeyValue==1) {
-                    stickKeyValue = 2;
-                } else if (stickKeyValue==5) {
-                    stickKeyValue = 4;
-                } else if (stickKeyValue==8) {
-                    stickKeyValue = 1;
-                } else if (stickKeyValue==6) {
-                    stickKeyValue = 5;
-                } else {
-                    stickKeyValue = 0;
-                }
-                break;
-            // up
-            case upArrowX07Code:
-                if (stickKeyValue==0) {
-                    stickKeyValue = 1;
-                } else if (stickKeyValue==3) {
-                    stickKeyValue = 2;
-                } else if (stickKeyValue==7) {
-                    stickKeyValue = 8;
-                } else if (stickKeyValue==4) {
-                    stickKeyValue = 3;
-                } else if (stickKeyValue==6) {
-                    stickKeyValue = 7;
-                } else {
-                    stickKeyValue = 0;
-                }
-                break;
-            // down
-            case downArrowX07Code:
-                if (stickKeyValue==0) {
-                    stickKeyValue = 5;
-                } else if (stickKeyValue==3) {
-                    stickKeyValue = 4;
-                } else if (stickKeyValue==7) {
-                    stickKeyValue = 6;
-                } else if (stickKeyValue==8) {
-                    stickKeyValue = 7;
-                } else if (stickKeyValue==2) {
-                    stickKeyValue = 3;
-                } else {
-                    stickKeyValue = 0;
-                }
-                break;
-        }
-        
-    } else {
-        stickKeyValue = 0;
+    switch(code) {
+            
+        // left
+        case leftArrowX07Code:
+            if (stickKeyValue==0x31) {
+                stickKeyValue = 0x38;
+            } else if (stickKeyValue==0x35) {
+                stickKeyValue = 0x36;
+            } else if (stickKeyValue==0x36) {
+                stickKeyValue = state ? 0x36 : 0x35;
+            } else if (stickKeyValue==0x38) {
+                stickKeyValue = state ? 0x38 : 0x31;
+            } else {
+                stickKeyValue = state ? 0x37 : 0x30;
+            }
+            break;
+            
+        // right
+        case rightArrowX07Code:
+            if (stickKeyValue==0x31) {
+                stickKeyValue = 0x32;
+            } else if (stickKeyValue==0x32) {
+                stickKeyValue= state ? 0x32 : 0x31;
+            } else if (stickKeyValue==0x34) {
+                stickKeyValue = state ? 0x34 : 0x35;
+            } else if (stickKeyValue==0x35) {
+                stickKeyValue = 0x34;
+            } else {
+                stickKeyValue = state ? 0x33 : 0x30;
+            }
+            break;
+            
+        // up
+        case upArrowX07Code:
+            if (stickKeyValue==0x32) {
+                stickKeyValue= state ? 0x32 : 0x33;
+            } else if (stickKeyValue==0x33) {
+                stickKeyValue = 0x32;
+            } else if (stickKeyValue==0x37) {
+                stickKeyValue = 0x38;
+            } else if (stickKeyValue==0x38) {
+                stickKeyValue = state ? 0x38 : 0x37;
+            } else {
+                stickKeyValue = state ? 0x31 : 0x30;
+            }
+            break;
+            
+        // down
+        case downArrowX07Code:
+            if (stickKeyValue==0x33) {
+                stickKeyValue = 0x34;
+            } else if (stickKeyValue==0x34) {
+                stickKeyValue = state ? 0x34 : 0x33;
+            } else if (stickKeyValue==0x36) {
+                stickKeyValue = state ? 0x36 : 0x37;
+            } else if (stickKeyValue==0x37) {
+                stickKeyValue = 0x36;
+            } else {
+                stickKeyValue = state ? 0x35 : 0x30;
+            }
+            break;
     }
 }
 

@@ -44,4 +44,7 @@ void clearLcd(void);
 void lcdOn(void);
 void lcdOff(void);
 
+-(NSData *)dumpRam;
+-(void)restoreRam:(NSData *)data;
+
 @end

@@ -67,7 +67,7 @@ typedef struct
   pair AF1,BC1,DE1,HL1;               /* Shadow registers    */
   byte IFF,I;                         /* Interrupt registers */
 #ifdef HAS_NSC800
-  byte ICR;                           /* NSC800 interrupr mask */
+  byte ICR;                           /* NSC800 interrupt mask */
 #endif
 
   int IPeriod,ICount; /* Set IPeriod to number of CPU cycles */

@@ -14,6 +14,11 @@
 		02348DB52F1C2C8C003CEF13 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB32F1C2C8C003CEF13 /* Media.xcassets */; };
 		023DC1CF2F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
 		023DC1D02F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
+		02A7AEF42F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
+		02A7AEF62F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
+		02A7AEF72F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
+		02A7AEF92F2D4EE000203941 /* X720.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF82F2D4EE000203941 /* X720.lst */; };
+		02A7AEFA2F2D4EE000203941 /* X720.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF82F2D4EE000203941 /* X720.lst */; };
 		1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 1DDD58140DA1D0A300B32029 /* MainMenu.xib */; };
 		256AC3DA0F4B6AC300CF3369 /* X_07AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 256AC3D90F4B6AC300CF3369 /* X_07AppDelegate.m */; };
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
@@ -52,6 +57,9 @@
 		02348DB02F1A7FCA003CEF13 /* ASM.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = ASM.lst; path = Listings/ASM.lst; sourceTree = "<group>"; };
 		02348DB32F1C2C8C003CEF13 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		023DC1CE2F17017A006A49AB /* Painter.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = Painter.lst; path = Listings/Painter.lst; sourceTree = "<group>"; };
+		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = Roms/X720.bin; sourceTree = "<group>"; };
+		02A7AEF52F2932BD00203941 /* CRC.lst */ = {isa = PBXFileReference; lastKnownFileType = text; path = CRC.lst; sourceTree = "<group>"; };
+		02A7AEF82F2D4EE000203941 /* X720.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = X720.lst; path = Listings/X720.lst; sourceTree = "<group>"; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		13E42FB307B3F0F600E4EEF1 /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = /System/Library/Frameworks/CoreData.framework; sourceTree = "<absolute>"; };
 		256AC3D80F4B6AC300CF3369 /* X_07AppDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = X_07AppDelegate.h; sourceTree = "<group>"; };
@@ -60,7 +68,7 @@
 		29B97316FDCFA39411CA2CEA /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
-		8D1107310486CEB800E47090 /* X_07-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = "X_07-Info.plist"; sourceTree = "<group>"; };
+		8D1107310486CEB800E47090 /* X_07-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "X_07-Info.plist"; path = "../X_07-Info.plist"; sourceTree = "<group>"; };
 		8D1107320486CEB800E47090 /* X-07.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E51A89172A69E0E50049FDFC /* Tests.lst */ = {isa = PBXFileReference; lastKnownFileType = text; lineEnding = 0; name = Tests.lst; path = Listings/Tests.lst; sourceTree = "<group>"; wrapsLines = 0; };
 		E51A891B2A6A79A10049FDFC /* defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = defines.h; sourceTree = "<group>"; };
@@ -119,6 +127,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		02A7AEF12F2565D700203941 /* MacOS */ = {
+			isa = PBXGroup;
+			children = (
+				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
+				089C165CFE840E0CC02AAC07 /* InfoPlist.strings */,
+				8D1107310486CEB800E47090 /* X_07-Info.plist */,
+			);
+			path = MacOS;
+			sourceTree = "<group>";
+		};
+		02A7AEF22F2565E600203941 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
 		080E96DDFE201D6D7F000001 /* Classes */ = {
 			isa = PBXGroup;
 			children = (
@@ -170,6 +195,8 @@
 			isa = PBXGroup;
 			children = (
 				080E96DDFE201D6D7F000001 /* Classes */,
+				02A7AEF22F2565E600203941 /* Common */,
+				02A7AEF12F2565D700203941 /* MacOS */,
 				E5429E581F1B992A00839A60 /* X-07 iOS */,
 				29B97323FDCFA39411CA2CEA /* Frameworks */,
 				19C28FACFE9D520D11CA2CBB /* Products */,
@@ -192,16 +219,16 @@
 			isa = PBXGroup;
 			children = (
 				02348DB02F1A7FCA003CEF13 /* ASM.lst */,
+				02A7AEF52F2932BD00203941 /* CRC.lst */,
 				F58CEB031307418B00421DDD /* XP150.bin */,
 				F58CEB041307418B00421DDD /* X07.bin */,
 				02348DAD2F19C399003CEF13 /* XP140.bin */,
+				02A7AEF32F26C2C100203941 /* X720.bin */,
 				E5429E791F1BB93100839A60 /* Temple.lst */,
 				E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */,
 				023DC1CE2F17017A006A49AB /* Painter.lst */,
 				E51A89172A69E0E50049FDFC /* Tests.lst */,
-				8D1107310486CEB800E47090 /* X_07-Info.plist */,
-				089C165CFE840E0CC02AAC07 /* InfoPlist.strings */,
-				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
+				02A7AEF82F2D4EE000203941 /* X720.lst */,
 			);
 			name = Resources;
 			path = ..;
@@ -341,9 +368,12 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02A7AEF42F26C2C100203941 /* X720.bin in Resources */,
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				02348DB22F1A7FCA003CEF13 /* ASM.lst in Resources */,
 				1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */,
+				02A7AEF92F2D4EE000203941 /* X720.lst in Resources */,
+				02A7AEF62F2932BD00203941 /* CRC.lst in Resources */,
 				F58CEB061307418B00421DDD /* X07.bin in Resources */,
 				F58CEB051307418B00421DDD /* XP150.bin in Resources */,
 				02348DB52F1C2C8C003CEF13 /* Media.xcassets in Resources */,
@@ -359,6 +389,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02A7AEF72F2932BD00203941 /* CRC.lst in Resources */,
 				E5429E641F1B992A00839A60 /* Main.storyboard in Resources */,
 				E5429E691F1B992A00839A60 /* LaunchScreen.storyboard in Resources */,
 				E5429E661F1B992A00839A60 /* Assets.xcassets in Resources */,
@@ -368,6 +399,7 @@
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
 				E5429E7D1F1BCB7400839A60 /* DuckRoger.lst in Resources */,
 				E5429E7A1F1BB9CB00839A60 /* Temple.lst in Resources */,
+				02A7AEFA2F2D4EE000203941 /* X720.lst in Resources */,
 				E51A891A2A69E20A0049FDFC /* Tests.lst in Resources */,
 				023DC1CF2F17017A006A49AB /* Painter.lst in Resources */,
 			);

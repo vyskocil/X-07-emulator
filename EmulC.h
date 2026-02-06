@@ -15,15 +15,21 @@ extern "C"
 #endif
 
 #define DEBUG_IO 1
+//#define DEBUG_X720 1
 	
 #define NSC800_MEMSIZE 0xFFFF
 #define NSC800_RAMSTART 0x0000
-#define NSC800_RAMEND 0x3FFF+0x1000
+#define NSC800_RAMEND 0x3FFF+0x2000
 #define NSC800_ROMSTART 0xB000
 #define NSC800_ROMEND 0xFFFF
 
 #define XPCARD_ROMSTART 0x6000
 #define XPCARD_ROMEND (XPCARD_ROMSTART + 0x2000 - 1)
+
+#define X720_ROMSTART 0xA000
+#define X720_ROMEND (X720_ROMSTART + 0x1000 - 1)
+#define X720_VRAMSTART 0x8000
+#define X720_VRAMEND 0x97FF
 	
 #define T6834_MEMSIZE 4096
 #define T6834_RAMSTART 0xC000
@@ -37,6 +43,7 @@ typedef	struct _NSC800 {
 	uint8_t Mem[NSC800_MEMSIZE];
 	Z80 Regs;
     int IntVect;
+    int isHalted;
 } NSC800;
 	
 #define T6834ONOFFSLEEPFLAGS 0xC006
@@ -73,6 +80,7 @@ typedef struct _T6834 {
     uint8_t BufIn[256];
     int BufInPtr;
     int NbInputs;
+    uint8_t In90;
     uint8_t InF0;
     uint8_t InF1;
     uint8_t InF2;
@@ -84,7 +92,7 @@ typedef struct _T6834 {
     uint8_t BufOut[256];
     int BufOutPtr;
     int NbOutputs;
-    int IsOutputs;
+    uint8_t Out90;
     uint8_t OutF0;
     uint8_t OutF1;
     uint8_t OutF2;
@@ -93,11 +101,14 @@ typedef struct _T6834 {
     uint8_t OutF5;
     uint8_t OutF6;
     uint8_t OutF7;
-    //int KeyWasPressed;
     int SystemCmd;
     int CursorX, CursorY, CursorBlinkCpt;
     time_t RefTime;
     uint8_t lockKeys;
+    uint8_t repeatKeys;
+    uint8_t tapeMotor;
+    uint16_t soundFreq;
+    uint8_t soundOn;
 } T6834;
 
 typedef struct _X07State {
@@ -125,10 +136,18 @@ void setOutZ80Callback(void (*)(uint16_t, uint8_t, char *,  void *), void *);
 void setInZ80Callback(void (*)(uint16_t, uint8_t, void *), void *);
 void setDebugCallback(void (*)(void *), void *);
 
+void HaltX07(void);
+void ResumeX07(void);
+void ResetX07(void);
+void SoftResetX07(void);
+
 void T6834Update(void);
 void T6834Read(void);
+void T6834DataRead(void);
 void T6834ReadCmdResponse(void);
 void T6834LogOutputs(void);
+
+uint16_t ReceiveFromTape(void);
 
 void setPsetCallback(void (*)(int, int));
 void setPresetCallback(void (*)(int, int));

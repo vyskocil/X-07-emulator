@@ -16,4 +16,65 @@
 	[emulator start];
 }
 
+-(void)openDocument:(NSMenuItem *)menuItem {
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.canChooseFiles = YES;
+    panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    panel.allowedFileTypes = @[@"dump"]; // Autoriser uniquement les fichiers .dump
+    panel.prompt = @"Ouvrir";
+
+    __weak typeof(self) weakSelf = self;
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK) {
+            NSURL *url = panel.URL;
+            if (!url) { return; }
+
+            NSError *readError = nil;
+            NSData *data = [NSData dataWithContentsOfURL:url options:0 error:&readError];
+            if (!data) {
+                NSAlert *alert = [[NSAlert alloc] init];
+                alert.alertStyle = NSAlertStyleWarning;
+                alert.messageText = @"Échec de l'ouverture";
+                alert.informativeText = readError.localizedDescription ?: @"Impossible de lire le fichier.";
+                [alert beginSheetModalForWindow:weakSelf.window completionHandler:nil];
+                return;
+            }
+
+            [emulator restoreRam: data];
+        }
+    }];
+}
+
+-(void)saveDocumentAs:(NSMenuItem *)menuItem {
+    // Configure and present a save panel
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    panel.canCreateDirectories = YES;
+    panel.showsTagField = YES;
+    panel.allowsOtherFileTypes = NO;
+    panel.allowedFileTypes = @[@"dump"]; // Ajustez les extensions selon le besoin
+    panel.nameFieldStringValue = @"ram.dump"; // Nom par défaut
+
+    __weak typeof(self) weakSelf = self;
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK) {
+            NSURL *url = panel.URL;
+            if (!url) { return; }
+
+            NSData *dataToWrite = [emulator dumpRam];
+
+            NSError *writeError = nil;
+            BOOL success = [dataToWrite writeToURL:url options:NSDataWritingAtomic error:&writeError];
+            if (!success) {
+                // Présenter une alerte en cas d'erreur
+                NSAlert *alert = [[NSAlert alloc] init];
+                alert.alertStyle = NSAlertStyleWarning;
+                alert.messageText = @"Échec de la sauvegarde";
+                alert.informativeText = writeError.localizedDescription ?: @"Une erreur inconnue est survenue.";
+                [alert beginSheetModalForWindow:weakSelf.window completionHandler:nil];
+            }
+        }
+    }];
+}
+
 @end
