@@ -21,7 +21,7 @@
     panel.canChooseFiles = YES;
     panel.canChooseDirectories = NO;
     panel.allowsMultipleSelection = NO;
-    panel.allowedFileTypes = @[@"dump"]; // Autoriser uniquement les fichiers .dump
+    panel.allowedFileTypes = @[@"dump", @"lst"]; // Autoriser uniquement les fichiers .dump et .lst
     panel.prompt = @"Ouvrir";
 
     __weak typeof(self) weakSelf = self;
@@ -30,18 +30,29 @@
             NSURL *url = panel.URL;
             if (!url) { return; }
 
-            NSError *readError = nil;
-            NSData *data = [NSData dataWithContentsOfURL:url options:0 error:&readError];
-            if (!data) {
-                NSAlert *alert = [[NSAlert alloc] init];
-                alert.alertStyle = NSAlertStyleWarning;
-                alert.messageText = @"Échec de l'ouverture";
-                alert.informativeText = readError.localizedDescription ?: @"Impossible de lire le fichier.";
-                [alert beginSheetModalForWindow:weakSelf.window completionHandler:nil];
-                return;
-            }
+            // Déterminer l'extension du fichier
+            NSString *ext = url.pathExtension.lowercaseString;
 
-            [emulator restoreRam: data];
+            if ([ext isEqualToString:@"dump"]) {
+                // Charger un dump mémoire
+                NSError *readError = nil;
+                NSData *data = [NSData dataWithContentsOfURL:url options:0 error:&readError];
+                if (!data) {
+                    NSAlert *alert = [[NSAlert alloc] init];
+                    alert.alertStyle = NSAlertStyleWarning;
+                    alert.messageText = @"Échec de l'ouverture";
+                    alert.informativeText = readError.localizedDescription ?: @"Impossible de lire le fichier.";
+                    [alert beginSheetModalForWindow:weakSelf.window completionHandler:nil];
+                    return;
+                }
+
+                [emulator restoreRam: data];
+                
+            } else if ([ext isEqualToString:@"lst"]) {
+                // Load a basic listing file
+                NSString *filename = url.path;
+                [emulator loadListing:filename];
+            }
         }
     }];
 }
@@ -78,3 +89,4 @@
 }
 
 @end
+

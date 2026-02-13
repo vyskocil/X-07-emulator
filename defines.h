@@ -14,6 +14,7 @@
 #define upArrowKeyCode      0x7E
 #define backspaceKeyCode    51
 #define spaceKeyCode        49
+#define circKeyCode         33
 
 #define leftArrowX07Code    29
 #define rightArrowX07Code   28

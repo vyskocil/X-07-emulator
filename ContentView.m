@@ -152,4 +152,8 @@
     }
 }
 
+- (IBAction) grphBtnPushed:(id)sender {
+    GrphMode();
+}
+
 @end

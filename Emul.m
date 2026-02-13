@@ -11,12 +11,19 @@
 #import "Emul.h"
 
 @interface Emul ()
-@property NSMutableSet<NSNumber *> *keyStatus;
+@property (class, nonatomic, strong) NSMutableSet<NSNumber *> *keyStatus;
 @end
 
 @implementation Emul
 @synthesize lcd;
-@synthesize keyStatus;
+
+static id _keyStatus;
++(NSMutableSet<NSNumber *> *)keyStatus {
+    return _keyStatus;
+}
++(void)setKeyStatus:(NSMutableSet<NSNumber *> *)keyStatus {
+    _keyStatus = keyStatus;
+}
 
 static char pathBuf[512];
 
@@ -166,6 +173,11 @@ void scrollExet(int l1, int l2){
     }
 }
 
+int testKey(int code) {
+    NSNumber *cNum = [NSNumber numberWithInt:code];
+    return [[Emul keyStatus] containsObject: cNum];
+}
+
 void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     if (debugStr && strlen(debugStr)) {
         NSLog(@"%@",[NSString stringWithUTF8String:debugStr]);
@@ -185,10 +197,11 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     setLineCallback(line);
     setCircleCallback(circle);
     setDrawByteCallback(drawByte);
+    setTestKeyCallback(testKey);
     
     setOutZ80Callback(outZ80Cb,NULL);
     
-    keyStatus = [NSMutableSet new];
+    _keyStatus = [NSMutableSet new];
     
     const char *path = [[[NSBundle mainBundle] bundlePath] UTF8String];
 #if TARGET_OS_IPHONE
@@ -196,14 +209,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 #else
     snprintf(pathBuf, sizeof(pathBuf),"%s/Contents/Resources",path);
 #endif
-    //InitX07(pathBuf, "Temple.lst");
-    //InitX07(pathBuf, "DuckRoger.lst");
-    //InitX07(pathBuf, "Painter.lst");
-    //InitX07(pathBuf, "Tests.lst");
-    //InitX07(pathBuf, "ASM.lst");
-    //InitX07(pathBuf, "CRC.lst");
-    //InitX07(pathBuf, "X720.lst");
-    InitX07(pathBuf, "");
+    InitX07(pathBuf);
     return self;
 }
 
@@ -218,6 +224,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 #if !TARGET_OS_IPHONE
 
 -(int) decodeKey:(unsigned short) keyCode chars:(NSString *)chars isDown:(BOOL) isDown {
+    T6834 *p=&State()->T6834;
     int c = -1;
     
     switch (keyCode) {
@@ -244,6 +251,12 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
             Strig1Key(isDown);
             c = 32;
             break;
+        case circKeyCode:
+            c = 94;
+            if (p->keyMode == 2) {
+                c = keyTblGraph[c];
+            }
+            break;
         default: {
             if ([chars length] == 1) {
                 c = [chars UTF8String][0];
@@ -252,6 +265,10 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
                 } else if (c >= 'A' && c <= 'Z') {
                     c = c + 'a' - 'A';
                 }
+                if (p->keyMode == 2) {
+                    c = keyTblGraph[c];
+                }
+                    
             }
             break;
         }
@@ -271,7 +288,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 -(void) keyUp:(NSEvent *)event {
     int c = [self keyCodeFromEvent: event pushed:NO];
     NSNumber *cNum = [NSNumber numberWithInt:c];
-    [keyStatus removeObject:cNum];
+    [_keyStatus removeObject:cNum];
     printf("Key up event c=%d\n", c);
 }
 
@@ -279,11 +296,9 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     T6834 *p=&State()->T6834;
     int c = [self keyCodeFromEvent: event pushed: YES];
     NSNumber *cNum = [NSNumber numberWithInt:c];
-    if (c >= 0 && (p->repeatKeys || ![keyStatus containsObject: cNum])) {
+    if (c >= 0 && (p->repeatKeys || ![_keyStatus containsObject: cNum])) {
         printf("Key down event c=%d\n", c);
-        if (!p->repeatKeys) {
-            [keyStatus addObject:cNum];
-        }
+        [_keyStatus addObject:cNum];
         KeyPressed(c);
     }
 }
@@ -338,6 +353,12 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     SoftResetX07();
     clearLcd();
     ResumeX07();
+}
+
+-(void)loadListing:(NSString *)filename {
+    const char *filenameC = [filename UTF8String];
+    printf("Load listing: %s", filenameC);
+    loadListing(filenameC);
 }
 
 @end

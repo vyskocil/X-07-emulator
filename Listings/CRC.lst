@@ -1,0 +1,13 @@
+10 REM === CRC-16 MEMOIRE X-07 ===
+20 AD=30000        ' Adresse de depart
+30 LG=128          ' Longueur en octets
+40 CRC=65535
+50 FOR I=0 TO LG-1
+60   B=PEEK(AD+I)
+70   CRC=CRC XOR B
+80   FOR J=1 TO 8
+90     IF (CRC AND 1)=1 THEN CRC=(CRC\2) XOR 40961 ELSE CRC=CRC\2
+100  NEXT J
+110 NEXT I
+120 PRINT "CRC16 = ";CRC
+

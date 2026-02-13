@@ -41,5 +41,6 @@
 - (IBAction) f4BtnPushed: (id)sender;
 - (IBAction) f5BtnPushed: (id)sender;
 - (IBAction) f6BtnPushed: (id)sender;
+- (IBAction) grphBtnPushed:(id)sender;
 
 @end

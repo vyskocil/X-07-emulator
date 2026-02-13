@@ -47,4 +47,6 @@ void lcdOff(void);
 -(NSData *)dumpRam;
 -(void)restoreRam:(NSData *)data;
 
+-(void)loadListing:(NSString *)filename;
+
 @end
