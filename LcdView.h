@@ -18,17 +18,20 @@
 #if TARGET_OS_IPHONE
 @interface LcdView : UIView {
     uint8_t _pixels[LCD_PIXELS_WIDTH*LCD_PIXELS_HEIGHT];
+    uint8_t _lcdOn;
     CGColorRef backgroundColor;
     CGColorRef pixelColor;
 }
 #else
 @interface LcdView : NSView {
     uint8_t _pixels[LCD_PIXELS_WIDTH*LCD_PIXELS_HEIGHT];
+    uint8_t _lcdOn;
     NSColor *backgroundColor;
     NSColor *pixelColor;
 }
 #endif
 
 @property (readonly) uint8_t *pixels;
+@property (readwrite) uint8_t lcdOn;
 
 @end

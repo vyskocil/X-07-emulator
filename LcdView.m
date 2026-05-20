@@ -10,6 +10,7 @@
 
 @implementation LcdView
 @dynamic pixels;
+@dynamic lcdOn;
 
 #if TARGET_OS_IPHONE
 
@@ -52,6 +53,7 @@
 - (id)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
+        _lcdOn = 0;
 		for(int i=0; i<LCD_PIXELS_HEIGHT; i++){
 			for(int j=0; j<LCD_PIXELS_WIDTH; j++){
 				_pixels[j+i*LCD_PIXELS_WIDTH] = 0;
@@ -67,18 +69,28 @@
 	[backgroundColor set];
     NSRectFill([self bounds]);
 	[pixelColor set];
-	for(int i=0; i<LCD_PIXELS_HEIGHT; i++){
-		for(int j=0; j<LCD_PIXELS_WIDTH; j++){
-			if(_pixels[j+i*LCD_PIXELS_WIDTH]){
-				NSRectFill(CGRectMake(j*LCD_PIXEL_SIZE, (LCD_PIXEL_SIZE*LCD_PIXELS_HEIGHT)-(i+1)*LCD_PIXEL_SIZE, LCD_PIXEL_SIZE-1, LCD_PIXEL_SIZE-1));
-			}
-		}
-	}
+    if (_lcdOn) {
+        for(int i=0; i<LCD_PIXELS_HEIGHT; i++){
+            for(int j=0; j<LCD_PIXELS_WIDTH; j++){
+                if(_pixels[j+i*LCD_PIXELS_WIDTH]){
+                    NSRectFill(CGRectMake(j*LCD_PIXEL_SIZE, (LCD_PIXEL_SIZE*LCD_PIXELS_HEIGHT)-(i+1)*LCD_PIXEL_SIZE, LCD_PIXEL_SIZE-1, LCD_PIXEL_SIZE-1));
+                }
+            }
+        }
+    }
 }
 #endif
 
 -(uint8_t *)pixels{
 	return (uint8_t *)_pixels;
+}
+
+-(uint8_t)lcdOn {
+    return _lcdOn;
+}
+
+-(void)setLcdOn:(uint8_t)lcdOn {
+    _lcdOn = lcdOn;
 }
 
 @end

@@ -14,6 +14,8 @@
 		02348DB52F1C2C8C003CEF13 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB32F1C2C8C003CEF13 /* Media.xcassets */; };
 		023DC1CF2F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
 		023DC1D02F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
+		02A75D682FBD282200097FA0 /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02A75D672FBD282200097FA0 /* Aventurier.cas */; };
+		02A75D692FBD282200097FA0 /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02A75D672FBD282200097FA0 /* Aventurier.cas */; };
 		02A7AEF42F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
 		02A7AEF62F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
 		02A7AEF72F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
@@ -57,6 +59,7 @@
 		02348DB02F1A7FCA003CEF13 /* ASM.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = ASM.lst; path = Listings/ASM.lst; sourceTree = "<group>"; };
 		02348DB32F1C2C8C003CEF13 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		023DC1CE2F17017A006A49AB /* Painter.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = Painter.lst; path = Listings/Painter.lst; sourceTree = "<group>"; };
+		02A75D672FBD282200097FA0 /* Aventurier.cas */ = {isa = PBXFileReference; lastKnownFileType = file; name = Aventurier.cas; path = "/Users/vladimirvyskocil/Documents/Canon X-07/Programmes/CAS Files/Aventurier.cas"; sourceTree = "<absolute>"; };
 		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = Roms/X720.bin; sourceTree = "<group>"; };
 		02A7AEF52F2932BD00203941 /* CRC.lst */ = {isa = PBXFileReference; lastKnownFileType = text; path = CRC.lst; sourceTree = "<group>"; };
 		02A7AEF82F2D4EE000203941 /* X720.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = X720.lst; path = Listings/X720.lst; sourceTree = "<group>"; };
@@ -246,6 +249,7 @@
 		E5429E581F1B992A00839A60 /* X-07 iOS */ = {
 			isa = PBXGroup;
 			children = (
+				02A75D672FBD282200097FA0 /* Aventurier.cas */,
 				E5429E5C1F1B992A00839A60 /* AppDelegate.h */,
 				E5429E5D1F1B992A00839A60 /* AppDelegate.m */,
 				E5429E5F1F1B992A00839A60 /* ViewController.h */,
@@ -368,6 +372,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02A75D692FBD282200097FA0 /* Aventurier.cas in Resources */,
 				02A7AEF42F26C2C100203941 /* X720.bin in Resources */,
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				02348DB22F1A7FCA003CEF13 /* ASM.lst in Resources */,
@@ -399,6 +404,7 @@
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
 				E5429E7D1F1BCB7400839A60 /* DuckRoger.lst in Resources */,
 				E5429E7A1F1BB9CB00839A60 /* Temple.lst in Resources */,
+				02A75D682FBD282200097FA0 /* Aventurier.cas in Resources */,
 				02A7AEFA2F2D4EE000203941 /* X720.lst in Resources */,
 				E51A891A2A69E20A0049FDFC /* Tests.lst in Resources */,
 				023DC1CF2F17017A006A49AB /* Painter.lst in Resources */,

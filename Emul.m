@@ -18,9 +18,11 @@
 @synthesize lcd;
 
 static id _keyStatus;
+
 +(NSMutableSet<NSNumber *> *)keyStatus {
     return _keyStatus;
 }
+
 +(void)setKeyStatus:(NSMutableSet<NSNumber *> *)keyStatus {
     _keyStatus = keyStatus;
 }
@@ -152,12 +154,12 @@ void clearLcd(void){
 }
 
 void lcdOn(void){
-    clearLcd();
+    emul.lcd.lcdOn = 1;
     updateLcd();
 }
 
 void lcdOff(void){
-    clearLcd();
+    emul.lcd.lcdOn = 0;
     updateLcd();
 }
 
@@ -325,7 +327,12 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 #endif
 
 -(void) onPressed {
-	SystemCmd(0x05);
+    if (emul.lcd.lcdOn) {
+        SystemCmd(0x05);
+    } else {
+        lcdOn();
+        ResumeX07();
+    }
 }
 
 -(void) offPressed {
@@ -357,8 +364,14 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 
 -(void)loadListing:(NSString *)filename {
     const char *filenameC = [filename UTF8String];
-    printf("Load listing: %s", filenameC);
+    printf("Load listing: %s\n", filenameC);
     loadListing(filenameC);
+}
+
+-(void)loadCasFile:(NSString *)filename {
+    const char *filenameC = [filename UTF8String];
+    printf("Load cas file: %s\n", filenameC);
+    loadCasFile(filenameC);
 }
 
 @end

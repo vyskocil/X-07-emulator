@@ -17,7 +17,7 @@
 #include "EmulC.h"
 #include "defines.h"
 
-// Etat de l'émulateur (RAM, registres,...)
+// State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
 
 static void T6834Default(void);
@@ -31,6 +31,7 @@ static void T6834RamWrite(void);
 static void T6834ScrollSet(void);
 static void T6834ScrollExet(void);
 static void T6834LineClear(void);
+static void T6834Cls(void);
 static void T6834Point(void);
 static void T6834Pset(void);
 static void T6834Preset(void);
@@ -134,7 +135,7 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Lcd Off",T6834LcdOff},                // 0x2B
 	{1,0,"Lcd On",T6834LcdOn},                  // 0x2C
 	{1,0,"Key Buffer Clear",T6834KeyBufferClear},   // 0x2D
-    {1,0,"Cls Screen",T6834Default},            // 0x2E
+    {1,0,"Cls Screen",T6834Cls},            // 0x2E
 	{1,0,"Home",T6834Default},                  // 0x2F
 	{1,0,"Show UDK",T6834Default},              // 0x30
 	{1,0,"Hide UDK",T6834Default},              // 0x31
@@ -427,12 +428,14 @@ static uint8_t Fonts[][8] = {
 	{0x00,0x20,0x00,0xF8,0x00,0x20,0x00,0x00}
 };
 
+char *rscPath = NULL;
+
 static char DebugBuffer[100];
 
 static uint8_t *listingBuffer;
 static size_t listingBufferLen;
  
-// Callbacks vers le C++
+// Callbacks to C++
 
 static void (*PsetCallback)(int, int) = NULL;
 void setPsetCallback(void (*cb)(int, int)){
@@ -494,7 +497,8 @@ void setTestKeyCallback(int (*cb)(int)){
     TestKeyCallback = cb;
 }
 
-// Acces a la RAM du T6834
+// Access the T6834 RAM
+
 uint8_t T6834Peek(uint16_t addr){
 	if(addr>=T6834_RAMSTART && addr<=T6834_RAMEND){
 		return X07.T6834.Mem[addr-T6834_RAMSTART];
@@ -587,7 +591,7 @@ __inline static void DrawChrFnt(uint8_t font[8], int x, int y){
 __inline static void DrawChr(int x, int y, uint8_t c){
 	uint8_t *Mem=X07.T6834.Mem;
 	uint16_t c16 = c;
-	// Charactere 0 transparent
+	// Char 0 is transparent
 	if(c){
 		if(c16>=0x80 && c16<=0x9F){
 			DrawChrFnt(&Mem[T6834UDC1+(c-0x80)*8-T6834_RAMSTART], x, y);
@@ -625,10 +629,10 @@ __inline static void DrawCursor(int x, int y, int onoff){
 		if(oldX != x || oldY != y){
 			SaveChr(Cursor[2], x, y);
 		}
-		// Affiche le curseur
+		// Display the cursor
 		DrawChrFnt(&Cursor[1][0], x, y);
 	} else {
-		// Affiche le fond sauvegardé
+		// Display the saved background
 		DrawChrFnt(&Cursor[2][0], x, y);
 	}
 	oldX = x;
@@ -654,7 +658,7 @@ void UDKInit(uint8_t *Mem){
 }
 
 //
-// Fonctions du T6834
+// T6834 functions
 //
 static void T6834Default(void){
 	T6834 *p=&X07.T6834;
@@ -783,6 +787,16 @@ static void T6834LineClear(void){
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1]);
 }
 
+static void T6834Cls(void){
+    T6834 *p=&X07.T6834;
+    for(int i=0;i<4;i++){
+        (*LineClearCallback)(i);
+    }
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+
 static void T6834Point(void){
 	T6834 *p=&X07.T6834;
 	p->BufOut[0] = (*PointCallback)(p->BufIn[1], p->BufIn[2]);
@@ -909,7 +923,7 @@ static void T6834UDCInit(void){
 			T6834Ops[p->BufIn[0]].descr);
 }
 
-// A corriger...
+// To fix
 static void T6834TimeCall(void){
 	T6834 *p=&X07.T6834;
 	time_t now, dftime; 
@@ -917,9 +931,9 @@ static void T6834TimeCall(void){
 	time(&now);
 	dftime = (time_t)difftime(now, p->RefTime);
 	tm = gmtime(&dftime);
-	// la date de reference pour time est 1970
+    // the reference date for time is 1970
 	tm->tm_year += 30;
-	// decalage d'une heure ?????
+    // Add one hour ??
 	now = mktime(tm)+3600;
 	tm = gmtime(&now);
 	
@@ -935,7 +949,7 @@ static void T6834TimeCall(void){
 			T6834Ops[p->BufIn[0]].descr);
 }
 
-// A finir
+// To fix
 static void T6834TimeSet(void){
 	T6834 *p=&X07.T6834;
 	struct tm tm;
@@ -1130,15 +1144,15 @@ static void (*DebugCallback)(void *) = NULL;
 /** These functions are called when access to RAM occurs.   **/
 /** They allow to control memory access.                    **/
 void WrZ80(register uint16_t addr,register uint8_t value){
-	// on ecrit que dans la zone MEM correspondant a de la RAM
-	if (addr>=NSC800_RAMSTART && addr<=NSC800_RAMEND) {
-		X07.NSC800.Mem[addr] = value;
-    
-    // X-720 extension VRAM
+    // on ecrit que dans la zone MEM correspondant a de la RAM
+    if (addr>=NSC800_RAMSTART && addr<=NSC800_RAMEND) {
+        X07.NSC800.Mem[addr] = value;
+        
+        // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] <- %02Xh\n",
-                addr, value);
+               addr, value);
 #endif
         X07.NSC800.Mem[addr] = value;
     }
@@ -1151,734 +1165,802 @@ uint8_t RdZ80(register uint16_t addr){
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
         printf("X720 VRAM [%04Xh] -> %02Xh\n",
                addr, value);
+    }
 #endif
         return value;
-    }
+}
     
-    /** InZ80()/OutZ80() **/
-    /** Z80 emulation calls these functions to read/write from  **/
-    /** I/O ports. There can be 65536 I/O ports, but only first **/
-    /** 256 are usually used                                    **/
-    void OutZ80(register uint16_t Port,register uint8_t Value){
-        T6834 *p=&X07.T6834;
-        char *DebugStr = NULL;
-        uint32_t opcode;
-        uint8_t tapeMotor = p->tapeMotor;
+/** InZ80()/OutZ80() **/
+/** Z80 emulation calls these functions to read/write from  **/
+/** I/O ports. There can be 65536 I/O ports, but only first **/
+/** 256 are usually used                                    **/
+void OutZ80(register uint16_t Port,register uint8_t Value){
+    T6834 *p=&X07.T6834;
+    char *DebugStr = NULL;
+    uint32_t opcode;
+    uint8_t tapeMotor = p->tapeMotor;
 #ifdef DEBUG_IO
-        if (!(Port == 0xf0 && Value == 0x44)) {
-            printf("OUT(%02x,%02x)\n",Port,Value);
-        }
+    if (!(Port == 0xf0 && Value == 0x44)) {
+        printf("OUT(%02x,%02x)\n",Port,Value);
+    }
 #endif
-        
-        switch(Port) {
-            case 0x90:
-                p->InF0=Value;
-                break;
-            case 0xBB:
-                X07.NSC800.Regs.ICR = Value;
-                break;
-            case 0xF0:
-                p->InF0=Value;
-                //if (Value & 0x40) {
-                //    p->OutF2 |= 0x01;
-                //}
-                break;
-            case 0xF1:
-                p->InF1=Value;
-                break;
-            case 0xF2:
-                p->InF2=Value;
-                break;
-            case 0xF3:
-                p->InF3=Value;
-                break;
-            case 0xF4:
-                p->InF4=Value;
-                p->OutF4 = Value;
-                p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
-                if (tapeMotor == 1 && p->tapeMotor == 0) {
-                    printf("Tape motor off\n");
-                    closeTape();
-                }
-                //if (p->tapeMotor && (p->InF5 & 0x04)) {
-                //    ReceiveFromTape();
-                //}
-                if ((Value & 0x0e) == 0x0e) {
-                    uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
-                    p->soundFreq = div == 0 ? 0 : 19200 / div;
-                    p->soundOn = 1;
-                } else {
-                    p->soundOn = 0;
-                }
-                
-                break;
-            case 0xF5:
-                p->InF5=Value;
-                
-                if (Value & 0x01) {
-                    //T6834DataRead();
-                }
-                
-                // Prend en compte un octet envoye au T6834 par le port 0xF1
-                if (Value & 0x02) {
-                    // Est ce une commande
-                    if (p->BufInPtr == 0) {
-                        opcode = p->InF1 & 0x7F;
-                        // Les commandes reconnues par le T6834 ont pour opcode
-                        // >=0 et <0x47
-                        if(opcode<0x47) {
-                            p->BufIn[0] = opcode;
-                            p->NbInputs = T6834Ops[opcode].nbInputs;
-                            p->BufInPtr = 1;
-                            p->NbOutputs = T6834Ops[opcode].nbOutputs;
-                            p->BufOutPtr = 0;
-                        } else {
-                            break;
-                        }
-                        
+    
+    switch(Port) {
+        case 0x90:
+            p->InF0=Value;
+            break;
+        case 0xBB:
+            X07.NSC800.Regs.ICR = Value;
+            break;
+        case 0xF0:
+            p->InF0=Value;
+            //if (Value & 0x40) {
+            //    p->OutF2 |= 0x01;
+            //}
+            break;
+        case 0xF1:
+            p->InF1=Value;
+            break;
+        case 0xF2:
+            p->InF2=Value;
+            break;
+        case 0xF3:
+            p->InF3=Value;
+            break;
+        case 0xF4:
+            p->InF4=Value;
+            p->OutF4 = Value;
+            p->cmtMode = (Value & 0xc) == 8;
+            p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
+            if (tapeMotor == 1 && p->tapeMotor == 0) {
+                printf("Tape motor off\n");
+                closeTape();
+            }
+            if (p->cmtMode && (p->InF5 & 0x04)) {
+                ReceiveFromTape();
+            }
+            if ((Value & 0x0e) == 0x0e) {
+                uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
+                p->soundFreq = div == 0 ? 0 : 19200 / div;
+                p->soundOn = 1;
+            } else {
+                p->soundOn = 0;
+            }
+            
+            break;
+        case 0xF5:
+            p->InF5=Value;
+            
+            // The CPU is receiving data from the T6834
+            if (Value & 0x01) {
+                //T6834DataRead(); // This is done in T6834Update()
+            }
+            
+            // The CPU is sending data to the T6834 through the 0xF1 port
+            if (Value & 0x02) {
+                // Is it a command ?
+                if (p->BufInPtr == 0) {
+                    opcode = p->InF1 & 0x7F;
+                    // Valid T6834 commands have opcode >=0 et <0x47
+                    if(opcode<0x47) {
+                        p->BufIn[0] = opcode;
+                        p->NbInputs = T6834Ops[opcode].nbInputs;
+                        p->BufInPtr = 1;
+                        p->NbOutputs = T6834Ops[opcode].nbOutputs;
+                        p->BufOutPtr = 0;
                     } else {
-                        // C'est un octet de parametre
-                        p->BufIn[p->BufInPtr++] = p->InF1;
+                        break;
                     }
                     
+                } else {
+                    // This a parameter byte
+                    p->BufIn[p->BufInPtr++] = p->InF1;
+                }
+                
+                
+                if (p->BufInPtr==p->NbInputs ||
+                    (p->NbInputs==-1 && p->InF1==0)) {
                     
-                    if (p->BufInPtr==p->NbInputs ||
-                        (p->NbInputs==-1 && p->InF1==0)) {
-                        
-                        if (p->NbOutputs) {
-                            p->OutF2 |= 1;
-                        }
-                        
-                        T6834Ops[p->BufIn[0]].fun();
-                        p->BufInPtr = 0;
-                        DebugStr = DebugBuffer;
+                    if (p->NbOutputs) {
+                        p->OutF2 |= 1;
                     }
                     
+                    T6834Ops[p->BufIn[0]].fun();
+                    p->BufInPtr = 0;
+                    DebugStr = DebugBuffer;
                 }
                 
-                if (Value & 0x04) {
-                    ReceiveFromTape();
-                }
-                
-                if (Value & 0x08) {
-                    SendToTape();
-                }
-                
-                break;
-            case 0xF6:
-                p->InF6=Value;
-                break;
-            case 0xF7:
-                p->InF7=Value;
-                break;
-        }
-        if (OutZ80Callback)
-            (*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
+            }
+            
+            if (Value & 0x04) {
+                ReceiveFromTape();
+            }
+            
+            if (Value & 0x08) {
+                SendToTape();
+            }
+            
+            break;
+        case 0xF6:
+            p->InF6=Value;
+            break;
+        case 0xF7:
+            p->InF7=Value;
+            break;
     }
+    if (OutZ80Callback)
+        (*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
+}
     
-    uint8_t InZ80(register uint16_t Port){
-        uint8_t retval = 0;
-        T6834 *p=&X07.T6834;
-        
-        switch(Port) {
-            case 0x90:
-                retval = p->Out90;
-            case 0xF0:
-                retval = p->OutF0;
-                break;
-            case 0xF1:
-                retval = p->OutF1;
-                break;
-            case 0xF2:
-                if(X07.T6834.Reset){
-                    // Le premier IN(0xF2) ne doit pas renvoyer le bit 0
-                    // à 1 (indique que le T6834 n'est pas prêt)
-                    
-                    // On considere que le T6834 est initialisé
-                    p->Reset = 0;
-                    p->OutF2 = 0x2; // Puce IO Ready
-                }
-                retval = p->OutF2;
-                break;
-            case 0xF3:
-                retval = p->OutF3;
-                break;
-            case 0xF4:
-                retval = p->OutF4;
-                break;
-            case 0xF5:
-                retval = p->OutF5;
-                break;
-            case 0xF6:
-                if (p->tapeMotor) {
-                    p->OutF6 |= 0x05; // TX and RX ready
-                }
-                retval = p->OutF6;
-                break;
-            case 0xF7:
-                retval = p->OutF7;
-                break;
-        }
+uint8_t InZ80(register uint16_t Port){
+    uint8_t retval = 0;
+    T6834 *p=&X07.T6834;
+    
+    switch(Port) {
+        case 0x90:
+            retval = p->Out90;
+        case 0xF0:
+            retval = p->OutF0;
+            break;
+        case 0xF1:
+            retval = p->OutF1;
+            break;
+        case 0xF2:
+            if (X07.T6834.Reset) {
+                // The first IN(0xF2) shouldn't set bit 0 (the T6834 is not ready)
+                
+                // The T6834 is initialized
+                p->Reset = 0;
+                p->OutF2 = 0x2; // T6834 is ready
+            }
+            retval = p->OutF2;
+            break;
+        case 0xF3:
+            retval = p->OutF3;
+            break;
+        case 0xF4:
+            retval = p->OutF4;
+            break;
+        case 0xF5:
+            retval = p->OutF5;
+            break;
+        case 0xF6:
+            if (p->cmtMode) {
+                p->OutF6 |= 0x05; // TX and RX ready
+            }
+            retval = p->OutF6;
+            break;
+        case 0xF7:
+            retval = p->OutF7;
+            break;
+    }
 #ifdef DEBUG_IO
-        printf("IN(%02x)->%02x\n",Port, retval);
+    printf("IN(%02x)->%02x\n",Port, retval);
 #endif
-        if (InZ80Callback)
-            (*InZ80Callback)(Port, retval, InZ80CbData);
-        return retval;
-    }
+    if (InZ80Callback)
+        (*InZ80Callback)(Port, retval, InZ80CbData);
+    return retval;
+}
     
-    /** PatchZ80() **/
-    /** Z80 emulation calls this function when it encounters a  **/
-    /** special patch command (ED FE) provided for user needs.  **/
-    /** For example, it can be called to emulate BIOS calls,    **/
-    /** such as disk and tape access. Replace it with an empty  **/
-    /** macro for no patching.                                  **/
-    void PatchZ80(register Z80 *R){
-    }
+/** PatchZ80() **/
+/** Z80 emulation calls this function when it encounters a  **/
+/** special patch command (ED FE) provided for user needs.  **/
+/** For example, it can be called to emulate BIOS calls,    **/
+/** such as disk and tape access. Replace it with an empty  **/
+/** macro for no patching.                                  **/
+void PatchZ80(register Z80 *R){
+}
     
-    /** DebugZ80() **/
-    /** This function should exist if DEBUG is #defined. When   **/
-    /** Trace!=0, it is called after each command executed by   **/
-    /** the CPU, and given the Z80 registers. Emulation exits   **/
-    /** if DebugZ80() returns 0.                                **/
-    uint8_t DebugZ80(register Z80 *R){
-        if (DebugCallback)
-            (*DebugCallback)(DebugCbData);
-        
-        return (uint8_t)1;
-    }
+/** DebugZ80() **/
+/** This function should exist if DEBUG is #defined. When   **/
+/** Trace!=0, it is called after each command executed by   **/
+/** the CPU, and given the Z80 registers. Emulation exits   **/
+/** if DebugZ80() returns 0.                                **/
+uint8_t DebugZ80(register Z80 *R){
+    if (DebugCallback)
+        (*DebugCallback)(DebugCbData);
     
-    /** LoopZ80() **/
-    /** Z80 emulation calls this function periodically to check **/
-    /** if the system hardware requires any interrupts. This    **/
-    /** function must return an address of the interrupt vector **/
-    /** (0x0038, 0x0066, etc.) or INT_NONE for no interrupt.    **/
-    /** Return INT_QUIT to exit the emulation loop.             **/
-    uint16_t LoopZ80(register Z80 *R){
-        T6834 *p=&X07.T6834;
-        int IntVect = INT_NONE;
-        
-        static size_t listingIndex = 0;
-        static int skipLoop = 20;
-        //static int watchDog = 100;
-        static int updateSkip = 0;
-        
-        // "type" basic listing
-        if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
-            T6834PutKeyInBuf(listingBuffer[listingIndex++]);
-            if (listingIndex >= listingBufferLen) {
-                free(listingBuffer);
-                listingBuffer = 0;
-                listingIndex = 0;
-            }
-            skipLoop = 20;
+    return (uint8_t)1;
+}
+
+void runSampleProg(char *path, char *fileName) {
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path, fileName);
+    loadCasFile(pathBuf);
+    typeRun();
+}
+
+/** LoopZ80() **/
+/** Z80 emulation calls this function periodically to check **/
+/** if the system hardware requires any interrupts. This    **/
+/** function must return an address of the interrupt vector **/
+/** (0x0038, 0x0066, etc.) or INT_NONE for no interrupt.    **/
+/** Return INT_QUIT to exit the emulation loop.             **/
+uint16_t LoopZ80(register Z80 *R){
+    T6834 *p=&X07.T6834;
+    int IntVect = INT_NONE;
+    
+    static size_t listingIndex = 0;
+    static int skipLoop = 2000;
+    static int updateSkip = 0;
+#if TARGET_OS_IPHONE
+    static int sampleProg = 1;
+#else
+    static int sampleProg = 0;
+#endif
+    
+    // "type" basic listing
+    if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
+        T6834PutKeyInBuf(listingBuffer[listingIndex++]);
+        if (listingIndex >= listingBufferLen) {
+            free(listingBuffer);
+            listingBuffer = 0;
+            listingIndex = 0;
         }
-        
-        if (T6834Peek(T6834CURSORONOFF)) {
-            if (p->CursorBlinkCpt==1000) {
-                DrawCursor(p->CursorX, p->CursorY, 0);
-            } else if (p->CursorBlinkCpt == 0) {
-                DrawCursor(p->CursorX, p->CursorY, 1);
-            }
-            if (p->CursorBlinkCpt++ > 2000) {
-                p->CursorBlinkCpt = 0;
-            }
-        } else {
+        skipLoop = 20;
+    }
+    
+    if (sampleProg == 1 && skipLoop-- < 1) {
+        runSampleProg(rscPath, "Aventurier.cas");
+        sampleProg = 0;
+        skipLoop = 20;
+    }
+    
+    if (T6834Peek(T6834CURSORONOFF)) {
+        if (p->CursorBlinkCpt==1000) {
+            DrawCursor(p->CursorX, p->CursorY, 0);
+        } else if (p->CursorBlinkCpt == 0) {
+            DrawCursor(p->CursorX, p->CursorY, 1);
+        }
+        if (p->CursorBlinkCpt++ > 2000) {
             p->CursorBlinkCpt = 0;
         }
-        
-        /*
-         if (RdZ80(0x20F) && !(--watchDog)) {
-           WrZ80(0x20F, 0);
-           watchDog = 100;
-         }
-         */
-        
-        // Est-ce que le que le T6834 vient d'eteindre le CPU
-        if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
-            return INT_QUIT;
-        }
-        
-        do {
-            usleep(500);
-        } while (X07.NSC800.isHalted);
-        
-        IntVect = X07.NSC800.IntVect;
-        if (IntVect != INT_NONE && !updateSkip) {
-            X07.NSC800.IntVect = INT_NONE;
-            updateSkip = 1;
-            
-        } else if (updateSkip>0){
-            updateSkip--;
-        }
-        
-        if (updateSkip == 0) {
-            T6834Update();
-        }
-        
-        return IntVect;
+    } else {
+        p->CursorBlinkCpt = 0;
     }
     
-    void T6834Update(void) {
-        T6834 *p=&X07.T6834;
-        
-        // si une touche a été pressée et que les INT sont permises
-        if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) /*&& (!p->lockKeys)*/) {
-            // Lit la prochaine touche dans le buffer
-            int key=T6834GetKeyFromBuf();
-            if (key > 0) {
-                // Signale que c'est le T6834 qui a généré une INTA
-                p->OutF2 |= 0x01;
-                // Frappe d'une touche (F0 = 00xx xxxx)
-                p->OutF0 = (p->OutF0 & 0x3F);
-                // Caractere
-                p->OutF1 = (uint8_t)key;
-                X07.NSC800.IntVect = NSC800_RSTA;
-            }
-            
-            // System commands
-        } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) && (!p->lockKeys)) {
-            // Signale que c'est le T6834 qui a généré une INTA
-            p->OutF2 |= 0x01;
-            // Commande systeme (OFF, pile HS,...)
-            // (F0 = 11xx xxxx)
-            p->OutF0 |= 0xC0 ;
-            // System command
-            p->OutF1 = (uint8_t)p->SystemCmd;
-            p->SystemCmd = 0;
-            X07.NSC800.IntVect = NSC800_RSTA;
-            
-            // Est-ce que le T6834 est en train d'envoyer une reponse au CPU ?
-        } else if (p->OutF2 & 0x01) {
-            T6834DataRead();
-        }
-    }
-    
-    void T6834DataRead(void) {
-        T6834 *p=&X07.T6834;
-        
-        if((p->BufOutPtr < p->NbOutputs) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
-            p->OutF0 = 0x40;
-            p->OutF1 = p->BufOut[p->BufOutPtr++];
-            p->OutF2 |= 0x01;
-            
-            if ((p->BufOutPtr == p->NbOutputs) || (p->NbOutputs == -1 && p->OutF1 == 0)) {
-                T6834LogOutputs();
-            }
-            
-            X07.NSC800.IntVect = NSC800_RSTA;
-            
-        } else {
-            p->OutF2 &= 0xFE;
-        }
-    }
-    
-    void T6834LogOutputs(void) {
-        T6834 *p=&X07.T6834;
-        
-        if (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] == 0) {
-            printf("NB outputs: %d  values: ", p->BufOutPtr);
-            for(int i=0; i<p->BufOutPtr; i++) {
-                uint8_t c = p->BufOut[i];
-                if(c>31 && c<127) {
-                    printf("%c", c);
-                } else {
-                    printf(" 0x%02x ", c);
-                }
-            }
-            printf("\n");
-            
-        } else if (p->NbOutputs == p->BufOutPtr) {
-            printf("NB outputs: %d  value: ", p->NbOutputs);
-            for(int i=0; i<p->BufOutPtr; i++) {
-                printf("0x%02x ", p->BufOut[i]);
-            }
-            printf("\n");
-        }
-    }
-    
-    void closeTape(void) {
-        if (X07.tapeFile) {
-            printf("Close tape\n");
-            fflush(X07.tapeFile);
-            fclose(X07.tapeFile);
-            X07.tapeOpenForWriting = 0;
-            X07.tapeFile = 0;
-        }
-        
-    }
-    
-    long openTapeForReading(char *fileName) {
-        long len = 0;
-        if (X07.tapeFile) {
-            if (X07.tapeOpenForWriting) {
-                printf("Tape was already open for writing\n");
-            } else {
-                printf("Tape was already open for reading\n");
-            }
-            closeTape();
-        }
-        if (!X07.tapeFile) {
-            X07.tapeFile = fopen(fileName, "r");
-            if (X07.tapeFile) {
-                X07.tapeOpenForWriting = 0;
-                fseek(X07.tapeFile, 0, SEEK_END);
-                len = ftell(X07.tapeFile);
-                fseek(X07.tapeFile, 0, SEEK_SET);
-                printf("Open tape for reading %ld bytes from %s\n", len, fileName);
-            }
-        }
-        return len;
-    }
-    
-    void openTapeForWriting(char *fileName) {
-        if (X07.tapeFile) {
-            if (X07.tapeOpenForWriting) {
-                printf("Tape was already open for writing\n");
-            } else {
-                printf("Tape was already open for reading\n");
-            }
-            closeTape();
-        }
-        
-        if (!X07.tapeFile) {
-            X07.tapeFile = fopen(fileName, "wb");
-            if (X07.tapeFile) {
-                printf("Open tape for writing to %s\n", fileName);
-                X07.tapeOpenForWriting = 1;
-            }
-        }
-    }
-    
-    void ReceiveFromTape(void) {
-        T6834 *p=&X07.T6834;
-        
-        if (p->tapeMotor) {
-            if (!X07.tapeFile) {
-                openTapeForReading("/Users/vladimirvyskocil/Dev/X-07/Listings/test.cas");
-            }
-            p->OutF2 |= 2;
-            p->OutF7  = fgetc(X07.tapeFile);
-            printf ("Receive from tape: %02X\n",p->OutF7);
-            X07.NSC800.IntVect = NSC800_RSTB;
-            
-        } else {
-            p->OutF6 &= ~2;
-        }
-    }
-    
-    void SendToTape(void) {
-        T6834 *p=&X07.T6834;
-        
-        if (!X07.tapeFile) {
-            openTapeForWriting("/Users/vladimirvyskocil/Dev/X-07/Listings/save.cas");
-        }
-        
-        p->OutF6 &= ~1;
-        p->tapeRead = p->InF7;
-        if(X07.tapeFile){
-            fputc(p->tapeRead, X07.tapeFile);
-        }
-#ifdef DEBUG_TAPE
-        if (p->tapeRead >= 32 && p->tapeRead < 127) {
-            printf("Tape write: %c (%02X)\n", p->tapeRead, p->tapeRead);
-        } else {
-            printf("Tape write: %02X\n", p->tapeRead);
-        }
-#endif
-    }
-    
-    /* */
-    
-    int LoadROM(char *fileName, word base, word len){
-        FILE *f;
-        f = fopen(fileName, "r");
-        if (f != NULL){
-            fread(X07.NSC800.Mem+base, 1, len, f);
-            fclose(f);
-            return 0;
-        } else {
-            return 1;
-        }
-    }
-    
-    int SaveState(char *fileName){
-        FILE *f;
-        f = fopen(fileName, "w");
-        if (f != NULL){
-            fwrite(&X07, 1, sizeof(X07State), f);
-            fclose(f);
-            return 0;
-        } else {
-            return 1;
-        }
-        
-    }
-    
-    int LoadState(char *fileName){
-        FILE *f;
-        f = fopen(fileName, "r");
-        if (f != NULL){
-            fread(&X07, 1, sizeof(X07State), f);
-            fclose(f);
-            return 0;
-        } else {
-            return 1;
-        }
-        
-    }
-    
-    void ResetT6834(T6834 *cpu) {
-        byte *Mem=cpu->Mem;
-        int i,j;
-        
-        memset(cpu, 0, sizeof(T6834));
-        cpu->Reset = 1;
-        cpu->OutF0 = 4;
-        
-        time(&cpu->RefTime);
-        
-        // no ligne de début du scrolling
-        T6834Poke(T6834SCROLLSTART,0);
-        // no ligne de fin du scrolling
-        T6834Poke(T6834SCROLLEND,3);
-        // cursor off
-        // A verifier !!
-        T6834Poke(T6834CURSORONOFF,0);
-        //
-        T6834Poke(T6834ONOFFSLEEPFLAGS, 0);
-        // Copie les caracteres programmables (0x80->0x9F et
-        // 0xE0 -> 0xFF dans la RAM du T6834
-        for(i=0; i<32; i++){
-            for(j=0; j<8; j++){
-                T6834Poke((word)(T6834UDC1+i*8+j), Fonts[i+0x80][j]);
-                T6834Poke((word)(T6834UDC2+i*8+j), Fonts[i+0xE0][j]);
-            }
-        }
-        // Tampon circulaire d'entree des touches
-        T6834ClearKeyBuf();
-        
-        UDKInit(Mem);
-        
-        cpu->repeatKeys = 1; // Key autorepeat on
-        cpu->tapeMotor = 0;    // Tape motor off
-    }
-    
-    int loadXPROM(const char *path, const char *fileName){
-        char pathBuf[512];
-        snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path,fileName);
-        int ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-        if (!ret) {
-            printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-        }
-        return ret;
-    }
-    
-    int loadX720ROM(const char *path){
-        char pathBuf[512];
-        snprintf(pathBuf, sizeof(pathBuf),"%s/X720.bin",path);
-        int ret = LoadROM(pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
-        if (!ret) {
-            printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
-        }
-        return ret;
-    }
-    
-    int InitX07(const char *path){
-        int ret;
-        char pathBuf[512];
-        memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
-        memset(X07.T6834.Mem, 0xFF, T6834_MEMSIZE);
-        
-        snprintf(pathBuf, sizeof(pathBuf),"%s/X07.bin",path);
-        ret = LoadROM(pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
-        if (ret) {
-            return 1;
-        } else {
-            printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
-        }
-        
-        loadXPROM(path, "XP140.bin");
-        //loadX720ROM(path);
-        
-        listingBuffer = 0;
-        listingBufferLen = 0;
-        
-        ResetX07();
-        return 0;
-    }
-    
-    void ResetX07(void) {
-        ResetZ80(&X07.NSC800.Regs);
-        ResetT6834(&X07.T6834);
-        // boot de la ROM
-        X07.NSC800.Regs.PC.W = 0xC3C3;
-        // Un test d'interruption tous les 1000 cycles
-        X07.NSC800.Regs.IPeriod = 1000;
-        X07.NSC800.Regs.Trace = 0;
-        X07.NSC800.IntVect = INT_NONE;
-    }
-    
-    void SoftResetX07(void) {
-        // BASIC input loop entry point
-        X07.NSC800.Regs.PC.W = 0xF23D;
-        X07.NSC800.IntVect = INT_NONE;
-    }
-    
-    Z80 *Registers(void){
-        return &X07.NSC800.Regs;
-    }
-    
-    byte *Memory(void){
-        return X07.NSC800.Mem;
-    }
-    
-    pX07State State(void){
-        return &X07;
-    }
-    
-    void StepX07(void){
-        ExecZ80(&X07.NSC800.Regs);
-    }
-    
-    void RunX07(void){
-        RunZ80(&X07.NSC800.Regs);
-    }
-    
-    void HaltX07(void) {
+    // Has the T6834 just switch off the CPU ?
+    if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
         X07.NSC800.isHalted = 1;
     }
     
-    void ResumeX07(void) {
-        X07.NSC800.isHalted = 0;
+    do {
+        usleep(500);
+    } while (X07.NSC800.isHalted);
+    
+    IntVect = X07.NSC800.IntVect;
+    if (IntVect != INT_NONE && !updateSkip) {
+        X07.NSC800.IntVect = INT_NONE;
+        updateSkip = 1;
+        
+    } else if (updateSkip>0){
+        updateSkip--;
     }
     
-    void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
-        OutZ80Callback = cb;
-        OutZ80CbData = data;
+    if (updateSkip == 0) {
+        T6834Update();
     }
     
-    void setInZ80Callback(void (*cb)(word, byte, void *), void *data){
-        InZ80Callback = cb;
-        InZ80CbData = data;
+    return IntVect;
+}
+    
+void T6834Update(void) {
+    T6834 *p=&X07.T6834;
+    
+    if (X07.NSC800.IntVect != INT_NONE) {
+        return;
     }
     
-    void setDebugCallback(void (*cb)(void *), void *data){
-        DebugCallback = cb;
-        DebugCbData = data;
-    }
-    
-    void KeyPressed(int chr){
-        //T6834 *p=&X07.T6834;
-        //if (!p->lockKeys) {
-        T6834PutKeyInBuf((uint8_t)chr);
-        //}
-    }
-    
-    void StrigKey(int isDown) {
-        strigKeyValue = isDown ? 0x00 : 0xFF;
-    }
-    
-    void Strig1Key(int isDown) {
-        strig1KeyValue = isDown ? 0x00 : 0xFF;
-    }
-    
-    void StickKey(int code, int state) {
-        switch(code) {
-                
-                // left
-            case leftArrowX07Code:
-                if (stickKeyValue==0x31) {
-                    stickKeyValue = 0x38;
-                } else if (stickKeyValue==0x35) {
-                    stickKeyValue = 0x36;
-                } else if (stickKeyValue==0x36) {
-                    stickKeyValue = state ? 0x36 : 0x35;
-                } else if (stickKeyValue==0x38) {
-                    stickKeyValue = state ? 0x38 : 0x31;
-                } else {
-                    stickKeyValue = state ? 0x37 : 0x30;
-                }
-                break;
-                
-                // right
-            case rightArrowX07Code:
-                if (stickKeyValue==0x31) {
-                    stickKeyValue = 0x32;
-                } else if (stickKeyValue==0x32) {
-                    stickKeyValue= state ? 0x32 : 0x31;
-                } else if (stickKeyValue==0x34) {
-                    stickKeyValue = state ? 0x34 : 0x35;
-                } else if (stickKeyValue==0x35) {
-                    stickKeyValue = 0x34;
-                } else {
-                    stickKeyValue = state ? 0x33 : 0x30;
-                }
-                break;
-                
-                // up
-            case upArrowX07Code:
-                if (stickKeyValue==0x32) {
-                    stickKeyValue= state ? 0x32 : 0x33;
-                } else if (stickKeyValue==0x33) {
-                    stickKeyValue = 0x32;
-                } else if (stickKeyValue==0x37) {
-                    stickKeyValue = 0x38;
-                } else if (stickKeyValue==0x38) {
-                    stickKeyValue = state ? 0x38 : 0x37;
-                } else {
-                    stickKeyValue = state ? 0x31 : 0x30;
-                }
-                break;
-                
-                // down
-            case downArrowX07Code:
-                if (stickKeyValue==0x33) {
-                    stickKeyValue = 0x34;
-                } else if (stickKeyValue==0x34) {
-                    stickKeyValue = state ? 0x34 : 0x33;
-                } else if (stickKeyValue==0x36) {
-                    stickKeyValue = state ? 0x36 : 0x37;
-                } else if (stickKeyValue==0x37) {
-                    stickKeyValue = 0x36;
-                } else {
-                    stickKeyValue = state ? 0x35 : 0x30;
-                }
-                break;
+    // If a key was pressed and interrupts are allowed
+    if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && !p->lockKeys) {
+        // Read the next key in the buffer
+        int key=T6834GetKeyFromBuf();
+        if (key > 0) {
+            // The T6834 raise an INTA
+            p->OutF2 |= 0x01;
+            // A keyboard key was pressed (F0 = 00xx xxxx)
+            p->OutF0 = (p->OutF0 & 0x3F);
+            // The key
+            p->OutF1 = (uint8_t)key;
+            X07.NSC800.IntVect = NSC800_RSTA;
         }
+        
+        // System commands
+    } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) /*&& !p->lockKeys*/) {
+        // The T6834 raise an INTA
+        p->OutF2 |= 0x01;
+        // System Commands (OFF, empty batteries,...)
+        // (F0 = 11xx xxxx)
+        p->OutF0 |= 0xC0 ;
+        // System command
+        p->OutF1 = (uint8_t)p->SystemCmd;
+        p->SystemCmd = 0;
+        X07.NSC800.IntVect = NSC800_RSTA;
+        
+        // Is the T6834 sending a response to the CPU
+    } else if (p->OutF2 & 0x01) {
+        T6834DataRead();
+    }
+}
+    
+void T6834DataRead(void) {
+    T6834 *p=&X07.T6834;
+    
+    if((p->BufOutPtr < p->NbOutputs) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
+        p->OutF0 = 0x40;
+        p->OutF1 = p->BufOut[p->BufOutPtr++];
+        p->OutF2 |= 0x01;
+        
+        if ((p->BufOutPtr == p->NbOutputs) || (p->NbOutputs == -1 && p->OutF1 == 0)) {
+            T6834LogOutputs();
+        }
+        
+        X07.NSC800.IntVect = NSC800_RSTA;
+        
+    } else {
+        p->OutF2 &= 0xFE;
+    }
+}
+    
+void T6834LogOutputs(void) {
+    T6834 *p=&X07.T6834;
+    
+    if (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] == 0) {
+        printf("NB outputs: %d  values: ", p->BufOutPtr);
+        for(int i=0; i<p->BufOutPtr; i++) {
+            uint8_t c = p->BufOut[i];
+            if(c>31 && c<127) {
+                printf("%c", c);
+            } else {
+                printf(" 0x%02x ", c);
+            }
+        }
+        printf("\n");
+        
+    } else if (p->NbOutputs == p->BufOutPtr) {
+        printf("NB outputs: %d  value: ", p->NbOutputs);
+        for(int i=0; i<p->BufOutPtr; i++) {
+            printf("0x%02x ", p->BufOut[i]);
+        }
+        printf("\n");
+    }
+}
+    
+void closeTape(void) {
+    if (X07.tapeFile) {
+        printf("Close tape\n");
+        fflush(X07.tapeFile);
+        fclose(X07.tapeFile);
+        X07.tapeOpenForWriting = 0;
+        X07.tapeFile = 0;
     }
     
-    void SystemCmd(int cmd){
-        T6834 *p=&X07.T6834;
-        p->SystemCmd = cmd;
-    }
+}
     
-    void GrphMode(void){
-        T6834 *p=&X07.T6834;
-        if (T6834Peek(0xC00C)){
-            T6834Poke(0xC00C, 0x00);
-            p->keyMode = 0;
+long openTapeForReading(char *fileName) {
+    long len = 0;
+    if (X07.tapeFile) {
+        if (X07.tapeOpenForWriting) {
+            printf("Tape was already open for writing\n");
         } else {
-            T6834Poke(0xC00C, 0x02);
-            p->keyMode = 2;
+            printf("Tape was already open for reading\n");
+        }
+        closeTape();
+    }
+    if (!X07.tapeFile) {
+        X07.tapeFile = fopen(fileName, "r");
+        if (X07.tapeFile) {
+            X07.tapeOpenForWriting = 0;
+            fseek(X07.tapeFile, 0, SEEK_END);
+            len = ftell(X07.tapeFile);
+            fseek(X07.tapeFile, 0, SEEK_SET);
+            printf("Open tape for reading %ld bytes from %s\n", len, fileName);
         }
     }
+    return len;
+}
     
-    void loadListing(const char *filename) {
-        listingBuffer = 0;
-        listingBufferLen = 0;
-        FILE *fp;
-        fp = fopen(filename, "r");
-        if (fp != NULL){
-            fseek(fp, 0L, SEEK_END);
-            listingBufferLen = ftell(fp);
-            rewind(fp);
-            listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
-            fread(listingBuffer, 1, listingBufferLen, fp);
-            for(int i=0;i<listingBufferLen;i++) {
-                if (listingBuffer[i] == '\n') {
-                    listingBuffer[i] = '\r';
-                }
+void openTapeForWriting(char *fileName) {
+    if (X07.tapeFile) {
+        if (X07.tapeOpenForWriting) {
+            printf("Tape was already open for writing\n");
+        } else {
+            printf("Tape was already open for reading\n");
+        }
+        closeTape();
+    }
+    
+    if (!X07.tapeFile) {
+        X07.tapeFile = fopen(fileName, "wb");
+        if (X07.tapeFile) {
+            printf("Open tape for writing to %s\n", fileName);
+            X07.tapeOpenForWriting = 1;
+        }
+    }
+}
+    
+void ReceiveFromTape(void) {
+    T6834 *p=&X07.T6834;
+    
+    if (p->tapeMotor) {
+        if (!X07.tapeFile) {
+            openTapeForReading("/Users/vladimirvyskocil/Dev/X-07/Listings/test.cas");
+        }
+        p->OutF2 |= 2;
+        p->OutF7  = fgetc(X07.tapeFile);
+        printf ("Receive from tape: %02X\n",p->OutF7);
+        //if (p->tapeCpt++ > 100) {
+        X07.NSC800.IntVect = NSC800_RSTB;
+        //p->tapeCpt = 0;
+        //}
+        
+    } else {
+        p->OutF6 &= ~2;
+    }
+}
+    
+void SendToTape(void) {
+    T6834 *p=&X07.T6834;
+    
+    if (!X07.tapeFile) {
+        openTapeForWriting("/Users/vladimirvyskocil/Dev/X-07/Listings/save.cas");
+    }
+    
+    p->OutF6 &= ~1;
+    p->tapeRead = p->InF7;
+    if(X07.tapeFile){
+        fputc(p->tapeRead, X07.tapeFile);
+    }
+#ifdef DEBUG_TAPE
+    if (p->tapeRead >= 32 && p->tapeRead < 127) {
+        printf("Tape write: %c (%02X)\n", p->tapeRead, p->tapeRead);
+    } else {
+        printf("Tape write: %02X\n", p->tapeRead);
+    }
+#endif
+}
+    
+/* */
+    
+int LoadROM(char *fileName, word base, word len){
+    FILE *f;
+    f = fopen(fileName, "r");
+    if (f != NULL){
+        fread(X07.NSC800.Mem+base, 1, len, f);
+        fclose(f);
+        return 0;
+    } else {
+        return 1;
+    }
+}
+    
+int SaveState(char *fileName){
+    FILE *f;
+    f = fopen(fileName, "w");
+    if (f != NULL){
+        fwrite(&X07, 1, sizeof(X07State), f);
+        fclose(f);
+        return 0;
+    } else {
+        return 1;
+    }
+    
+}
+    
+int LoadState(char *fileName){
+    FILE *f;
+    f = fopen(fileName, "r");
+    if (f != NULL){
+        fread(&X07, 1, sizeof(X07State), f);
+        fclose(f);
+        return 0;
+    } else {
+        return 1;
+    }
+    
+}
+    
+void ResetT6834(T6834 *cpu) {
+    byte *Mem=cpu->Mem;
+    int i,j;
+    
+    memset(cpu, 0, sizeof(T6834));
+    cpu->Reset = 1;
+    cpu->OutF0 = 4;
+    
+    time(&cpu->RefTime);
+    
+    // start screen scrolling at line 0
+    T6834Poke(T6834SCROLLSTART,0);
+    // end screen scrolling at line 3
+    T6834Poke(T6834SCROLLEND,3);
+    // cursor off
+    T6834Poke(T6834CURSORONOFF,0);
+    
+    T6834Poke(T6834ONOFFSLEEPFLAGS, 0);
+    
+    // Copy the programmable chars 0x80 -> 0x9F and 0xE0 -> 0xFF
+    // to the T6834 RAM
+    for(i=0; i<32; i++){
+        for(j=0; j<8; j++){
+            T6834Poke((word)(T6834UDC1+i*8+j), Fonts[i+0x80][j]);
+            T6834Poke((word)(T6834UDC2+i*8+j), Fonts[i+0xE0][j]);
+        }
+    }
+    // Clear the circular key buffer
+    T6834ClearKeyBuf();
+    
+    UDKInit(Mem);
+    
+    cpu->repeatKeys = 1; // Key autorepeat on
+    cpu->tapeMotor = 0;  // Tape motor off
+    cpu->tapeCpt = 0;
+    cpu->cmtMode = 0;
+    cpu->lcdOn = 0;     // LCD is off
+}
+    
+int loadXPROM(const char *path, const char *fileName){
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path,fileName);
+    int ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    if (!ret) {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    }
+    return ret;
+}
+    
+int loadX720ROM(const char *path){
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf),"%s/X720.bin",path);
+    int ret = LoadROM(pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
+    if (!ret) {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
+    }
+    return ret;
+}
+    
+int InitX07(const char *path){
+    int ret;
+    char pathBuf[512];
+    memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
+    memset(X07.T6834.Mem, 0xFF, T6834_MEMSIZE);
+    
+    rscPath = (char *)path;
+    snprintf(pathBuf, sizeof(pathBuf),"%s/X07.bin",rscPath);
+    ret = LoadROM(pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
+    if (ret) {
+        return 1;
+    } else {
+        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
+    }
+    
+    loadXPROM(rscPath, "XP140.bin");
+    //loadX720ROM(rscPath);
+    
+    listingBuffer = 0;
+    listingBufferLen = 0;
+    
+    ResetX07();
+    
+    return 0;
+}
+
+void ResetX07(void) {
+    ResetZ80(&X07.NSC800.Regs);
+    ResetT6834(&X07.T6834);
+    // ROM entry point
+    X07.NSC800.Regs.PC.W = 0xC3C3;
+    // Check interrupt every 1000 cycles
+    X07.NSC800.Regs.IPeriod = 1000;
+    X07.NSC800.Regs.Trace = 0;
+    X07.NSC800.IntVect = INT_NONE;
+}
+    
+void SoftResetX07(void) {
+    // BASIC input loop entry point
+    X07.NSC800.Regs.PC.W = 0xF23D;
+    X07.NSC800.IntVect = INT_NONE;
+}
+    
+Z80 *Registers(void){
+    return &X07.NSC800.Regs;
+}
+    
+byte *Memory(void){
+    return X07.NSC800.Mem;
+}
+    
+pX07State State(void){
+    return &X07;
+}
+    
+void StepX07(void){
+    ExecZ80(&X07.NSC800.Regs);
+}
+    
+void RunX07(void){
+    RunZ80(&X07.NSC800.Regs);
+}
+    
+void HaltX07(void) {
+    X07.NSC800.isHalted = 1;
+}
+    
+void ResumeX07(void) {
+    X07.NSC800.isHalted = 0;
+}
+    
+void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
+    OutZ80Callback = cb;
+    OutZ80CbData = data;
+}
+    
+void setInZ80Callback(void (*cb)(word, byte, void *), void *data){
+    InZ80Callback = cb;
+    InZ80CbData = data;
+}
+    
+void setDebugCallback(void (*cb)(void *), void *data){
+    DebugCallback = cb;
+    DebugCbData = data;
+}
+    
+void KeyPressed(int chr){
+    T6834 *p=&X07.T6834;
+    if (!p->lockKeys) {
+        T6834PutKeyInBuf((uint8_t)chr);
+    }
+}
+    
+void StrigKey(int isDown) {
+    strigKeyValue = isDown ? 0x00 : 0xFF;
+}
+    
+void Strig1Key(int isDown) {
+    strig1KeyValue = isDown ? 0x00 : 0xFF;
+}
+    
+void StickKey(int code, int state) {
+    switch(code) {
+            
+            // left
+        case leftArrowX07Code:
+            if (stickKeyValue==0x31) {
+                stickKeyValue = 0x38;
+            } else if (stickKeyValue==0x35) {
+                stickKeyValue = 0x36;
+            } else if (stickKeyValue==0x36) {
+                stickKeyValue = state ? 0x36 : 0x35;
+            } else if (stickKeyValue==0x38) {
+                stickKeyValue = state ? 0x38 : 0x31;
+            } else {
+                stickKeyValue = state ? 0x37 : 0x30;
+            }
+            break;
+            
+            // right
+        case rightArrowX07Code:
+            if (stickKeyValue==0x31) {
+                stickKeyValue = 0x32;
+            } else if (stickKeyValue==0x32) {
+                stickKeyValue= state ? 0x32 : 0x31;
+            } else if (stickKeyValue==0x34) {
+                stickKeyValue = state ? 0x34 : 0x35;
+            } else if (stickKeyValue==0x35) {
+                stickKeyValue = 0x34;
+            } else {
+                stickKeyValue = state ? 0x33 : 0x30;
+            }
+            break;
+            
+            // up
+        case upArrowX07Code:
+            if (stickKeyValue==0x32) {
+                stickKeyValue= state ? 0x32 : 0x33;
+            } else if (stickKeyValue==0x33) {
+                stickKeyValue = 0x32;
+            } else if (stickKeyValue==0x37) {
+                stickKeyValue = 0x38;
+            } else if (stickKeyValue==0x38) {
+                stickKeyValue = state ? 0x38 : 0x37;
+            } else {
+                stickKeyValue = state ? 0x31 : 0x30;
+            }
+            break;
+            
+            // down
+        case downArrowX07Code:
+            if (stickKeyValue==0x33) {
+                stickKeyValue = 0x34;
+            } else if (stickKeyValue==0x34) {
+                stickKeyValue = state ? 0x34 : 0x33;
+            } else if (stickKeyValue==0x36) {
+                stickKeyValue = state ? 0x36 : 0x37;
+            } else if (stickKeyValue==0x37) {
+                stickKeyValue = 0x36;
+            } else {
+                stickKeyValue = state ? 0x35 : 0x30;
+            }
+            break;
+    }
+}
+    
+void SystemCmd(int cmd){
+    T6834 *p=&X07.T6834;
+    p->SystemCmd = cmd;
+}
+    
+void GrphMode(void){
+    T6834 *p=&X07.T6834;
+    if (T6834Peek(0xC00C)){
+        T6834Poke(0xC00C, 0x00);
+        p->keyMode = 0;
+    } else {
+        T6834Poke(0xC00C, 0x02);
+        p->keyMode = 2;
+    }
+}
+    
+void loadListing(const char *filename) {
+    listingBuffer = 0;
+    listingBufferLen = 0;
+    FILE *fp;
+    fp = fopen(filename, "r");
+    if (fp != NULL){
+        fseek(fp, 0L, SEEK_END);
+        listingBufferLen = ftell(fp);
+        rewind(fp);
+        listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
+        fread(listingBuffer, 1, listingBufferLen, fp);
+        for(int i=0;i<listingBufferLen;i++) {
+            if (listingBuffer[i] == '\n') {
+                listingBuffer[i] = '\r';
             }
         }
     }
+}
+
+void typeRun(void) {
+    static uint8_t runCmd[] = "RUN ";
+    runCmd[3] = '\r';
+    listingBufferLen = sizeof(runCmd);
+    listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
+    memcpy(listingBuffer, runCmd, listingBufferLen);
+}
+    
+void loadCasFile(const char *filename) {
+    uint8_t *buffer;
+    size_t bufferLen;
+    size_t headerLen = 16;
+    
+    size_t txttab = 0x553; // txttab = start of BASIC program
+    
+    size_t vartab = 0x322;
+    size_t arrytab = 0x324;
+    size_t strend = 0x326;
+    
+    FILE *fp;
+    fp = fopen(filename, "r");
+    if (fp != NULL){
+        HaltX07();
+        fseek(fp, 0L, SEEK_END);
+        bufferLen = ftell(fp);
+        rewind(fp);
+        size_t progLen = bufferLen-headerLen;
+        buffer = (uint8_t *)calloc(progLen, 1);
+        fread(buffer, 1, progLen, fp);
+        for(size_t i=0;i<progLen;i++) {
+            X07.NSC800.Mem[txttab+i] = buffer[headerLen+i];
+        }
+        X07.NSC800.Mem[vartab] = (txttab+progLen+2) % 256;
+        X07.NSC800.Mem[vartab+1] = (txttab+progLen+2) / 256;
+        
+        //X07.NSC800.Mem[arrytab] = (txttab+progLen+2) % 256;
+        //X07.NSC800.Mem[arrytab+1] = (txttab+progLen+2) / 256;
+        
+        X07.NSC800.Mem[strend] = (txttab+progLen+2) % 256;
+        X07.NSC800.Mem[strend+1] = (txttab+progLen+2) / 256;
+        ResumeX07();
+        printf("Loaded: %s\n", filename);
+    }
+}

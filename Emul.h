@@ -48,5 +48,6 @@ void lcdOff(void);
 -(void)restoreRam:(NSData *)data;
 
 -(void)loadListing:(NSString *)filename;
+-(void)loadCasFile:(NSString *)filename;
 
 @end

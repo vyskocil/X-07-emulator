@@ -109,8 +109,11 @@ typedef struct _T6834 {
     uint8_t keyMode;    // 0=normal 1=kana 2=graph 3=num
     uint8_t tapeMotor;
     uint8_t tapeRead;
+    uint8_t tapeCpt;
+    uint8_t cmtMode;
     uint16_t soundFreq;
     uint8_t soundOn;
+    uint8_t lcdOn;
 } T6834;
 
 typedef struct _X07State {
@@ -175,6 +178,9 @@ void SendToTape(void);
 void closeTape(void);
 
 void loadListing(const char *filename);
+void loadCasFile(const char *filename);
+void typeRun(void);
+void runSampleProg(char *path, char *fileName);
 
 void setPsetCallback(void (*)(int, int));
 void setPresetCallback(void (*)(int, int));
