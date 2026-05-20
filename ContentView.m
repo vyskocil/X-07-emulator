@@ -156,4 +156,16 @@
     GrphMode();
 }
 
+- (IBAction) otherButtonPushed: (id)sender {
+    if ([sender isKindOfClass:NSButton.class]) {
+        NSButton *button = (NSButton *)sender;
+        NSInteger tag = button.tag;
+        if (tag) {
+            [emul sendKey:(int)tag];
+        }
+    }
+    
+}
+
+
 @end
