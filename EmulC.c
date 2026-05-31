@@ -497,6 +497,16 @@ void setTestKeyCallback(int (*cb)(int)){
     TestKeyCallback = cb;
 }
 
+static void (*PlaySoundCallback)(int) = NULL;
+void setPlaySoundCallback(void (*cb)(int)){
+    PlaySoundCallback = cb;
+}
+
+static void (*StopSoundCallback)(void) = NULL;
+void setStopSoundCallback(void (*cb)(void)){
+    StopSoundCallback = cb;
+}
+
 // Access the T6834 RAM
 
 uint8_t T6834Peek(uint16_t addr){
@@ -638,6 +648,12 @@ __inline static void DrawCursor(int x, int y, int onoff){
 	oldX = x;
 	oldY = y;
 	UpdateLcd();
+}
+
+__inline void ClearBackCursor(void){
+    for(int i=0;i<8;i++) {
+        Cursor[2][i] = 0;
+    }
 }
 
 
@@ -1194,22 +1210,22 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             break;
         case 0xF0:
             p->InF0=Value;
-            //if (Value & 0x40) {
-            //    p->OutF2 |= 0x01;
-            //}
             break;
         case 0xF1:
             p->InF1=Value;
             break;
         case 0xF2:
             p->InF2=Value;
+            if (p->soundOn) {
+                startOrUpdateSound();
+            }
             break;
         case 0xF3:
             p->InF3=Value;
             break;
         case 0xF4:
-            p->InF4=Value;
-            p->OutF4 = Value;
+            p->InF4 = Value;
+            //p->OutF4 = Value;
             p->cmtMode = (Value & 0xc) == 8;
             p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
             if (tapeMotor == 1 && p->tapeMotor == 0) {
@@ -1217,15 +1233,20 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 closeTape();
             }
             if (p->cmtMode && (p->InF5 & 0x04)) {
-                ReceiveFromTape();
+                printf("Start tape\n");
+                p->tapeOn = 1;
             }
-            if ((Value & 0x0e) == 0x0e) {
-                uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
-                p->soundFreq = div == 0 ? 0 : 19200 / div;
-                p->soundOn = 1;
-            } else {
+            
+            if ((Value & 0x0E) == 0x0E) {
+                printf("Start playing sound\n");
+                startOrUpdateSound();
+                
+            }  /*else if (p->soundOn) {
+                printf("Stop playing sound\n");
                 p->soundOn = 0;
-            }
+                p->OutF4 &= ~0x04;  // generator not running
+                (*StopSoundCallback)();
+            } */
             
             break;
         case 0xF5:
@@ -1272,14 +1293,23 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 
             }
             
-            if (Value & 0x04) {
-                ReceiveFromTape();
-            }
+            //if (Value & 0x04) {
+            //    ReceiveFromTape();
+            //}
             
             if (Value & 0x08) {
                 SendToTape();
             }
-            
+  
+            if (Value & 0x10) {
+                if ((p->InF4 & 0xE) == 0 && (p->InF0 & 0x20) == 0) {
+                    printf("Stop playing sound\n");
+                    p->soundOn = 0;
+                    p->OutF4 &= ~0x04;  // generator not running
+                    (*StopSoundCallback)();
+                }
+            }
+
             break;
         case 0xF6:
             p->InF6=Value;
@@ -1325,6 +1355,9 @@ uint8_t InZ80(register uint16_t Port){
             retval = p->OutF5;
             break;
         case 0xF6:
+            if (p->soundOn) {
+                p->OutF6 &= ~0x02;
+            }
             if (p->cmtMode) {
                 p->OutF6 |= 0x05; // TX and RX ready
             }
@@ -1382,7 +1415,6 @@ uint16_t LoopZ80(register Z80 *R){
     
     static size_t listingIndex = 0;
     static int skipLoop = 2000;
-    static int updateSkip = 0;
 #if TARGET_OS_IPHONE
     static int sampleProg = 1;
 #else
@@ -1407,12 +1439,12 @@ uint16_t LoopZ80(register Z80 *R){
     }
     
     if (T6834Peek(T6834CURSORONOFF)) {
-        if (p->CursorBlinkCpt==1000) {
+        if (p->CursorBlinkCpt==CURSOR_BLINK_SPEED/2) {
             DrawCursor(p->CursorX, p->CursorY, 0);
         } else if (p->CursorBlinkCpt == 0) {
             DrawCursor(p->CursorX, p->CursorY, 1);
         }
-        if (p->CursorBlinkCpt++ > 2000) {
+        if (p->CursorBlinkCpt++ > CURSOR_BLINK_SPEED) {
             p->CursorBlinkCpt = 0;
         }
     } else {
@@ -1420,39 +1452,35 @@ uint16_t LoopZ80(register Z80 *R){
     }
     
     // Has the T6834 just switch off the CPU ?
-    if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
-        X07.NSC800.isHalted = 1;
-    }
+    //if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
+    //    X07.NSC800.isHalted = 1;
+    //}
     
     do {
         usleep(500);
     } while (X07.NSC800.isHalted);
     
     IntVect = X07.NSC800.IntVect;
-    if (IntVect != INT_NONE && !updateSkip) {
+    // Only reset interrupt request if interrupt aren't masked
+    if (X07.NSC800.Regs.IFF & 0x01) {
         X07.NSC800.IntVect = INT_NONE;
-        updateSkip = 1;
-        
-    } else if (updateSkip>0){
-        updateSkip--;
     }
-    
-    if (updateSkip == 0) {
+    if (IntVect == INT_NONE) {
         T6834Update();
     }
-    
+
     return IntVect;
 }
     
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
-    
+
     if (X07.NSC800.IntVect != INT_NONE) {
         return;
     }
     
-    // If a key was pressed and interrupts are allowed
-    if (T6834NbKeyInBuf() && (X07.NSC800.Regs.IFF & 0x01) && !p->lockKeys) {
+    // If a key was pressed and keyboard is not locked
+    if (T6834NbKeyInBuf() && !p->lockKeys) {
         // Read the next key in the buffer
         int key=T6834GetKeyFromBuf();
         if (key > 0) {
@@ -1463,10 +1491,12 @@ void T6834Update(void) {
             // The key
             p->OutF1 = (uint8_t)key;
             X07.NSC800.IntVect = NSC800_RSTA;
+            return;
         }
-        
-        // System commands
-    } else if (p->SystemCmd && (X07.NSC800.Regs.IFF & 0x01) /*&& !p->lockKeys*/) {
+    }
+    
+    // System commands
+    if (p->SystemCmd) {
         // The T6834 raise an INTA
         p->OutF2 |= 0x01;
         // System Commands (OFF, empty batteries,...)
@@ -1476,14 +1506,30 @@ void T6834Update(void) {
         p->OutF1 = (uint8_t)p->SystemCmd;
         p->SystemCmd = 0;
         X07.NSC800.IntVect = NSC800_RSTA;
-        
-        // Is the T6834 sending a response to the CPU
-    } else if (p->OutF2 & 0x01) {
-        T6834DataRead();
+        return;
+    }
+    
+    // Is the T6834 sending a response to the CPU ?
+    if (p->OutF2 & 0x01) {
+        X07.NSC800.IntVect = T6834DataRead();
+        if (X07.NSC800.IntVect != INT_NONE) {
+            return;
+        }
+    }
+    
+    // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B interrupts
+    if (p->InF0 & 0x20 || p->tapeOn) {
+        printf("*** RST B ***\n");
+        X07.NSC800.IntVect = NSC800_RSTB;
+        p->OutF2 |= 0x04;      // signaling baud generator is running
+        if (p->tapeOn) {
+            ReceiveFromTape();
+        }
     }
 }
     
-void T6834DataRead(void) {
+// Read the response to a command from the T6834
+uint16_t T6834DataRead(void) {
     T6834 *p=&X07.T6834;
     
     if((p->BufOutPtr < p->NbOutputs) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
@@ -1494,11 +1540,11 @@ void T6834DataRead(void) {
         if ((p->BufOutPtr == p->NbOutputs) || (p->NbOutputs == -1 && p->OutF1 == 0)) {
             T6834LogOutputs();
         }
-        
-        X07.NSC800.IntVect = NSC800_RSTA;
+        return NSC800_RSTA;
         
     } else {
         p->OutF2 &= 0xFE;
+        return INT_NONE;
     }
 }
     
@@ -1525,6 +1571,24 @@ void T6834LogOutputs(void) {
         printf("\n");
     }
 }
+
+void startOrUpdateSound(void) {
+    T6834 *p=&X07.T6834;
+    
+    uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
+    uint16_t freq = div == 0 ? 0 : 192000 / div;
+    if (p->soundOn) {
+        // If sound is already playing and a new frequency is set, update it
+        if (freq != p->soundFreq) {
+            p->soundFreq = freq;
+            (*PlaySoundCallback)(p->soundFreq);
+        }
+    } else {
+        p->soundFreq = freq;
+        p->soundOn = 1;
+        (*PlaySoundCallback)(p->soundFreq);
+    }
+}
     
 void closeTape(void) {
     if (X07.tapeFile) {
@@ -1533,6 +1597,7 @@ void closeTape(void) {
         fclose(X07.tapeFile);
         X07.tapeOpenForWriting = 0;
         X07.tapeFile = 0;
+        X07.T6834.tapeOn = 0;
     }
     
 }
@@ -1584,15 +1649,20 @@ void ReceiveFromTape(void) {
     
     if (p->tapeMotor) {
         if (!X07.tapeFile) {
-            openTapeForReading("/Users/vladimirvyskocil/Dev/X-07/Listings/test.cas");
+            openTapeForReading("/Users/vladimirvyskocil/Dev/X-07/Listings/test2.cas");
         }
-        p->OutF2 |= 2;
-        p->OutF7  = fgetc(X07.tapeFile);
-        printf ("Receive from tape: %02X\n",p->OutF7);
-        //if (p->tapeCpt++ > 100) {
-        X07.NSC800.IntVect = NSC800_RSTB;
-        //p->tapeCpt = 0;
-        //}
+        p->OutF2 |= 4;
+        p->OutF6 &= ~1;
+        if (X07.tapeFile) {
+            int data = fgetc(X07.tapeFile);
+            if (data >= 0) {
+                p->OutF7 = data;
+                printf ("Receive from tape: %02X\n",p->OutF7);
+            } else {
+                printf("End of file on tape\n");
+                p->tapeOn = 0;
+            }
+        }
         
     } else {
         p->OutF6 &= ~2;
@@ -1704,9 +1774,9 @@ int loadXPROM(const char *path, const char *fileName){
     snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path,fileName);
     int ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
     if (!ret) {
-        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+        printf("Loaded: %s at 0x%x len 0x%x\n", fileName, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
     }
-    return ret;
+    return !ret;
 }
     
 int loadX720ROM(const char *path){
@@ -1714,14 +1784,23 @@ int loadX720ROM(const char *path){
     snprintf(pathBuf, sizeof(pathBuf),"%s/X720.bin",path);
     int ret = LoadROM(pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
     if (!ret) {
-        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
+        printf("Loaded: X720.bin at 0x%x len 0x%x\n", X720_ROMSTART, X720_ROMEND - X720_ROMSTART + 1);
     }
-    return ret;
+    return !ret;
 }
     
 int InitX07(const char *path){
     int ret;
     char pathBuf[512];
+    
+#if TARGET_OS_IPHONE
+    X07.useXP140 = 0;
+    X07.useX720 = 0;
+#else
+    X07.useXP140 = 1;
+    X07.useX720 = 1;
+#endif
+    
     memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
     memset(X07.T6834.Mem, 0xFF, T6834_MEMSIZE);
     
@@ -1731,11 +1810,20 @@ int InitX07(const char *path){
     if (ret) {
         return 1;
     } else {
-        printf("Loaded: %s at 0x%x len 0x%x\n", pathBuf, NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
+        printf("Loaded: X07.bin at 0x%x len 0x%x\n", NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
     }
     
-    loadXPROM(rscPath, "XP140.bin");
-    //loadX720ROM(rscPath);
+    if (X07.useXP140 && loadXPROM(rscPath, "XP140.bin")) {
+        printf("XP-140 initialized\n");
+    } else {
+        X07.useXP140 = 0;
+    }
+    
+    if (X07.useX720 && loadX720ROM(rscPath)) {
+        printf("X-720 initialized\n");
+    } else {
+        X07.useX720 = 0;
+    }
     
     listingBuffer = 0;
     listingBufferLen = 0;
@@ -1936,8 +2024,37 @@ void loadCasFile(const char *filename) {
     size_t txttab = 0x553; // txttab = start of BASIC program
     
     size_t vartab = 0x322;
-    size_t arrytab = 0x324;
     size_t strend = 0x326;
+    
+    FILE *fp;
+    fp = fopen(filename, "r");
+    if (fp != NULL){
+        HaltX07();
+        fseek(fp, 0L, SEEK_END);
+        bufferLen = ftell(fp);
+        rewind(fp);
+        size_t progLen = bufferLen-headerLen+3;
+        buffer = (uint8_t *)calloc(progLen, 1);
+        fread(buffer, 1, progLen, fp);
+        for(size_t i=0;i<progLen;i++) {
+            X07.NSC800.Mem[txttab+i] = buffer[headerLen+i];
+        }
+        X07.NSC800.Mem[vartab] = (txttab+progLen+2) % 256;
+        X07.NSC800.Mem[vartab+1] = (txttab+progLen+2) / 256;
+        
+        X07.NSC800.Mem[strend] = (txttab+progLen+2) % 256;
+        X07.NSC800.Mem[strend+1] = (txttab+progLen+2) / 256;
+        ResumeX07();
+        printf("Loaded: %s\n", filename);
+    }
+}
+    
+void loadBinFile(const char *filename) {
+    uint8_t *buffer;
+    size_t bufferLen;
+    size_t headerLen = 0;
+    
+    size_t org = 0x2000; // load address
     
     FILE *fp;
     fp = fopen(filename, "r");
@@ -1950,16 +2067,8 @@ void loadCasFile(const char *filename) {
         buffer = (uint8_t *)calloc(progLen, 1);
         fread(buffer, 1, progLen, fp);
         for(size_t i=0;i<progLen;i++) {
-            X07.NSC800.Mem[txttab+i] = buffer[headerLen+i];
+            X07.NSC800.Mem[org+i] = buffer[headerLen+i];
         }
-        X07.NSC800.Mem[vartab] = (txttab+progLen+2) % 256;
-        X07.NSC800.Mem[vartab+1] = (txttab+progLen+2) / 256;
-        
-        //X07.NSC800.Mem[arrytab] = (txttab+progLen+2) % 256;
-        //X07.NSC800.Mem[arrytab+1] = (txttab+progLen+2) / 256;
-        
-        X07.NSC800.Mem[strend] = (txttab+progLen+2) % 256;
-        X07.NSC800.Mem[strend+1] = (txttab+progLen+2) / 256;
         ResumeX07();
         printf("Loaded: %s\n", filename);
     }

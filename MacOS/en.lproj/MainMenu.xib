@@ -105,10 +105,12 @@
             <point key="canvasLocation" x="139" y="154"/>
         </menu>
         <window title="X-07" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" animationBehavior="default" id="371">
-            <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES" resizable="YES"/>
+            <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
             <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
             <rect key="contentRect" x="335" y="277" width="760" height="480"/>
             <rect key="screenRect" x="0.0" y="0.0" width="1470" height="923"/>
+            <value key="minSize" type="size" width="760" height="480"/>
+            <value key="maxSize" type="size" width="760" height="480"/>
             <view key="contentView" id="372" customClass="ContentView">
                 <rect key="frame" x="0.0" y="0.0" width="760" height="480"/>
                 <autoresizingMask key="autoresizingMask"/>
@@ -264,6 +266,9 @@
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="insButtonPushed:" target="372" id="WLc-Wo-UTp"/>
+                        </connections>
                     </button>
                     <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="chR-bi-YW9">
                         <rect key="frame" x="448" y="315" width="23" height="14"/>
@@ -281,6 +286,9 @@
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="delButtonPushed:" target="372" id="Zbq-N3-aMN"/>
+                        </connections>
                     </button>
                     <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="9iK-P0-kg4">
                         <rect key="frame" x="505" y="315" width="25" height="14"/>
@@ -456,7 +464,7 @@
                             <action selector="otherButtonPushed:" target="372" id="kEP-tE-q7U"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fGw-oL-Mi6">
+                    <button tag="45" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fGw-oL-Mi6">
                         <rect key="frame" x="595" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="-" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="3ks-av-IXt">
@@ -467,7 +475,7 @@
                             <action selector="otherButtonPushed:" target="372" id="jLr-BB-ZO3"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aMB-zs-ODt">
+                    <button tag="94" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aMB-zs-ODt">
                         <rect key="frame" x="650" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="^" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="MPw-K8-RPg">
@@ -588,7 +596,7 @@
                             <action selector="otherButtonPushed:" target="372" id="78M-0s-Ree"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="5u1-OL-rGe">
+                    <button tag="64" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="5u1-OL-rGe">
                         <rect key="frame" x="619" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="@" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="vib-bu-ncD">
@@ -599,7 +607,7 @@
                             <action selector="otherButtonPushed:" target="372" id="t78-XA-sBK"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="e9r-0W-LIP">
+                    <button tag="91" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="e9r-0W-LIP">
                         <rect key="frame" x="674" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="[" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="0mk-Tr-Z4u">
@@ -717,7 +725,7 @@
                             <action selector="otherButtonPushed:" target="372" id="0l0-Fc-unq"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Oxt-TD-JaR">
+                    <button tag="59" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Oxt-TD-JaR">
                         <rect key="frame" x="584" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title=";" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="2oX-Dz-23K">
@@ -728,7 +736,7 @@
                             <action selector="otherButtonPushed:" target="372" id="ORI-T6-eAs"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="nHr-nQ-2Zc">
+                    <button tag="58" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="nHr-nQ-2Zc">
                         <rect key="frame" x="639" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title=":" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="aGc-Hv-bNk">
@@ -739,7 +747,7 @@
                             <action selector="otherButtonPushed:" target="372" id="L6q-hD-7OR"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2FP-yg-iOY">
+                    <button tag="93" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2FP-yg-iOY">
                         <rect key="frame" x="694" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="]" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="HlA-gl-6lj">
@@ -757,6 +765,9 @@
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="homeClrButtonPushed:" target="372" id="VS1-nO-LQV"/>
+                        </connections>
                     </button>
                     <textField focusRingType="none" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Kba-lR-0IC">
                         <rect key="frame" x="543" y="315" width="62" height="14"/>
@@ -871,7 +882,7 @@
                             <action selector="otherButtonPushed:" target="372" id="Y1Y-N2-a4c"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="co4-IE-nYu">
+                    <button tag="44" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="co4-IE-nYu">
                         <rect key="frame" x="494" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="," bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="CCE-zr-KFw">
@@ -882,7 +893,7 @@
                             <action selector="otherButtonPushed:" target="372" id="7LX-JD-ytF"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IVW-gt-9mg">
+                    <button tag="46" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IVW-gt-9mg">
                         <rect key="frame" x="549" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="." bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="aMU-8x-Zmr">
@@ -893,7 +904,7 @@
                             <action selector="otherButtonPushed:" target="372" id="SRg-uK-NVJ"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jY4-9g-GEl">
+                    <button tag="47" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jY4-9g-GEl">
                         <rect key="frame" x="604" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="/" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="brf-Lu-ax7">
@@ -904,7 +915,7 @@
                             <action selector="otherButtonPushed:" target="372" id="2Gt-Wl-sAH"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="wTj-uz-ZJ5">
+                    <button tag="63" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="wTj-uz-ZJ5">
                         <rect key="frame" x="659" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="?" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="M5A-QI-kXQ">

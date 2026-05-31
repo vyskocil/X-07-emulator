@@ -156,6 +156,18 @@
     GrphMode();
 }
 
+- (IBAction) insButtonPushed:(id)sender {
+    [emul sendKey:18];
+}
+
+- (IBAction) delButtonPushed:(id)sender {
+    [emul sendKey:22];
+}
+
+- (IBAction) homeClrButtonPushed:(id)sender {
+    [emul sendKey:11];
+}
+
 - (IBAction) otherButtonPushed: (id)sender {
     if ([sender isKindOfClass:NSButton.class]) {
         NSButton *button = (NSButton *)sender;

@@ -9,6 +9,7 @@
 #import "Foundation/Foundation.h"
 
 #import "Emul.h"
+#import "SquareWavePlayer.h"
 
 @interface Emul ()
 @property (class, nonatomic, strong) NSMutableSet<NSNumber *> *keyStatus;
@@ -18,6 +19,8 @@
 @synthesize lcd;
 
 static id _keyStatus;
+
+SquareWavePlayer *wavePlayer;
 
 +(NSMutableSet<NSNumber *> *)keyStatus {
     return _keyStatus;
@@ -180,6 +183,14 @@ int testKey(int code) {
     return [[Emul keyStatus] containsObject: cNum];
 }
 
+void playSound(int freq) {
+    [wavePlayer playFrequency:freq];
+}
+
+void stopSound(void) {
+    [wavePlayer stop];
+}
+
 void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     if (debugStr && strlen(debugStr)) {
         NSLog(@"%@",[NSString stringWithUTF8String:debugStr]);
@@ -201,9 +212,14 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     setDrawByteCallback(drawByte);
     setTestKeyCallback(testKey);
     
+    setPlaySoundCallback(playSound);
+    setStopSoundCallback(stopSound);
+    
     setOutZ80Callback(outZ80Cb,NULL);
     
     _keyStatus = [NSMutableSet new];
+    
+    wavePlayer = [SquareWavePlayer new];
     
     const char *path = [[[NSBundle mainBundle] bundlePath] UTF8String];
 #if TARGET_OS_IPHONE
@@ -372,6 +388,12 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     const char *filenameC = [filename UTF8String];
     printf("Load cas file: %s\n", filenameC);
     loadCasFile(filenameC);
+}
+
+-(void)loadBinFile:(NSString *)filename {
+    const char *filenameC = [filename UTF8String];
+    printf("Load bin file: %s\n", filenameC);
+    loadBinFile(filenameC);
 }
 
 @end

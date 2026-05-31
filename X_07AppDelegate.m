@@ -21,7 +21,7 @@
     panel.canChooseFiles = YES;
     panel.canChooseDirectories = NO;
     panel.allowsMultipleSelection = NO;
-    panel.allowedFileTypes = @[@"dump", @"lst", @"cas"]; // Allow only .dump, .lst and .cas files
+    panel.allowedFileTypes = @[@"dump", @"lst", @"cas", @"bin"]; // Allow only .dump, .lst, .cas and .bin files
     panel.prompt = @"Ouvrir";
 
     __weak typeof(self) weakSelf = self;
@@ -57,6 +57,11 @@
                 // Load a cas file
                 NSString *filename = url.path;
                 [emulator loadCasFile:filename];
+                
+            }  else if ([ext isEqualToString:@"bin"]) {
+                // Load a cas file
+                NSString *filename = url.path;
+                [emulator loadBinFile:filename];
             }
         }
     }];

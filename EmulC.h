@@ -16,6 +16,8 @@ extern "C"
 
 #define DEBUG_IO 1
 //#define DEBUG_X720 1
+
+#define CURSOR_BLINK_SPEED 1200
 	
 #define NSC800_MEMSIZE 0xFFFF
 #define NSC800_RAMSTART 0x0000
@@ -42,8 +44,8 @@ extern "C"
 typedef	struct _NSC800 {
 	uint8_t Mem[NSC800_MEMSIZE];
 	Z80 Regs;
-    int IntVect;
-    int isHalted;
+    uint16_t IntVect;
+    uint8_t isHalted;
 } NSC800;
 	
 #define T6834ONOFFSLEEPFLAGS 0xC006
@@ -110,6 +112,7 @@ typedef struct _T6834 {
     uint8_t tapeMotor;
     uint8_t tapeRead;
     uint8_t tapeCpt;
+    uint8_t tapeOn;
     uint8_t cmtMode;
     uint16_t soundFreq;
     uint8_t soundOn;
@@ -119,6 +122,8 @@ typedef struct _T6834 {
 typedef struct _X07State {
     NSC800 NSC800;
     T6834 T6834;
+    uint8_t useX720;
+    uint8_t useXP140;
     FILE *tapeFile;
     int tapeOpenForWriting;
 } X07State, *pX07State;
@@ -169,8 +174,7 @@ void SoftResetX07(void);
 
 void T6834Update(void);
 void T6834Read(void);
-void T6834DataRead(void);
-void T6834ReadCmdResponse(void);
+uint16_t T6834DataRead(void);
 void T6834LogOutputs(void);
 
 void ReceiveFromTape(void);
@@ -179,6 +183,7 @@ void closeTape(void);
 
 void loadListing(const char *filename);
 void loadCasFile(const char *filename);
+void loadBinFile(const char *filename);
 void typeRun(void);
 void runSampleProg(char *path, char *fileName);
 
@@ -194,6 +199,12 @@ void setLineCallback(void (*)(int, int, int, int, int));
 void setCircleCallback(void (*)(int, int, int));
 void setDrawByteCallback(void(*)(int, int, unsigned char));
 void setTestKeyCallback(int (*)(int));
+void setPlaySoundCallback(void (*)(int));
+void setStopSoundCallback(void (*)(void));
+
+void startOrUpdateSound(void);
+
+void ClearBackCursor(void);
 
 void KeyPressed(int);
 void SystemCmd(int);

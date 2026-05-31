@@ -16,6 +16,9 @@
 		023DC1D02F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
 		02A75D682FBD282200097FA0 /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02A75D672FBD282200097FA0 /* Aventurier.cas */; };
 		02A75D692FBD282200097FA0 /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02A75D672FBD282200097FA0 /* Aventurier.cas */; };
+		02A75D7D2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */; };
+		02A75D7E2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */; };
+		02A75D802FC0E4D000097FA0 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */; };
 		02A7AEF42F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
 		02A7AEF62F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
 		02A7AEF72F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
@@ -60,6 +63,9 @@
 		02348DB32F1C2C8C003CEF13 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		023DC1CE2F17017A006A49AB /* Painter.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = Painter.lst; path = Listings/Painter.lst; sourceTree = "<group>"; };
 		02A75D672FBD282200097FA0 /* Aventurier.cas */ = {isa = PBXFileReference; lastKnownFileType = file; name = Aventurier.cas; path = "/Users/vladimirvyskocil/Documents/Canon X-07/Programmes/CAS Files/Aventurier.cas"; sourceTree = "<absolute>"; };
+		02A75D7B2FC0E34E00097FA0 /* SquareWavePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SquareWavePlayer.h; sourceTree = "<group>"; };
+		02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SquareWavePlayer.m; sourceTree = "<group>"; };
+		02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = Roms/X720.bin; sourceTree = "<group>"; };
 		02A7AEF52F2932BD00203941 /* CRC.lst */ = {isa = PBXFileReference; lastKnownFileType = text; path = CRC.lst; sourceTree = "<group>"; };
 		02A7AEF82F2D4EE000203941 /* X720.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = X720.lst; path = Listings/X720.lst; sourceTree = "<group>"; };
@@ -116,6 +122,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02A75D802FC0E4D000097FA0 /* AVFoundation.framework in Frameworks */,
 				8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -163,6 +170,8 @@
 				F58CEC5D130768A700421DDD /* ContentView.m */,
 				E51A891B2A6A79A10049FDFC /* defines.h */,
 				02348DB32F1C2C8C003CEF13 /* Media.xcassets */,
+				02A75D7B2FC0E34E00097FA0 /* SquareWavePlayer.h */,
+				02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */,
 			);
 			name = Classes;
 			sourceTree = "<group>";
@@ -221,6 +230,7 @@
 		29B97317FDCFA39411CA2CEA /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				02A75D672FBD282200097FA0 /* Aventurier.cas */,
 				02348DB02F1A7FCA003CEF13 /* ASM.lst */,
 				02A7AEF52F2932BD00203941 /* CRC.lst */,
 				F58CEB031307418B00421DDD /* XP150.bin */,
@@ -240,6 +250,7 @@
 		29B97323FDCFA39411CA2CEA /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
+				02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */,
 				1058C7A0FEA54F0111CA2CBB /* Linked Frameworks */,
 				1058C7A2FEA54F0111CA2CBB /* Other Frameworks */,
 			);
@@ -249,7 +260,6 @@
 		E5429E581F1B992A00839A60 /* X-07 iOS */ = {
 			isa = PBXGroup;
 			children = (
-				02A75D672FBD282200097FA0 /* Aventurier.cas */,
 				E5429E5C1F1B992A00839A60 /* AppDelegate.h */,
 				E5429E5D1F1B992A00839A60 /* AppDelegate.m */,
 				E5429E5F1F1B992A00839A60 /* ViewController.h */,
@@ -418,6 +428,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				02A75D7E2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */,
 				8D11072D0486CEB800E47090 /* main.m in Sources */,
 				256AC3DA0F4B6AC300CF3369 /* X_07AppDelegate.m in Sources */,
 				F5D60CE113068C030058C9B5 /* Debug.c in Sources */,
@@ -439,6 +450,7 @@
 				E5429E721F1B9D7D00839A60 /* EmulC.c in Sources */,
 				E5429E611F1B992A00839A60 /* ViewController.m in Sources */,
 				E5429E5E1F1B992A00839A60 /* AppDelegate.m in Sources */,
+				02A75D7D2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */,
 				E5429E5B1F1B992A00839A60 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
