@@ -191,6 +191,14 @@ void stopSound(void) {
     [wavePlayer stop];
 }
 
+void playClic(void) {
+    [wavePlayer playFrequency:1200 forDuration:0.01];
+}
+
+void playLongClic(void) {
+    [wavePlayer playFrequency:1200 forDuration:0.06];
+}
+
 void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     if (debugStr && strlen(debugStr)) {
         NSLog(@"%@",[NSString stringWithUTF8String:debugStr]);
@@ -214,6 +222,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     
     setPlaySoundCallback(playSound);
     setStopSoundCallback(stopSound);
+    setPlayClicCallback(playClic);
     
     setOutZ80Callback(outZ80Cb,NULL);
     
@@ -343,15 +352,17 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 #endif
 
 -(void) onPressed {
+    playClic();
     if (emul.lcd.lcdOn) {
         SystemCmd(0x05);
     } else {
         lcdOn();
-        ResumeX07();
+        ResumeFromSleep();
     }
 }
 
 -(void) offPressed {
+    playLongClic();
 	SystemCmd(0x04);
 }
 

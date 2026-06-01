@@ -61,6 +61,10 @@ static void T6834TestChr(void);
 static void T6834TestKey(void);
 static void T6834RepeatKeyOn(void);
 static void T6834RepeatKeyOff(void);
+static void T6834ClickOff(void);
+static void T6834ClickOn(void);
+static void T6834ShowUDK(void);
+static void T6834HideUDK(void);
 
 /* Arrow keys
  * none         : 0
@@ -135,18 +139,18 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Lcd Off",T6834LcdOff},                // 0x2B
 	{1,0,"Lcd On",T6834LcdOn},                  // 0x2C
 	{1,0,"Key Buffer Clear",T6834KeyBufferClear},   // 0x2D
-    {1,0,"Cls Screen",T6834Cls},            // 0x2E
+    {1,0,"Cls Screen",T6834Cls},                // 0x2E
 	{1,0,"Home",T6834Default},                  // 0x2F
-	{1,0,"Show UDK",T6834Default},              // 0x30
-	{1,0,"Hide UDK",T6834Default},              // 0x31
+	{1,0,"Show UDK",T6834ShowUDK},              // 0x30
+	{1,0,"Hide UDK",T6834HideUDK},              // 0x31
 	{1,0,"Repeat Key On",T6834RepeatKeyOn},     // 0x32
 	{1,0,"Repeat Key Off",T6834RepeatKeyOff},   // 0x33
 	{1,0,"Set Kana",T6834Default},              // 0x34
 	{-1,0,"Write UDK Cont",T6834Default},       // 0x35
 	{1,8,"Read Alarm",T6834Default},            // 0x36
 	{1,1,"Buzer Zero",T6834Default},            // 0x37
-	{1,0,"Click Off",T6834Default},             // 0x38
-	{1,0,"Click On",T6834Default},              // 0x39
+	{1,0,"Click Off",T6834ClickOff},            // 0x38
+	{1,0,"Click On",T6834ClickOn},              // 0x39
 	{1,0,"Locate Close",T6834Default},          // 0x3A
 	{1,0,"Unlock Keys",T6834UnlockKeys},        // 0x3B
 	{1,0,"Lock Keys",T6834LockKeys},            // 0x3C
@@ -428,6 +432,11 @@ static uint8_t Fonts[][8] = {
 	{0x00,0x20,0x00,0xF8,0x00,0x20,0x00,0x00}
 };
 
+static uint16_t UDK[] = {(T6834UDK1-T6834_RAMSTART), (T6834UDK2-T6834_RAMSTART), (T6834UDK3-T6834_RAMSTART),
+    (T6834UDK4-T6834_RAMSTART), (T6834UDK5-T6834_RAMSTART), (T6834UDK6-T6834_RAMSTART),
+    (T6834UDK7-T6834_RAMSTART), (T6834UDK8-T6834_RAMSTART), (T6834UDK9-T6834_RAMSTART),
+    (T6834UDK10-T6834_RAMSTART), (T6834UDK11-T6834_RAMSTART), (T6834UDK12-T6834_RAMSTART)};
+    
 char *rscPath = NULL;
 
 static char DebugBuffer[100];
@@ -505,6 +514,11 @@ void setPlaySoundCallback(void (*cb)(int)){
 static void (*StopSoundCallback)(void) = NULL;
 void setStopSoundCallback(void (*cb)(void)){
     StopSoundCallback = cb;
+}
+
+static void (*PlayClicCallback)(void) = NULL;
+void setPlayClicCallback(void (*cb)(void)){
+    PlayClicCallback = cb;
 }
 
 // Access the T6834 RAM
@@ -656,6 +670,28 @@ __inline void ClearBackCursor(void){
     }
 }
 
+
+__inline static void DrawUDK(void){
+    T6834 *p=&X07.T6834;
+    uint8_t *Mem=X07.T6834.Mem;
+    uint16_t udk;
+    char c;
+    int x;
+    int y = 3;
+    for(int i=0; i<6; i++) {
+        udk = UDK[i + (p->shift ? 6 : 0)];
+        DrawChrFnt(&Fonts[0x83][0], i*4, y);
+        for(int j = 0; j<3; j++) {
+            x = 1+i*4+j;
+            c = Mem[udk+j];
+            DrawChrFnt(&Fonts[c][0], x, y);
+        }
+    }
+}
+
+__inline static void ClearUDK(void){
+    (*LineClearCallback)(3);
+}
 
 void UDKInit(uint8_t *Mem){
 	// UDK par defaults
@@ -1149,6 +1185,53 @@ static void T6834TestChr(void) {
             T6834Ops[p->BufIn[0]].descr, chr, p->BufOut[0]);
 }
 
+/*
+ * Click off (0x38)
+ */
+static void T6834ClickOff(void) {
+    T6834 *p=&X07.T6834;
+    p->clickOn = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Click off (0x39)
+ */
+static void T6834ClickOn(void) {
+    T6834 *p=&X07.T6834;
+    p->clickOn = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Show UDK (0x30)
+ */
+static void T6834ShowUDK(void) {
+    T6834 *p=&X07.T6834;
+    if (!p->udkOn) {
+        DrawUDK();
+    }
+    p->udkOn = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Hide UDK (0x31)
+ */
+static void T6834HideUDK(void) {
+    T6834 *p=&X07.T6834;
+    if (p->udkOn) {
+        ClearUDK();
+    }
+    p->udkOn = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+
 static void *OutZ80CbData = NULL;
 static void *InZ80CbData = NULL;
 static void *DebugCbData = NULL;
@@ -1193,7 +1276,6 @@ uint8_t RdZ80(register uint16_t addr){
 void OutZ80(register uint16_t Port,register uint8_t Value){
     T6834 *p=&X07.T6834;
     char *DebugStr = NULL;
-    uint32_t opcode;
     uint8_t tapeMotor = p->tapeMotor;
 #ifdef DEBUG_IO
     if (!(Port == 0xf0 && Value == 0x44)) {
@@ -1240,13 +1322,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             if ((Value & 0x0E) == 0x0E) {
                 printf("Start playing sound\n");
                 startOrUpdateSound();
-                
-            }  /*else if (p->soundOn) {
-                printf("Stop playing sound\n");
-                p->soundOn = 0;
-                p->OutF4 &= ~0x04;  // generator not running
-                (*StopSoundCallback)();
-            } */
+            }
             
             break;
         case 0xF5:
@@ -1259,38 +1335,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             // The CPU is sending data to the T6834 through the 0xF1 port
             if (Value & 0x02) {
-                // Is it a command ?
-                if (p->BufInPtr == 0) {
-                    opcode = p->InF1 & 0x7F;
-                    // Valid T6834 commands have opcode >=0 et <0x47
-                    if(opcode<0x47) {
-                        p->BufIn[0] = opcode;
-                        p->NbInputs = T6834Ops[opcode].nbInputs;
-                        p->BufInPtr = 1;
-                        p->NbOutputs = T6834Ops[opcode].nbOutputs;
-                        p->BufOutPtr = 0;
-                    } else {
-                        break;
-                    }
-                    
-                } else {
-                    // This a parameter byte
-                    p->BufIn[p->BufInPtr++] = p->InF1;
-                }
-                
-                
-                if (p->BufInPtr==p->NbInputs ||
-                    (p->NbInputs==-1 && p->InF1==0)) {
-                    
-                    if (p->NbOutputs) {
-                        p->OutF2 |= 1;
-                    }
-                    
-                    T6834Ops[p->BufIn[0]].fun();
-                    p->BufInPtr = 0;
-                    DebugStr = DebugBuffer;
-                }
-                
+                DebugStr = T6834DataSend();
             }
             
             //if (Value & 0x04) {
@@ -1299,15 +1344,6 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             if (Value & 0x08) {
                 SendToTape();
-            }
-  
-            if (Value & 0x10) {
-                if ((p->InF4 & 0xE) == 0 && (p->InF0 & 0x20) == 0) {
-                    printf("Stop playing sound\n");
-                    p->soundOn = 0;
-                    p->OutF4 &= ~0x04;  // generator not running
-                    (*StopSoundCallback)();
-                }
             }
 
             break;
@@ -1318,8 +1354,50 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             p->InF7=Value;
             break;
     }
-    if (OutZ80Callback)
+    
+    if (OutZ80Callback) {
         (*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
+    }
+}
+
+// Send a command and its arguments to the T6834
+// Return a debug string
+char *T6834DataSend(void) {
+    T6834 *p=&X07.T6834;
+    uint32_t opcode;
+
+    // Is it a command ?
+    if (p->BufInPtr == 0) {
+        opcode = p->InF1 & 0x7F;
+        // Valid T6834 commands have opcode >=0 et <0x47
+        if(opcode<0x47) {
+            p->BufIn[0] = opcode;
+            p->NbInputs = T6834Ops[opcode].nbInputs;
+            p->BufInPtr = 1;
+            p->NbOutputs = T6834Ops[opcode].nbOutputs;
+            p->BufOutPtr = 0;
+        } else {
+            return NULL;
+        }
+        
+    } else {
+        // This a parameter byte
+        p->BufIn[p->BufInPtr++] = p->InF1;
+    }
+    
+    
+    if (p->BufInPtr==p->NbInputs ||
+        (p->NbInputs==-1 && p->InF1==0)) {
+        
+        if (p->NbOutputs) {
+            p->OutF2 |= 1;
+        }
+        
+        T6834Ops[p->BufIn[0]].fun();
+        p->BufInPtr = 0;
+    }
+    
+    return DebugBuffer;
 }
     
 uint8_t InZ80(register uint16_t Port){
@@ -1474,6 +1552,21 @@ uint16_t LoopZ80(register Z80 *R){
     
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
+    
+    if (p->soundOn) {
+        if (p->InF5 & 0x10) {
+            if ((p->InF4 & 0x0E) == 0 && (p->InF0 & 0x20) == 0) {
+                printf("Stop playing sound\n");
+                p->soundOn = 0;
+                p->OutF4 &= ~0x04;  // generator not running
+                (*StopSoundCallback)();
+                return;
+            }
+        }
+        //p->OutF0 |= 0x20;
+    } else {
+        //p->OutF0 &= ~0x20;
+    }
 
     if (X07.NSC800.IntVect != INT_NONE) {
         return;
@@ -1763,6 +1856,7 @@ void ResetT6834(T6834 *cpu) {
     UDKInit(Mem);
     
     cpu->repeatKeys = 1; // Key autorepeat on
+    cpu->clickOn = 1;    // Clic on key press on
     cpu->tapeMotor = 0;  // Tape motor off
     cpu->tapeCpt = 0;
     cpu->cmtMode = 0;
@@ -1877,6 +1971,11 @@ void HaltX07(void) {
 void ResumeX07(void) {
     X07.NSC800.isHalted = 0;
 }
+
+void ResumeFromSleep(void) {
+    SystemCmd(0x05);
+    X07.NSC800.isHalted = 0;
+}
     
 void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
     OutZ80Callback = cb;
@@ -1896,6 +1995,9 @@ void setDebugCallback(void (*cb)(void *), void *data){
 void KeyPressed(int chr){
     T6834 *p=&X07.T6834;
     if (!p->lockKeys) {
+        if (p->clickOn) {
+            (*PlayClicCallback)();
+        }
         T6834PutKeyInBuf((uint8_t)chr);
     }
 }

@@ -10,6 +10,7 @@
 @interface SquareWavePlayer : NSObject
 
 - (void)playFrequency:(double)frequency;
+- (void)playFrequency:(double)frequency forDuration:(NSTimeInterval)duration;
 - (void)stop;
 
 @end

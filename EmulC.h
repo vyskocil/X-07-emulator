@@ -75,7 +75,7 @@ typedef	struct _NSC800 {
 #define T6834KEYBUFLEN 0x100 // 256 bytes - 127 keys
 #define T6834SPBUF 0xCE00
 #define T6834SPBUFLEN 0x200
-	
+
 typedef struct _T6834 {
     int Reset;
     uint8_t Mem[T6834_MEMSIZE];
@@ -108,7 +108,9 @@ typedef struct _T6834 {
     time_t RefTime;
     uint8_t lockKeys;
     uint8_t repeatKeys;
+    uint8_t clickOn;
     uint8_t keyMode;    // 0=normal 1=kana 2=graph 3=num
+    uint8_t shift;
     uint8_t tapeMotor;
     uint8_t tapeRead;
     uint8_t tapeCpt;
@@ -117,6 +119,7 @@ typedef struct _T6834 {
     uint16_t soundFreq;
     uint8_t soundOn;
     uint8_t lcdOn;
+    uint8_t udkOn;
 } T6834;
 
 typedef struct _X07State {
@@ -171,10 +174,12 @@ void HaltX07(void);
 void ResumeX07(void);
 void ResetX07(void);
 void SoftResetX07(void);
+void ResumeFromSleep(void);
 
 void T6834Update(void);
 void T6834Read(void);
 uint16_t T6834DataRead(void);
+char *T6834DataSend(void);
 void T6834LogOutputs(void);
 
 void ReceiveFromTape(void);
@@ -201,6 +206,7 @@ void setDrawByteCallback(void(*)(int, int, unsigned char));
 void setTestKeyCallback(int (*)(int));
 void setPlaySoundCallback(void (*)(int));
 void setStopSoundCallback(void (*)(void));
+void setPlayClicCallback(void (*)(void));
 
 void startOrUpdateSound(void);
 
