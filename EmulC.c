@@ -21,6 +21,7 @@
 static X07State X07;
 
 static void T6834Default(void);
+static void T6834Dummy(void);
 static void T6834Locate(void);
 static void T6834LcdOn(void);
 static void T6834LcdOff(void);
@@ -65,6 +66,8 @@ static void T6834ClickOff(void);
 static void T6834ClickOn(void);
 static void T6834ShowUDK(void);
 static void T6834HideUDK(void);
+static void T6834UDKOn(void);
+static void T6834UDKOff(void);
 
 /* Arrow keys
  * none         : 0
@@ -93,7 +96,7 @@ static int strig1KeyValue = 0xFF;
 
 
 static T6834Op T6834Ops[] = {
-	{1,0,"Dummy",T6834Default},                 // 0x00
+	{1,0,"Dummy",T6834Dummy},                   // 0x00
 	{1,8,"Time Call",T6834TimeCall},            // 0x01
 	{1,1,"Stick",T6834Stick},                   // 0x02
 	{1,1,"Strig",T6834Strig},                   // 0x03
@@ -117,8 +120,8 @@ static T6834Op T6834Ops[] = {
 	{4,0,"Circle",T6834Circle},                 // 0x15
 	{-1,0,"Write UDK",T6834UDKWrite},           // 0x16
 	{2,-1,"Read UDK",T6834UDKRead},             // 0x17
-	{1,0,"UDK On",T6834Default},                // 0x18
-	{1,0,"UDK Off",T6834Default},               // 0x19
+	{1,0,"UDK On",T6834UDKOn},                  // 0x18
+	{1,0,"UDK Off",T6834UDKOff},                // 0x19
 	{10,0,"Write UDC",T6834WriteUDC},           // 0x1A
 	{2,8,"Read UDC",T6834ReadUDC},              // 0x1B
 	{1,0,"UDC Init",T6834UDCInit},              // 0x1C
@@ -718,6 +721,12 @@ static void T6834Default(void){
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], p->NbInputs - 1);
 }
 
+static void T6834Dummy(void) {
+    T6834 *p=&X07.T6834;
+    sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n",
+            T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
+}
+
 static void T6834Locate(void){
 	T6834 *p=&X07.T6834;
 	int x = p->BufIn[1];
@@ -1038,7 +1047,8 @@ static void T6834UDKRead(void){
 	do {
 		p->BufOut[i]=T6834Peek((uint16_t)(T6834UDK+0x2A*k+i));
 	} while(p->BufOut[i++]);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n", 
+    p->BufOut[i] = '\0';
+	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, k, &p->BufOut[0]);
 }
 
@@ -1058,7 +1068,8 @@ static void T6834SPRead(void){
 	do {
 		p->BufOut[i]=T6834Peek((uint16_t)(T6834SPBUF+i));
 	} while(p->BufOut[i++]);
-	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n", 
+    p->BufOut[i] = '\0';
+	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, &p->BufOut[0]);
 }
 
@@ -1213,10 +1224,10 @@ static void T6834ClickOn(void) {
  */
 static void T6834ShowUDK(void) {
     T6834 *p=&X07.T6834;
-    if (!p->udkOn) {
+    if (!p->drawUDK) {
         DrawUDK();
     }
-    p->udkOn = 1;
+    p->drawUDK = 1;
     sprintf(DebugBuffer, "T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
@@ -1226,14 +1237,34 @@ static void T6834ShowUDK(void) {
  */
 static void T6834HideUDK(void) {
     T6834 *p=&X07.T6834;
-    if (p->udkOn) {
+    if (p->drawUDK) {
         ClearUDK();
     }
-    p->udkOn = 0;
+    p->drawUDK = 0;
     sprintf(DebugBuffer, "T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
+/*
+ * UDK on (0x18)
+ *
+ */
+static void T6834UDKOn(void) {
+    T6834 *p=&X07.T6834;
+    p->udkOn = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * UDK off (0x18)
+ */
+static void T6834UDKOff(void) {
+    T6834 *p=&X07.T6834;
+    p->udkOn = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
 
 static void *OutZ80CbData = NULL;
 static void *InZ80CbData = NULL;
@@ -1628,14 +1659,24 @@ void T6834Update(void) {
 uint16_t T6834DataRead(void) {
     T6834 *p=&X07.T6834;
     
-    if((p->BufOutPtr < p->NbOutputs) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
+    if(((p->NbOutputs != -1 && p->BufOutPtr < p->NbOutputs)) || (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] != 0)) {
         p->OutF0 = 0x40;
         p->OutF1 = p->BufOut[p->BufOutPtr++];
         p->OutF2 |= 0x01;
         
-        if ((p->BufOutPtr == p->NbOutputs) || (p->NbOutputs == -1 && p->OutF1 == 0)) {
+        if (p->NbOutputs != -1 && p->BufOutPtr == p->NbOutputs) {
             T6834LogOutputs();
         }
+        return NSC800_RSTA;
+        
+    } else if (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] == 0) {
+        p->OutF0 = 0x40;
+        p->OutF1 = p->BufOut[p->BufOutPtr];
+        p->OutF2 |= 0x01;
+        
+        T6834LogOutputs();
+        
+        p->BufOutPtr = p->NbOutputs = 0;
         return NSC800_RSTA;
         
     } else {

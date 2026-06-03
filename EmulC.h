@@ -107,18 +107,19 @@ typedef struct _T6834 {
     int CursorX, CursorY, CursorBlinkCpt;
     time_t RefTime;
     uint8_t lockKeys;
-    uint8_t repeatKeys;
-    uint8_t clickOn;
+    uint8_t repeatKeys; // 1=auto repeat is on
+    uint8_t clickOn;    // 1=keyboard emit click sound
     uint8_t keyMode;    // 0=normal 1=kana 2=graph 3=num
-    uint8_t shift;
+    uint8_t shift;      // 1=SHIFT key is pressed
     uint8_t tapeMotor;
     uint8_t tapeRead;
     uint8_t tapeCpt;
     uint8_t tapeOn;
     uint8_t cmtMode;
-    uint16_t soundFreq;
-    uint8_t soundOn;
-    uint8_t lcdOn;
+    uint16_t soundFreq; // current sound frequency (registers $F2/$F3)
+    uint8_t soundOn;    // 1=sound is playing
+    uint8_t lcdOn;      // 1=LCD is switched ON
+    uint8_t drawUDK;    // 1=UDK are displayed on the 4th LCD line
     uint8_t udkOn;
 } T6834;
 
