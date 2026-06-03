@@ -47,7 +47,6 @@
 - (id)initWithFrame:(NSRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
-        // Initialization code here.
     }
     return self;
 }
@@ -76,24 +75,57 @@
 	[emul offPressed];
 }
 
+- (IBAction) shiftBtnPushed:(id)sender {
+    if ([sender isKindOfClass:NSUpDownButton.class]) {
+        NSUpDownButton *button = (NSUpDownButton *)sender;
+        
+        if (button.isDown) {
+            [emul setShiftState:1];
+        } else {
+            [emul setShiftState:0];
+        }
+    }
+    
+}
+
 - (IBAction) f1BtnPushed: (id)sender {
-	[emul sendFuncKey:1];
+    if ([emul isShiftPressed]) {
+        [emul sendFuncKey:7];
+    } else {
+        [emul sendFuncKey:1];
+    }
 }
 
 - (IBAction) f2BtnPushed: (id)sender {
-	[emul sendFuncKey:2];
+    if ([emul isShiftPressed]) {
+        [emul sendFuncKey:8];
+    } else {
+        [emul sendFuncKey:2];
+    }
 }
 
 - (IBAction) f3BtnPushed: (id)sender {
-	[emul sendFuncKey:3];
+    if ([emul isShiftPressed]) {
+        [emul sendFuncKey:9];
+    } else {
+        [emul sendFuncKey:3];
+    }
 }
 
 - (IBAction) f4BtnPushed: (id)sender {
-	[emul sendFuncKey:4];
+    if ([emul isShiftPressed]) {
+        [emul sendFuncKey:10];
+    } else {
+        [emul sendFuncKey:4];
+    }
 }
 
 - (IBAction) f5BtnPushed: (id)sender {
-	[emul sendFuncKey:5];
+    if ([emul isShiftPressed]) {
+        [emul sendFuncKey:11];
+    } else {
+        [emul sendFuncKey:5];
+    }
 }
 
 - (IBAction) f6BtnPushed: (id)sender {
@@ -165,7 +197,11 @@
 }
 
 - (IBAction) homeClrButtonPushed:(id)sender {
-    [emul sendKey:11];
+    if ([emul isShiftPressed]) {
+        [emul sendKey:12];
+    } else {
+        [emul sendKey:11];
+    }
 }
 
 - (IBAction) otherButtonPushed: (id)sender {

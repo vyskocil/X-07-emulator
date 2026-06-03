@@ -38,6 +38,8 @@
 -(void)sendFuncKey:(int)n;
 -(void)keyDownFromCode:(unsigned short) keyCode;
 -(void)keyUpFromCode:(unsigned short) keyCode;
+-(int)isShiftPressed;
+-(void)setShiftState:(int)state;
 
 void updateLcd(void);
 void clearLcd(void);

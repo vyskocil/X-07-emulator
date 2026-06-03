@@ -241,6 +241,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 }
 
 -(void) emulThread:(id)obj {
+    [self captureKeyEvents];
     RunX07();
 }
 
@@ -341,6 +342,28 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     [self decodeKey: keyCode chars:@"" isDown: NO];
 }
 
+-(void)captureKeyEvents {
+    [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged|NSEventMaskKeyDown handler:^NSEvent * (NSEvent * theEvent) {
+        if ([theEvent modifierFlags] & NSEventModifierFlagShift) {
+            if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
+                NSLog(@"Shift START");
+                ShiftState(1);
+            } else {
+                NSLog(@"Key: %d",theEvent.keyCode);
+            }
+
+        } else {
+            if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
+                NSLog(@"Shift END");
+                ShiftState(0);
+            }
+        }
+
+        return theEvent;
+    }];
+}
+
+
 #else
 
 -(void) keyUp:(UIEvent *)event {
@@ -372,6 +395,14 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 
 -(void) sendFuncKey:(int)n {
 	
+}
+
+-(int)isShiftPressed {
+    return State()->T6834.shift;
+}
+
+-(void)setShiftState:(int)state {
+    ShiftState(state);
 }
 
 -(NSData *)dumpRam {

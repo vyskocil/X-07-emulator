@@ -28,6 +28,7 @@
     IBOutlet NSUpDownButton *rightBtn;
     IBOutlet NSUpDownButton *downBtn;
     IBOutlet NSUpDownButton *leftBtn;
+    IBOutlet NSUpDownButton *shiftBtn;
 }
 
 - (void)keyDown:(NSEvent *)theEvent;

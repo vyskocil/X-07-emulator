@@ -1024,7 +1024,10 @@ static void T6834UDKWrite(void){
 	do {
 		T6834Poke((uint16_t)(T6834UDK+0x2A*k+i-2), p->BufIn[i]);
 	} while(p->BufIn[i++]);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n", 
+    if (p->udkOn){
+        DrawUDK();
+    }
+	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, k, &p->BufIn[2]);
 }
 
@@ -1999,6 +2002,14 @@ void KeyPressed(int chr){
             (*PlayClicCallback)();
         }
         T6834PutKeyInBuf((uint8_t)chr);
+    }
+}
+
+void ShiftState(int pressed){
+    T6834 *p=&X07.T6834;
+    p->shift = pressed;
+    if (p->udkOn) {
+        DrawUDK();
     }
 }
     

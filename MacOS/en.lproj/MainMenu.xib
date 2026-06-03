@@ -819,13 +819,16 @@
                             <font key="font" metaFont="system" size="10"/>
                         </buttonCell>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="EC1-9n-sVz">
+                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="EC1-9n-sVz" customClass="NSUpDownButton">
                         <rect key="frame" x="32" y="43" width="120" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="SHIFT" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="dTt-Aw-R98">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system" size="10"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="shiftBtnPushed:" target="372" id="Uey-8b-Xo2"/>
+                        </connections>
                     </button>
                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="K9x-f7-U7a">
                         <rect key="frame" x="233" y="43" width="40" height="40"/>
@@ -959,6 +962,7 @@
                     <outlet property="f6Btn" destination="595" id="598"/>
                     <outlet property="offBtn" destination="548" id="555"/>
                     <outlet property="onBtn" destination="540" id="544"/>
+                    <outlet property="shiftBtn" destination="EC1-9n-sVz" id="kmv-wB-MTB"/>
                 </connections>
             </view>
             <connections>

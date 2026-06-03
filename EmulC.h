@@ -213,6 +213,7 @@ void startOrUpdateSound(void);
 void ClearBackCursor(void);
 
 void KeyPressed(int);
+void ShiftState(int);
 void SystemCmd(int);
 void StickKey(int, int);
 void StrigKey(int);
