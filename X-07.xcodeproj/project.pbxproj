@@ -36,8 +36,6 @@
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		E51A89182A69E1BF0049FDFC /* DuckRoger.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */; };
-		E51A89192A69E1C70049FDFC /* Tests.lst in Resources */ = {isa = PBXBuildFile; fileRef = E51A89172A69E0E50049FDFC /* Tests.lst */; };
-		E51A891A2A69E20A0049FDFC /* Tests.lst in Resources */ = {isa = PBXBuildFile; fileRef = E51A89172A69E0E50049FDFC /* Tests.lst */; };
 		E5429E5B1F1B992A00839A60 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E5A1F1B992A00839A60 /* main.m */; };
 		E5429E5E1F1B992A00839A60 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E5D1F1B992A00839A60 /* AppDelegate.m */; };
 		E5429E611F1B992A00839A60 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E601F1B992A00839A60 /* ViewController.m */; };
@@ -50,6 +48,8 @@
 		E5429E7A1F1BB9CB00839A60 /* Temple.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E791F1BB93100839A60 /* Temple.lst */; };
 		E5429E7B1F1BBB5000839A60 /* Temple.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E791F1BB93100839A60 /* Temple.lst */; };
 		E5429E7D1F1BCB7400839A60 /* DuckRoger.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */; };
+		E5F064682FDB51A9000BB227 /* Tests.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5F064672FDB51A9000BB227 /* Tests.lst */; };
+		E5F064692FDB51A9000BB227 /* Tests.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5F064672FDB51A9000BB227 /* Tests.lst */; };
 		F58CEB051307418B00421DDD /* XP150.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB031307418B00421DDD /* XP150.bin */; };
 		F58CEB061307418B00421DDD /* X07.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB041307418B00421DDD /* X07.bin */; };
 		F5D60CE113068C030058C9B5 /* Debug.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CDB13068C030058C9B5 /* Debug.c */; };
@@ -89,7 +89,6 @@
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
 		8D1107310486CEB800E47090 /* X_07-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "X_07-Info.plist"; path = "../X_07-Info.plist"; sourceTree = "<group>"; };
 		8D1107320486CEB800E47090 /* X-07.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		E51A89172A69E0E50049FDFC /* Tests.lst */ = {isa = PBXFileReference; lastKnownFileType = text; lineEnding = 0; name = Tests.lst; path = ../Listings/Tests.lst; sourceTree = "<group>"; wrapsLines = 0; };
 		E5429E571F1B992900839A60 /* X-07 iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07 iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5429E5A1F1B992A00839A60 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		E5429E5C1F1B992A00839A60 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
@@ -104,6 +103,7 @@
 		E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */ = {isa = PBXFileReference; lastKnownFileType = text; lineEnding = 0; name = DuckRoger.lst; path = ../Listings/DuckRoger.lst; sourceTree = "<group>"; wrapsLines = 0; };
 		E5ADCAB123C0D15700114827 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		E5ADCAB223C0D15700114827 /* en */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = en; path = en.lproj/MainMenu.xib; sourceTree = "<group>"; };
+		E5F064672FDB51A9000BB227 /* Tests.lst */ = {isa = PBXFileReference; lastKnownFileType = text; path = Tests.lst; sourceTree = "<group>"; };
 		F58CEB031307418B00421DDD /* XP150.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = XP150.bin; path = ../Roms/XP150.bin; sourceTree = "<group>"; };
 		F58CEB041307418B00421DDD /* X07.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X07.bin; path = ../Roms/X07.bin; sourceTree = "<group>"; };
 		F5D60CD613068C030058C9B5 /* Codes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Codes.h; path = ../Z80/Codes.h; sourceTree = "<group>"; };
@@ -140,6 +140,7 @@
 		021792082FDB4CD300EC9460 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				E5F064672FDB51A9000BB227 /* Tests.lst */,
 				02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */,
 				02348DB02F1A7FCA003CEF13 /* ASM.lst */,
 				F58CEB031307418B00421DDD /* XP150.bin */,
@@ -149,7 +150,6 @@
 				E5429E791F1BB93100839A60 /* Temple.lst */,
 				E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */,
 				023DC1CE2F17017A006A49AB /* Painter.lst */,
-				E51A89172A69E0E50049FDFC /* Tests.lst */,
 				02A7AEF82F2D4EE000203941 /* X720.lst */,
 			);
 			path = Resources;
@@ -358,6 +358,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				02F7ACBC2FCCDB6A0037289F /* Aventurier.cas in Resources */,
+				E5F064692FDB51A9000BB227 /* Tests.lst in Resources */,
 				02A7AEF42F26C2C100203941 /* X720.bin in Resources */,
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				02348DB22F1A7FCA003CEF13 /* ASM.lst in Resources */,
@@ -368,7 +369,6 @@
 				E5429E7B1F1BBB5000839A60 /* Temple.lst in Resources */,
 				021792062FDB492600EC9460 /* Media.xcassets in Resources */,
 				E51A89182A69E1BF0049FDFC /* DuckRoger.lst in Resources */,
-				E51A89192A69E1C70049FDFC /* Tests.lst in Resources */,
 				02348DAF2F19C399003CEF13 /* XP140.bin in Resources */,
 				023DC1D02F17017A006A49AB /* Painter.lst in Resources */,
 			);
@@ -386,10 +386,10 @@
 				E5429E781F1BAA2700839A60 /* X07.bin in Resources */,
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
 				E5429E7D1F1BCB7400839A60 /* DuckRoger.lst in Resources */,
+				E5F064682FDB51A9000BB227 /* Tests.lst in Resources */,
 				E5429E7A1F1BB9CB00839A60 /* Temple.lst in Resources */,
 				02F7ACBB2FCCDB6A0037289F /* Aventurier.cas in Resources */,
 				02A7AEFA2F2D4EE000203941 /* X720.lst in Resources */,
-				E51A891A2A69E20A0049FDFC /* Tests.lst in Resources */,
 				023DC1CF2F17017A006A49AB /* Painter.lst in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
