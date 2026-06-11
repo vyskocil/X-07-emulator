@@ -7,28 +7,33 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		021791E32FD7628200EC9460 /* X720View.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E02FD75AC400EC9460 /* X720View.m */; };
+		021791E62FDB415200EC9460 /* X720View.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E52FDB415200EC9460 /* X720View.m */; };
+		021791E92FDB41EB00EC9460 /* AppDelegateOSX.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */; };
+		021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
+		021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
+		021791F62FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
+		021791F72FDB455800EC9460 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791F22FDB455800EC9460 /* Emul.m */; };
+		021791F92FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
+		021791FA2FDB455800EC9460 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791F22FDB455800EC9460 /* Emul.m */; };
+		021791FD2FDB45B600EC9460 /* ContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791FC2FDB45B600EC9460 /* ContentView.m */; };
+		021791FF2FDB466300EC9460 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791FE2FDB466300EC9460 /* main.m */; };
+		021792032FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
+		021792042FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
+		021792062FDB492600EC9460 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 021792052FDB492600EC9460 /* Media.xcassets */; };
 		02348DAE2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02348DAF2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02348DB12F1A7FCA003CEF13 /* ASM.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB02F1A7FCA003CEF13 /* ASM.lst */; };
 		02348DB22F1A7FCA003CEF13 /* ASM.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB02F1A7FCA003CEF13 /* ASM.lst */; };
-		02348DB52F1C2C8C003CEF13 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB32F1C2C8C003CEF13 /* Media.xcassets */; };
 		023DC1CF2F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
 		023DC1D02F17017A006A49AB /* Painter.lst in Resources */ = {isa = PBXBuildFile; fileRef = 023DC1CE2F17017A006A49AB /* Painter.lst */; };
-		02A75D7D2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */; };
-		02A75D7E2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */; };
 		02A75D802FC0E4D000097FA0 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */; };
 		02A7AEF42F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
-		02A7AEF62F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
-		02A7AEF72F2932BD00203941 /* CRC.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF52F2932BD00203941 /* CRC.lst */; };
 		02A7AEF92F2D4EE000203941 /* X720.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF82F2D4EE000203941 /* X720.lst */; };
 		02A7AEFA2F2D4EE000203941 /* X720.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF82F2D4EE000203941 /* X720.lst */; };
 		02F7ACBB2FCCDB6A0037289F /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */; };
 		02F7ACBC2FCCDB6A0037289F /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */; };
 		1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 1DDD58140DA1D0A300B32029 /* MainMenu.xib */; };
-		256AC3DA0F4B6AC300CF3369 /* X_07AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 256AC3D90F4B6AC300CF3369 /* X_07AppDelegate.m */; };
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
-		8D11072D0486CEB800E47090 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 29B97316FDCFA39411CA2CEA /* main.m */; settings = {ATTRIBUTES = (); }; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		E51A89182A69E1BF0049FDFC /* DuckRoger.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */; };
 		E51A89192A69E1C70049FDFC /* Tests.lst in Resources */ = {isa = PBXBuildFile; fileRef = E51A89172A69E0E50049FDFC /* Tests.lst */; };
@@ -39,9 +44,6 @@
 		E5429E641F1B992A00839A60 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E621F1B992A00839A60 /* Main.storyboard */; };
 		E5429E661F1B992A00839A60 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E5429E651F1B992A00839A60 /* Assets.xcassets */; };
 		E5429E691F1B992A00839A60 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E671F1B992A00839A60 /* LaunchScreen.storyboard */; };
-		E5429E711F1B9D6500839A60 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CEE13068CC60058C9B5 /* Emul.m */; };
-		E5429E721F1B9D7D00839A60 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CF113068D910058C9B5 /* EmulC.c */; };
-		E5429E731F1B9EC800839A60 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = F58CEB4B1307471000421DDD /* LcdView.m */; };
 		E5429E741F1B9FCA00839A60 /* Z80.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CDF13068C030058C9B5 /* Z80.c */; };
 		E5429E771F1BAA2500839A60 /* XP150.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB031307418B00421DDD /* XP150.bin */; };
 		E5429E781F1BAA2700839A60 /* X07.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB041307418B00421DDD /* X07.bin */; };
@@ -50,40 +52,44 @@
 		E5429E7D1F1BCB7400839A60 /* DuckRoger.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */; };
 		F58CEB051307418B00421DDD /* XP150.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB031307418B00421DDD /* XP150.bin */; };
 		F58CEB061307418B00421DDD /* X07.bin in Resources */ = {isa = PBXBuildFile; fileRef = F58CEB041307418B00421DDD /* X07.bin */; };
-		F58CEB4C1307471000421DDD /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = F58CEB4B1307471000421DDD /* LcdView.m */; };
-		F58CEC5E130768A700421DDD /* ContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = F58CEC5D130768A700421DDD /* ContentView.m */; };
 		F5D60CE113068C030058C9B5 /* Debug.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CDB13068C030058C9B5 /* Debug.c */; };
 		F5D60CE313068C030058C9B5 /* Z80.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CDF13068C030058C9B5 /* Z80.c */; };
-		F5D60CEF13068CC60058C9B5 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CEE13068CC60058C9B5 /* Emul.m */; };
-		F5D60CF213068D910058C9B5 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = F5D60CF113068D910058C9B5 /* EmulC.c */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		021791DF2FD75AA600EC9460 /* X720View.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720View.h; sourceTree = "<group>"; };
-		021791E02FD75AC400EC9460 /* X720View.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = X720View.m; sourceTree = "<group>"; };
+		021791E42FDB415200EC9460 /* X720View.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720View.h; sourceTree = "<group>"; };
+		021791E52FDB415200EC9460 /* X720View.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = X720View.m; sourceTree = "<group>"; };
+		021791E72FDB41EB00EC9460 /* AppDelegateOSX.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegateOSX.h; sourceTree = "<group>"; };
+		021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegateOSX.m; sourceTree = "<group>"; };
+		021791EA2FDB44BA00EC9460 /* SquareWavePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SquareWavePlayer.h; sourceTree = "<group>"; };
+		021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SquareWavePlayer.m; sourceTree = "<group>"; };
+		021791F02FDB455800EC9460 /* defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = defines.h; sourceTree = "<group>"; };
+		021791F12FDB455800EC9460 /* Emul.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Emul.h; sourceTree = "<group>"; };
+		021791F22FDB455800EC9460 /* Emul.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Emul.m; sourceTree = "<group>"; };
+		021791F32FDB455800EC9460 /* EmulC.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EmulC.h; sourceTree = "<group>"; };
+		021791F42FDB455800EC9460 /* EmulC.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = EmulC.c; sourceTree = "<group>"; };
+		021791FB2FDB45B600EC9460 /* ContentView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContentView.h; sourceTree = "<group>"; };
+		021791FC2FDB45B600EC9460 /* ContentView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContentView.m; sourceTree = "<group>"; };
+		021791FE2FDB466300EC9460 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		021792002FDB46E700EC9460 /* LcdView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LcdView.h; sourceTree = "<group>"; };
+		021792012FDB46E700EC9460 /* LcdView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LcdView.m; sourceTree = "<group>"; };
+		021792022FDB46E700EC9460 /* X07.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X07.h; sourceTree = "<group>"; };
+		021792052FDB492600EC9460 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		02348DAD2F19C399003CEF13 /* XP140.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = XP140.bin; path = Roms/XP140.bin; sourceTree = "<group>"; };
 		02348DB02F1A7FCA003CEF13 /* ASM.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = ASM.lst; path = Listings/ASM.lst; sourceTree = "<group>"; };
-		02348DB32F1C2C8C003CEF13 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		023DC1CE2F17017A006A49AB /* Painter.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = Painter.lst; path = Listings/Painter.lst; sourceTree = "<group>"; };
-		02A75D7B2FC0E34E00097FA0 /* SquareWavePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SquareWavePlayer.h; sourceTree = "<group>"; };
-		02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SquareWavePlayer.m; sourceTree = "<group>"; };
 		02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = Roms/X720.bin; sourceTree = "<group>"; };
-		02A7AEF52F2932BD00203941 /* CRC.lst */ = {isa = PBXFileReference; lastKnownFileType = text; path = CRC.lst; sourceTree = "<group>"; };
 		02A7AEF82F2D4EE000203941 /* X720.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = X720.lst; path = Listings/X720.lst; sourceTree = "<group>"; };
 		02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */ = {isa = PBXFileReference; lastKnownFileType = file; name = Aventurier.cas; path = Listings/Aventurier.cas; sourceTree = "<group>"; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		13E42FB307B3F0F600E4EEF1 /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = /System/Library/Frameworks/CoreData.framework; sourceTree = "<absolute>"; };
-		256AC3D80F4B6AC300CF3369 /* X_07AppDelegate.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = X_07AppDelegate.h; sourceTree = "<group>"; };
-		256AC3D90F4B6AC300CF3369 /* X_07AppDelegate.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = X_07AppDelegate.m; sourceTree = "<group>"; };
 		256AC3F00F4B6AF500CF3369 /* X_07_Prefix.pch */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = X_07_Prefix.pch; sourceTree = "<group>"; };
-		29B97316FDCFA39411CA2CEA /* main.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
 		29B97325FDCFA39411CA2CEA /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = /System/Library/Frameworks/Foundation.framework; sourceTree = "<absolute>"; };
 		8D1107310486CEB800E47090 /* X_07-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "X_07-Info.plist"; path = "../X_07-Info.plist"; sourceTree = "<group>"; };
 		8D1107320486CEB800E47090 /* X-07.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E51A89172A69E0E50049FDFC /* Tests.lst */ = {isa = PBXFileReference; lastKnownFileType = text; lineEnding = 0; name = Tests.lst; path = Listings/Tests.lst; sourceTree = "<group>"; wrapsLines = 0; };
-		E51A891B2A6A79A10049FDFC /* defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = defines.h; sourceTree = "<group>"; };
 		E5429E571F1B992900839A60 /* X-07 iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07 iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5429E5A1F1B992A00839A60 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		E5429E5C1F1B992A00839A60 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
@@ -100,11 +106,6 @@
 		E5ADCAB223C0D15700114827 /* en */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = en; path = en.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		F58CEB031307418B00421DDD /* XP150.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = XP150.bin; path = Roms/XP150.bin; sourceTree = "<group>"; };
 		F58CEB041307418B00421DDD /* X07.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X07.bin; path = Roms/X07.bin; sourceTree = "<group>"; };
-		F58CEB4A1307471000421DDD /* LcdView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = LcdView.h; sourceTree = "<group>"; };
-		F58CEB4B1307471000421DDD /* LcdView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = LcdView.m; sourceTree = "<group>"; };
-		F58CEBA7130757EF00421DDD /* X07.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = X07.h; sourceTree = "<group>"; };
-		F58CEC5C130768A700421DDD /* ContentView.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = ContentView.h; sourceTree = "<group>"; };
-		F58CEC5D130768A700421DDD /* ContentView.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = ContentView.m; sourceTree = "<group>"; };
 		F5D60CD613068C030058C9B5 /* Codes.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Codes.h; path = Z80/Codes.h; sourceTree = "<group>"; };
 		F5D60CD713068C030058C9B5 /* CodesCB.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CodesCB.h; path = Z80/CodesCB.h; sourceTree = "<group>"; };
 		F5D60CD813068C030058C9B5 /* CodesED.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = CodesED.h; path = Z80/CodesED.h; sourceTree = "<group>"; };
@@ -114,10 +115,6 @@
 		F5D60CDE13068C030058C9B5 /* Tables.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Tables.h; path = Z80/Tables.h; sourceTree = "<group>"; };
 		F5D60CDF13068C030058C9B5 /* Z80.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; name = Z80.c; path = Z80/Z80.c; sourceTree = "<group>"; };
 		F5D60CE013068C030058C9B5 /* Z80.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = Z80.h; path = Z80/Z80.h; sourceTree = "<group>"; };
-		F5D60CED13068CC60058C9B5 /* Emul.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = Emul.h; sourceTree = "<group>"; };
-		F5D60CEE13068CC60058C9B5 /* Emul.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = Emul.m; sourceTree = "<group>"; };
-		F5D60CF013068D910058C9B5 /* EmulC.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = EmulC.h; sourceTree = "<group>"; };
-		F5D60CF113068D910058C9B5 /* EmulC.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = EmulC.c; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -143,8 +140,16 @@
 		02A7AEF12F2565D700203941 /* MacOS */ = {
 			isa = PBXGroup;
 			children = (
+				021791FB2FDB45B600EC9460 /* ContentView.h */,
+				021791FC2FDB45B600EC9460 /* ContentView.m */,
+				021791E42FDB415200EC9460 /* X720View.h */,
+				021791E52FDB415200EC9460 /* X720View.m */,
+				021791E72FDB41EB00EC9460 /* AppDelegateOSX.h */,
+				021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */,
+				021791FE2FDB466300EC9460 /* main.m */,
 				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
 				089C165CFE840E0CC02AAC07 /* InfoPlist.strings */,
+				021792052FDB492600EC9460 /* Media.xcassets */,
 				8D1107310486CEB800E47090 /* X_07-Info.plist */,
 			);
 			path = MacOS;
@@ -153,32 +158,18 @@
 		02A7AEF22F2565E600203941 /* Common */ = {
 			isa = PBXGroup;
 			children = (
+				021792022FDB46E700EC9460 /* X07.h */,
+				021791F02FDB455800EC9460 /* defines.h */,
+				021791F12FDB455800EC9460 /* Emul.h */,
+				021791F22FDB455800EC9460 /* Emul.m */,
+				021791F32FDB455800EC9460 /* EmulC.h */,
+				021791F42FDB455800EC9460 /* EmulC.c */,
+				021792002FDB46E700EC9460 /* LcdView.h */,
+				021792012FDB46E700EC9460 /* LcdView.m */,
+				021791EA2FDB44BA00EC9460 /* SquareWavePlayer.h */,
+				021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */,
 			);
 			path = Common;
-			sourceTree = "<group>";
-		};
-		080E96DDFE201D6D7F000001 /* Classes */ = {
-			isa = PBXGroup;
-			children = (
-				256AC3D80F4B6AC300CF3369 /* X_07AppDelegate.h */,
-				256AC3D90F4B6AC300CF3369 /* X_07AppDelegate.m */,
-				F58CEBA7130757EF00421DDD /* X07.h */,
-				F5D60CED13068CC60058C9B5 /* Emul.h */,
-				F5D60CEE13068CC60058C9B5 /* Emul.m */,
-				F5D60CF013068D910058C9B5 /* EmulC.h */,
-				F5D60CF113068D910058C9B5 /* EmulC.c */,
-				F58CEB4A1307471000421DDD /* LcdView.h */,
-				F58CEB4B1307471000421DDD /* LcdView.m */,
-				021791DF2FD75AA600EC9460 /* X720View.h */,
-				021791E02FD75AC400EC9460 /* X720View.m */,
-				F58CEC5C130768A700421DDD /* ContentView.h */,
-				F58CEC5D130768A700421DDD /* ContentView.m */,
-				E51A891B2A6A79A10049FDFC /* defines.h */,
-				02348DB32F1C2C8C003CEF13 /* Media.xcassets */,
-				02A75D7B2FC0E34E00097FA0 /* SquareWavePlayer.h */,
-				02A75D7C2FC0E35B00097FA0 /* SquareWavePlayer.m */,
-			);
-			name = Classes;
 			sourceTree = "<group>";
 		};
 		1058C7A0FEA54F0111CA2CBB /* Linked Frameworks */ = {
@@ -211,7 +202,6 @@
 		29B97314FDCFA39411CA2CEA /* X-07 */ = {
 			isa = PBXGroup;
 			children = (
-				080E96DDFE201D6D7F000001 /* Classes */,
 				02A7AEF22F2565E600203941 /* Common */,
 				02A7AEF12F2565D700203941 /* MacOS */,
 				E5429E581F1B992A00839A60 /* X-07 iOS */,
@@ -226,7 +216,6 @@
 			children = (
 				F5D60CD513068BEC0058C9B5 /* Z80 */,
 				256AC3F00F4B6AF500CF3369 /* X_07_Prefix.pch */,
-				29B97316FDCFA39411CA2CEA /* main.m */,
 			);
 			name = "Other Sources";
 			path = ..;
@@ -237,7 +226,6 @@
 			children = (
 				02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */,
 				02348DB02F1A7FCA003CEF13 /* ASM.lst */,
-				02A7AEF52F2932BD00203941 /* CRC.lst */,
 				F58CEB031307418B00421DDD /* XP150.bin */,
 				F58CEB041307418B00421DDD /* X07.bin */,
 				02348DAD2F19C399003CEF13 /* XP140.bin */,
@@ -269,23 +257,15 @@
 				E5429E5D1F1B992A00839A60 /* AppDelegate.m */,
 				E5429E5F1F1B992A00839A60 /* ViewController.h */,
 				E5429E601F1B992A00839A60 /* ViewController.m */,
+				E5429E5A1F1B992A00839A60 /* main.m */,
 				E5429E621F1B992A00839A60 /* Main.storyboard */,
 				E5429E651F1B992A00839A60 /* Assets.xcassets */,
 				E5429E671F1B992A00839A60 /* LaunchScreen.storyboard */,
 				E5429E6A1F1B992A00839A60 /* Info.plist */,
 				29B97315FDCFA39411CA2CEA /* Other Sources */,
-				E5429E591F1B992A00839A60 /* Supporting Files */,
 				29B97317FDCFA39411CA2CEA /* Resources */,
 			);
 			path = "X-07 iOS";
-			sourceTree = "<group>";
-		};
-		E5429E591F1B992A00839A60 /* Supporting Files */ = {
-			isa = PBXGroup;
-			children = (
-				E5429E5A1F1B992A00839A60 /* main.m */,
-			);
-			name = "Supporting Files";
 			sourceTree = "<group>";
 		};
 		F5D60CD513068BEC0058C9B5 /* Z80 */ = {
@@ -393,11 +373,10 @@
 				02348DB22F1A7FCA003CEF13 /* ASM.lst in Resources */,
 				1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */,
 				02A7AEF92F2D4EE000203941 /* X720.lst in Resources */,
-				02A7AEF62F2932BD00203941 /* CRC.lst in Resources */,
 				F58CEB061307418B00421DDD /* X07.bin in Resources */,
 				F58CEB051307418B00421DDD /* XP150.bin in Resources */,
-				02348DB52F1C2C8C003CEF13 /* Media.xcassets in Resources */,
 				E5429E7B1F1BBB5000839A60 /* Temple.lst in Resources */,
+				021792062FDB492600EC9460 /* Media.xcassets in Resources */,
 				E51A89182A69E1BF0049FDFC /* DuckRoger.lst in Resources */,
 				E51A89192A69E1C70049FDFC /* Tests.lst in Resources */,
 				02348DAF2F19C399003CEF13 /* XP140.bin in Resources */,
@@ -409,7 +388,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				02A7AEF72F2932BD00203941 /* CRC.lst in Resources */,
 				E5429E641F1B992A00839A60 /* Main.storyboard in Resources */,
 				E5429E691F1B992A00839A60 /* LaunchScreen.storyboard in Resources */,
 				E5429E661F1B992A00839A60 /* Assets.xcassets in Resources */,
@@ -433,16 +411,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				02A75D7E2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */,
-				8D11072D0486CEB800E47090 /* main.m in Sources */,
-				256AC3DA0F4B6AC300CF3369 /* X_07AppDelegate.m in Sources */,
+				021791F62FDB455800EC9460 /* EmulC.c in Sources */,
+				021791F72FDB455800EC9460 /* Emul.m in Sources */,
+				021792032FDB46E700EC9460 /* LcdView.m in Sources */,
+				021791FD2FDB45B600EC9460 /* ContentView.m in Sources */,
+				021791E92FDB41EB00EC9460 /* AppDelegateOSX.m in Sources */,
 				F5D60CE113068C030058C9B5 /* Debug.c in Sources */,
 				F5D60CE313068C030058C9B5 /* Z80.c in Sources */,
-				F5D60CEF13068CC60058C9B5 /* Emul.m in Sources */,
-				F5D60CF213068D910058C9B5 /* EmulC.c in Sources */,
-				021791E32FD7628200EC9460 /* X720View.m in Sources */,
-				F58CEB4C1307471000421DDD /* LcdView.m in Sources */,
-				F58CEC5E130768A700421DDD /* ContentView.m in Sources */,
+				021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
+				021791FF2FDB466300EC9460 /* main.m in Sources */,
+				021791E62FDB415200EC9460 /* X720View.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -451,12 +429,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				E5429E741F1B9FCA00839A60 /* Z80.c in Sources */,
-				E5429E731F1B9EC800839A60 /* LcdView.m in Sources */,
-				E5429E711F1B9D6500839A60 /* Emul.m in Sources */,
-				E5429E721F1B9D7D00839A60 /* EmulC.c in Sources */,
 				E5429E611F1B992A00839A60 /* ViewController.m in Sources */,
+				021792042FDB46E700EC9460 /* LcdView.m in Sources */,
 				E5429E5E1F1B992A00839A60 /* AppDelegate.m in Sources */,
-				02A75D7D2FC0E35B00097FA0 /* SquareWavePlayer.m in Sources */,
+				021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
+				021791F92FDB455800EC9460 /* EmulC.c in Sources */,
+				021791FA2FDB455800EC9460 /* Emul.m in Sources */,
 				E5429E5B1F1B992A00839A60 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -10,7 +10,7 @@
 
 #import "Emul.h"
 
-@interface X_07AppDelegate : NSObject <NSApplicationDelegate> {
+@interface AppDelegateOSX : NSObject <NSApplicationDelegate> {
     NSWindow *window;
 	IBOutlet Emul *emulator;
 }

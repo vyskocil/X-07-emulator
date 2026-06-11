@@ -970,7 +970,7 @@
             </connections>
             <point key="canvasLocation" x="126.5" y="-180.5"/>
         </window>
-        <customObject id="494" customClass="X_07AppDelegate">
+        <customObject id="494" customClass="AppDelegateOSX">
             <connections>
                 <outlet property="emulator" destination="534" id="535"/>
                 <outlet property="window" destination="371" id="532"/>

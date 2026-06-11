@@ -10,7 +10,9 @@
 
 #import "Emul.h"
 #import "SquareWavePlayer.h"
+#if !TARGET_OS_IPHONE
 #import "X720View.h"
+#endif
 
 @interface Emul ()
 @property (class, nonatomic, strong) NSMutableSet<NSNumber *> *keyStatus;
@@ -18,8 +20,10 @@
 
 @implementation Emul
 @synthesize lcd;
+#if !TARGET_OS_IPHONE
 @synthesize x720Screen;
 @synthesize x720Window;
+#endif
 
 static id _keyStatus;
 
@@ -202,6 +206,7 @@ void playLongClic(void) {
     [wavePlayer playFrequency:1200 forDuration:0.06];
 }
 
+#if !TARGET_OS_IPHONE
 void openX720Window(void) {
     dispatch_async(dispatch_get_main_queue(), ^{
         [emul.x720Screen setState: State()];
@@ -214,6 +219,7 @@ void refreshX720Screen(void) {
         [emul.x720Screen setNeedsDisplay:TRUE];
     });
 }
+#endif
 
 void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     if (debugStr && strlen(debugStr)) {
@@ -239,10 +245,10 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
     setPlaySoundCallback(playSound);
     setStopSoundCallback(stopSound);
     setPlayClicCallback(playClic);
-    
+#if !TARGET_OS_IPHONE
     setOpenX720WindowCallback(openX720Window);
     setRefreshX720ScreenCallback(refreshX720Screen);
-    
+#endif
     setOutZ80Callback(outZ80Cb,NULL);
     
     _keyStatus = [NSMutableSet new];
@@ -260,7 +266,9 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 }
 
 -(void) emulThread:(id)obj {
+#if !TARGET_OS_IPHONE
     [self captureKeyEvents];
+#endif
     RunX07();
 }
 

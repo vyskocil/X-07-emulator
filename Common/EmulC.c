@@ -1293,24 +1293,37 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         
         // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
+
+        if (X07.X720.page) {
+            addr = addr+0x400;
+        }
+        if (addr<=X720_VRAMEND) {
+            X07.NSC800.Mem[addr] = value;
+        }
+        
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] <- %02Xh\n",
                addr, value);
 #endif
-        X07.NSC800.Mem[addr] = value;
         (*refreshX720Screen)();
     }
 }
 
 uint8_t RdZ80(register uint16_t addr){
     uint8_t value = X07.NSC800.Mem[addr];
-#ifdef DEBUG_X720
+
     // X-720 extension VRAM
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
+        if (X07.X720.page) {
+            addr = addr+0x400;
+        }
+        value = X07.NSC800.Mem[addr];
+#ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] -> %02Xh\n",
                addr, value);
-    }
 #endif
+    }
+
         return value;
 }
     
@@ -1323,7 +1336,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     char *DebugStr = NULL;
     uint8_t tapeMotor = p->tapeMotor;
 #ifdef DEBUG_IO
-    if (!(Port == 0xf0 && Value == 0x44)) {
+    if (!(Port == 0xf0 && Value & 0x40)) {
         printf("OUT(%02x,%02x)\n",Port,Value);
     }
 #endif
@@ -1332,14 +1345,14 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0x90:
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
-            X07.X720.page = (0x20 - (Value & 0x20)) >> 5;
-            //if (Value & 0x1C) {
+            X07.X720.page = (Value & 0x20) >> 5;
+            if (Value & 0x1C) {
                 X07.X720.mode = Value & 0x1C ? ((Value & 0x1C)>>2) - 1 : 1;
-            //}
+            }
             X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
             X07.X720.CSS0 = Value & 0x01;
             
-            if (!X07.X720.isWindowOpen && (Value & 0x80 || X07.X720.mode != 1)) {
+            if (!X07.X720.isWindowOpen && (Value & 0x80 || X07.X720.graph)) {
                 X07.X720.isWindowOpen = 1;
                 printf("Open X720 window\n");
                 (*OpenX720WindowCallback)();
@@ -1962,7 +1975,7 @@ int InitX07(const char *path){
     
 #if TARGET_OS_IPHONE
     X07.useXP140 = 0;
-    X07.useX720 = 0;
+    X07.X720.useX720 = 0;
 #else
     X07.useXP140 = 1;
     X07.X720.useX720 = 1;

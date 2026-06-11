@@ -6,9 +6,9 @@
 //  Copyright 2011 __MyCompanyName__. All rights reserved.
 //
 
-#import "X_07AppDelegate.h"
+#import "AppDelegateOSX.h"
 
-@implementation X_07AppDelegate
+@implementation AppDelegateOSX
 
 @synthesize window;
 

@@ -104,11 +104,13 @@
             }
             
         } else {
-            for(int i=X720_MODE4_VRAMSTART;i<=X720_MODE4_VRAMEND;i++){
+            
+            int offset = state->X720.page ? 0x400 : 0x400;
+            for(int i=X720_MODE4_VRAMSTART+offset;i<=X720_MODE4_VRAMEND+offset;i++){
                 uint8_t b = state->NSC800.Mem[i];
                 for(int j=0;j<8;j++) {
                     if (b&0x80) {
-                        pixel = CGRectMake((x+j)*X720_PIXELS_SIZE*2 + X720_BORDER_X, (X720_PIXELS_HEIGHT - y - 1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE*2, X720_PIXELS_SIZE);
+                        pixel = CGRectMake((x+j)*X720_PIXELS_SIZE*2 + X720_BORDER_X, (X720_PIXELS_HEIGHT-y-1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE*2, X720_PIXELS_SIZE);
                         NSRectFill(pixel);
                     }
                     b<<=1;
@@ -119,6 +121,7 @@
                     y += 1;
                 }
             }
+            
         }
     }
 }
