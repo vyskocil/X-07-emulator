@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		021791E32FD7628200EC9460 /* X720View.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E02FD75AC400EC9460 /* X720View.m */; };
 		02348DAE2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02348DAF2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02348DB12F1A7FCA003CEF13 /* ASM.lst in Resources */ = {isa = PBXBuildFile; fileRef = 02348DB02F1A7FCA003CEF13 /* ASM.lst */; };
@@ -58,6 +59,8 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		021791DF2FD75AA600EC9460 /* X720View.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720View.h; sourceTree = "<group>"; };
+		021791E02FD75AC400EC9460 /* X720View.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = X720View.m; sourceTree = "<group>"; };
 		02348DAD2F19C399003CEF13 /* XP140.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = XP140.bin; path = Roms/XP140.bin; sourceTree = "<group>"; };
 		02348DB02F1A7FCA003CEF13 /* ASM.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = ASM.lst; path = Listings/ASM.lst; sourceTree = "<group>"; };
 		02348DB32F1C2C8C003CEF13 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
@@ -159,13 +162,15 @@
 			children = (
 				256AC3D80F4B6AC300CF3369 /* X_07AppDelegate.h */,
 				256AC3D90F4B6AC300CF3369 /* X_07AppDelegate.m */,
+				F58CEBA7130757EF00421DDD /* X07.h */,
 				F5D60CED13068CC60058C9B5 /* Emul.h */,
 				F5D60CEE13068CC60058C9B5 /* Emul.m */,
 				F5D60CF013068D910058C9B5 /* EmulC.h */,
 				F5D60CF113068D910058C9B5 /* EmulC.c */,
 				F58CEB4A1307471000421DDD /* LcdView.h */,
 				F58CEB4B1307471000421DDD /* LcdView.m */,
-				F58CEBA7130757EF00421DDD /* X07.h */,
+				021791DF2FD75AA600EC9460 /* X720View.h */,
+				021791E02FD75AC400EC9460 /* X720View.m */,
 				F58CEC5C130768A700421DDD /* ContentView.h */,
 				F58CEC5D130768A700421DDD /* ContentView.m */,
 				E51A891B2A6A79A10049FDFC /* defines.h */,
@@ -435,6 +440,7 @@
 				F5D60CE313068C030058C9B5 /* Z80.c in Sources */,
 				F5D60CEF13068CC60058C9B5 /* Emul.m in Sources */,
 				F5D60CF213068D910058C9B5 /* EmulC.c in Sources */,
+				021791E32FD7628200EC9460 /* X720View.m in Sources */,
 				F58CEB4C1307471000421DDD /* LcdView.m in Sources */,
 				F58CEC5E130768A700421DDD /* ContentView.m in Sources */,
 			);

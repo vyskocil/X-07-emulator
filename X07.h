@@ -5,4 +5,10 @@
 #define LCD_PIXELS_HEIGHT 32
 #define LCD_PIXEL_SIZE 4
 
+#define X720_PIXELS_WIDTH 256
+#define X720_PIXELS_HEIGHT 192
+#define X720_PIXELS_SIZE 3
+#define X720_BORDER_X 100
+#define X720_BORDER_Y 100
+
 #endif

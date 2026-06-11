@@ -524,6 +524,16 @@ void setPlayClicCallback(void (*cb)(void)){
     PlayClicCallback = cb;
 }
 
+static void (*OpenX720WindowCallback)(void) = NULL;
+void setOpenX720WindowCallback(void (*cb)(void)){
+    OpenX720WindowCallback = cb;
+}
+
+static void (*refreshX720Screen)(void) = NULL;
+void setRefreshX720ScreenCallback(void (*cb)(void)){
+    refreshX720Screen = cb;
+}
+
 // Access the T6834 RAM
 
 uint8_t T6834Peek(uint16_t addr){
@@ -1288,6 +1298,7 @@ void WrZ80(register uint16_t addr,register uint8_t value){
                addr, value);
 #endif
         X07.NSC800.Mem[addr] = value;
+        (*refreshX720Screen)();
     }
 }
 
@@ -1319,7 +1330,23 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     
     switch(Port) {
         case 0x90:
-            p->InF0=Value;
+            X07.X720.FSR = (Value & 0x80) >> 7;
+            X07.X720.graph = (Value & 0x40) >> 6;
+            X07.X720.page = (0x20 - (Value & 0x20)) >> 5;
+            //if (Value & 0x1C) {
+                X07.X720.mode = Value & 0x1C ? ((Value & 0x1C)>>2) - 1 : 1;
+            //}
+            X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
+            X07.X720.CSS0 = Value & 0x01;
+            
+            if (!X07.X720.isWindowOpen && (Value & 0x80 || X07.X720.mode != 1)) {
+                X07.X720.isWindowOpen = 1;
+                printf("Open X720 window\n");
+                (*OpenX720WindowCallback)();
+            }
+            
+            printf("Set X720 (0x90)=%02x mode: %d palette: %d graph: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.mode, X07.X720.palette, X07.X720.graph, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
+    
             break;
         case 0xBB:
             X07.NSC800.Regs.ICR = Value;
@@ -1440,7 +1467,9 @@ uint8_t InZ80(register uint16_t Port){
     
     switch(Port) {
         case 0x90:
+            p->Out90 ^= 0x80;
             retval = p->Out90;
+            break;
         case 0xF0:
             retval = p->OutF0;
             break;
@@ -1936,7 +1965,7 @@ int InitX07(const char *path){
     X07.useX720 = 0;
 #else
     X07.useXP140 = 1;
-    X07.useX720 = 1;
+    X07.X720.useX720 = 1;
 #endif
     
     memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
@@ -1957,10 +1986,10 @@ int InitX07(const char *path){
         X07.useXP140 = 0;
     }
     
-    if (X07.useX720 && loadX720ROM(rscPath)) {
+    if (X07.X720.useX720 && loadX720ROM(rscPath)) {
         printf("X-720 initialized\n");
     } else {
-        X07.useX720 = 0;
+        X07.X720.useX720 = 0;
     }
     
     listingBuffer = 0;

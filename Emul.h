@@ -15,14 +15,15 @@
 
 #include "EmulC.h"
 #include "LcdView.h"
+#include "X720View.h"
 #include "defines.h"
 
 
-@interface Emul : NSObject {
-	IBOutlet LcdView *lcd;
-}
+@interface Emul : NSObject 
 
 @property (readonly) IBOutlet LcdView *lcd;
+@property (readonly) IBOutlet X720View *x720Screen;
+@property (readonly) IBOutlet NSWindow *x720Window;
 
 -(void)start;
 #if TARGET_OS_IPHONE

@@ -980,8 +980,21 @@
         <customObject id="534" customClass="Emul">
             <connections>
                 <outlet property="lcd" destination="533" id="536"/>
+                <outlet property="x720Screen" destination="L4c-bW-m7b" id="swc-oC-S1g"/>
+                <outlet property="x720Window" destination="r5o-dZ-JA2" id="Pf5-U1-LIg"/>
             </connections>
         </customObject>
         <userDefaultsController representsSharedInstance="YES" id="Dcc-qx-2iy"/>
+        <window title="X-720" allowsToolTipsWhenApplicationIsInactive="NO" autorecalculatesKeyViewLoop="NO" releasedWhenClosed="NO" visibleAtLaunch="NO" frameAutosaveName="" animationBehavior="default" id="r5o-dZ-JA2">
+            <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
+            <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
+            <rect key="contentRect" x="135" y="170" width="968" height="776"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1470" height="923"/>
+            <view key="contentView" id="L4c-bW-m7b" customClass="X720View">
+                <rect key="frame" x="0.0" y="0.0" width="968" height="776"/>
+                <autoresizingMask key="autoresizingMask"/>
+            </view>
+            <point key="canvasLocation" x="230" y="553"/>
+        </window>
     </objects>
 </document>

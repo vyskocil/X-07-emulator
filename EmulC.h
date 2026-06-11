@@ -18,7 +18,7 @@ extern "C"
 //#define DEBUG_X720 1
 
 #define CURSOR_BLINK_SPEED 1200
-	
+
 #define NSC800_MEMSIZE 0xFFFF
 #define NSC800_RAMSTART 0x0000
 #define NSC800_RAMEND 0x3FFF+0x2000
@@ -32,7 +32,9 @@ extern "C"
 #define X720_ROMEND (X720_ROMSTART + 0x1000 - 1)
 #define X720_VRAMSTART 0x8000
 #define X720_VRAMEND 0x97FF
-	
+#define X720_MODE4_VRAMSTART 0x8000
+#define X720_MODE4_VRAMEND 0x8BFF
+
 #define T6834_MEMSIZE 4096
 #define T6834_RAMSTART 0xC000
 #define T6834_RAMEND (T6834_RAMSTART + T6834_MEMSIZE - 1)
@@ -42,19 +44,19 @@ extern "C"
 
 // Etat de l'emulateur
 typedef	struct _NSC800 {
-	uint8_t Mem[NSC800_MEMSIZE];
-	Z80 Regs;
+    uint8_t Mem[NSC800_MEMSIZE];
+    Z80 Regs;
     uint16_t IntVect;
     uint8_t isHalted;
 } NSC800;
-	
+
 #define T6834ONOFFSLEEPFLAGS 0xC006
 #define T6834CURSORONOFF 0xC080
 #define T6834KEYBUFSTART 0xC086
 #define T6834KEYBUFEND 0xC088
 #define T6834SCROLLEND 0xC096
 #define T6834SCROLLSTART 0xC09E
-	
+
 #define T6834UDK 0xC800
 #define T6834UDK1 0xC800
 #define T6834UDK2 0xC82A
@@ -68,7 +70,7 @@ typedef	struct _NSC800 {
 #define T6834UDK10 0xC97E
 #define T6834UDK11 0xC9A8
 #define T6834UDK12 0xC9D2
-	
+
 #define T6834UDC1 0xCA00
 #define T6834UDC2 0xCB00
 #define T6834KEYBUF 0xCC00
@@ -123,10 +125,22 @@ typedef struct _T6834 {
     uint8_t udkOn;
 } T6834;
 
+typedef struct _X720 {
+    uint8_t useX720;
+    uint8_t isWindowOpen;
+    uint8_t mode;
+    uint8_t palette;
+    uint8_t CSS0;
+    uint8_t graph;
+    uint8_t FSR;
+    uint8_t page;
+} X720;
+
 typedef struct _X07State {
     NSC800 NSC800;
     T6834 T6834;
-    uint8_t useX720;
+    X720 X720;
+
     uint8_t useXP140;
     FILE *tapeFile;
     int tapeOpenForWriting;
@@ -208,6 +222,8 @@ void setTestKeyCallback(int (*)(int));
 void setPlaySoundCallback(void (*)(int));
 void setStopSoundCallback(void (*)(void));
 void setPlayClicCallback(void (*)(void));
+void setOpenX720WindowCallback(void (*)(void));
+void setRefreshX720ScreenCallback(void (*)(void));
 
 void startOrUpdateSound(void);
 
