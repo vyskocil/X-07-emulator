@@ -134,6 +134,7 @@ typedef struct _X720 {
     uint8_t graph;
     uint8_t FSR;
     uint8_t page;
+    int rstcCount;
 } X720;
 
 typedef struct _X07State {

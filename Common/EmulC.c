@@ -1294,12 +1294,12 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
 
-        if (X07.X720.page) {
-            addr = addr+0x400;
-        }
-        if (addr<=X720_VRAMEND) {
+        //if (X07.X720.page) {
+        //    addr = addr+0x400;
+        //}
+        //if (addr<=X720_VRAMEND) {
             X07.NSC800.Mem[addr] = value;
-        }
+        //}
         
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] <- %02Xh\n",
@@ -1314,9 +1314,9 @@ uint8_t RdZ80(register uint16_t addr){
 
     // X-720 extension VRAM
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
-        if (X07.X720.page) {
-            addr = addr+0x400;
-        }
+        //if (X07.X720.page) {
+        //    addr = addr+0x400;
+        //}
         value = X07.NSC800.Mem[addr];
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] -> %02Xh\n",
@@ -1346,13 +1346,13 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
             X07.X720.page = (Value & 0x20) >> 5;
-            if (Value & 0x1C) {
+            //if (Value & 0x1C) {
                 X07.X720.mode = Value & 0x1C ? ((Value & 0x1C)>>2) - 1 : 1;
-            }
+            //}
             X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
             X07.X720.CSS0 = Value & 0x01;
             
-            if (!X07.X720.isWindowOpen && (Value & 0x80 || X07.X720.graph)) {
+            if (!X07.X720.isWindowOpen) {
                 X07.X720.isWindowOpen = 1;
                 printf("Open X720 window\n");
                 (*OpenX720WindowCallback)();
@@ -1628,6 +1628,14 @@ uint16_t LoopZ80(register Z80 *R){
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
     
+    if (X07.X720.FSR) {
+        if (X07.X720.rstcCount) {
+            X07.X720.rstcCount--;
+        }
+    } else {
+        X07.X720.rstcCount = 20;
+    }
+    
     if (p->soundOn && (p->InF4 & 0x0E) == 0) {
         printf("Stop playing sound\n");
         p->soundOn = 0;
@@ -1641,6 +1649,8 @@ void T6834Update(void) {
     if (X07.NSC800.IntVect != INT_NONE) {
         return;
     }
+    
+    // RST A
     
     // If a key was pressed and keyboard is not locked
     if (T6834NbKeyInBuf() && !p->lockKeys) {
@@ -1680,6 +1690,8 @@ void T6834Update(void) {
         }
     }
     
+    // RST B
+    
     // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B interrupts
     if (p->InF0 & 0x20 || p->tapeOn) {
         printf("*** RST B ***\n");
@@ -1688,6 +1700,15 @@ void T6834Update(void) {
         if (p->tapeOn) {
             ReceiveFromTape();
         }
+        return;
+    }
+    
+    // RST C
+
+    if (X07.X720.FSR && X07.X720.rstcCount == 0) {
+        printf("*** RST C ***\n");
+        X07.NSC800.IntVect = NSC800_RSTC;
+        X07.X720.rstcCount = 20;
     }
 }
     
@@ -2011,6 +2032,7 @@ int InitX07(const char *path){
         printf("X-720 initialized\n");
     } else {
         X07.X720.useX720 = 0;
+        X07.X720.rstcCount = 20;
     }
     
     listingBuffer = 0;

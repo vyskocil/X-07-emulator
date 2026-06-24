@@ -13,13 +13,6 @@
     pX07State state;
 }
 
-@property (retain, nonatomic) NSColor *backgroundColor;
-@property (retain, nonatomic) NSColor *foregroundColor0;
-@property (retain, nonatomic) NSColor *foregroundColor1;
-@property (retain, nonatomic) NSColor *borderColor0;
-@property (retain, nonatomic) NSColor *borderColor1;
-@property (retain, nonatomic) NSColor *borderColor2;
-
 -(void)setState:(pX07State)state;
 
 @end
