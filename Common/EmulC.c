@@ -1378,10 +1378,13 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             break;
         case 0xF3:
             p->InF3=Value;
+            if (p->soundOn) {
+                startOrUpdateSound();
+            }
             break;
         case 0xF4:
             p->InF4 = Value;
-            //p->OutF4 = Value;
+
             p->cmtMode = (Value & 0xc) == 8;
             p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
             if (tapeMotor == 1 && p->tapeMotor == 0) {
@@ -1394,7 +1397,6 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             }
             
             if ((Value & 0x0E) == 0x0E) {
-                printf("Start playing sound\n");
                 startOrUpdateSound();
             }
             
@@ -1509,12 +1511,9 @@ uint8_t InZ80(register uint16_t Port){
             retval = p->OutF5;
             break;
         case 0xF6:
-            if (p->soundOn) {
-                p->OutF6 &= ~0x02;
-            }
-            if (p->cmtMode) {
-                p->OutF6 |= 0x05; // TX and RX ready
-            }
+            //if (p->cmtMode) {
+            //    p->OutF6 |= 0x05; // TX and RX ready
+            //}
             retval = p->OutF6;
             break;
         case 0xF7:
@@ -1629,19 +1628,14 @@ uint16_t LoopZ80(register Z80 *R){
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
     
-    if (p->soundOn) {
-        if (p->InF5 & 0x10) {
-            if ((p->InF4 & 0x0E) == 0 && (p->InF0 & 0x20) == 0) {
-                printf("Stop playing sound\n");
-                p->soundOn = 0;
-                p->OutF4 &= ~0x04;  // generator not running
-                (*StopSoundCallback)();
-                return;
-            }
-        }
-        //p->OutF0 |= 0x20;
-    } else {
-        //p->OutF0 &= ~0x20;
+    if (p->soundOn && (p->InF4 & 0x0E) == 0) {
+        printf("Stop playing sound\n");
+        p->soundOn = 0;
+        p->OutF0 &= ~0x20;
+        p->OutF4 &= ~0x4e;  // generator not running
+        p->OutF6 &= ~0x80;
+        (*StopSoundCallback)();
+        return;
     }
 
     if (X07.NSC800.IntVect != INT_NONE) {
@@ -1756,16 +1750,22 @@ void startOrUpdateSound(void) {
     
     uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
     uint16_t freq = div == 0 ? 0 : 192000 / div;
+    
     if (p->soundOn) {
         // If sound is already playing and a new frequency is set, update it
         if (freq != p->soundFreq) {
             p->soundFreq = freq;
             (*PlaySoundCallback)(p->soundFreq);
         }
+        
     } else {
+        printf("Start playing sound\n");
         p->soundFreq = freq;
         p->soundOn = 1;
         (*PlaySoundCallback)(p->soundFreq);
+        p->OutF4 |= 0x4e;
+        p->OutF6 |= 0x80;
+        p->OutF0 |= 0x20;
     }
 }
     
@@ -1915,7 +1915,15 @@ void ResetT6834(T6834 *cpu) {
     
     memset(cpu, 0, sizeof(T6834));
     cpu->Reset = 1;
-    cpu->OutF0 = 4;
+    
+    // From the real X-07
+    cpu->OutF0 = 0x04;
+    cpu->OutF1 = 0x0d;
+    cpu->OutF2 = 0x82;
+    cpu->OutF3 = 0xc3;
+    cpu->OutF4 = 0x80;
+    cpu->OutF5 = 0xc3;
+    cpu->OutF6 = 0x05;
     
     time(&cpu->RefTime);
     
