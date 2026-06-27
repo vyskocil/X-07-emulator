@@ -27,6 +27,8 @@
 #if !TARGET_OS_IPHONE
 @property (readonly) IBOutlet X720View *x720Screen;
 @property (readonly) IBOutlet NSWindow *x720Window;
+@property (copy) NSNumber *refreshAddr;
+
 #endif
 
 -(void)start;

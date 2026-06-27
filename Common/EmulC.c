@@ -529,8 +529,8 @@ void setOpenX720WindowCallback(void (*cb)(void)){
     OpenX720WindowCallback = cb;
 }
 
-static void (*refreshX720Screen)(void) = NULL;
-void setRefreshX720ScreenCallback(void (*cb)(void)){
+static void (*refreshX720Screen)(uint16_t) = NULL;
+void setRefreshX720ScreenCallback(void (*cb)(uint16_t)){
     refreshX720Screen = cb;
 }
 
@@ -1283,6 +1283,11 @@ static void (*OutZ80Callback)(uint16_t, uint8_t, char *, void *) = NULL;
 static void (*InZ80Callback)(uint16_t, uint8_t, void *) = NULL;
 static void (*DebugCallback)(void *) = NULL;
 
+//#define VRAMBANK(x) ((x>=X720_VRAMSTART && x<=X720_VRAMSTART+0x400) || (x>=X720_VRAMSTART+0x800 && x<=X720_VRAMSTART+0x1200) || (x>=X720_VRAMSTART+0x1600 && x<=0x2000))
+
+#define VRAMBANK(x) (0)
+#define DEBUG_X720 1
+
 /** RdZ80()/WrZ80() **/
 /** These functions are called when access to RAM occurs.   **/
 /** They allow to control memory access.                    **/
@@ -1294,18 +1299,18 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
 
-        //if (X07.X720.page) {
-        //    addr = addr+0x400;
-        //}
-        //if (addr<=X720_VRAMEND) {
+        if (X07.X720.page && VRAMBANK(addr)) {
+            addr = addr+0x400;
+        }
+        if (addr<=X720_VRAMEND) {
             X07.NSC800.Mem[addr] = value;
-        //}
+        }
         
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] <- %02Xh\n",
                addr, value);
 #endif
-        (*refreshX720Screen)();
+        (*refreshX720Screen)(addr);
     }
 }
 
@@ -1313,10 +1318,10 @@ uint8_t RdZ80(register uint16_t addr){
     uint8_t value = X07.NSC800.Mem[addr];
 
     // X-720 extension VRAM
-    if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
-        //if (X07.X720.page) {
-        //    addr = addr+0x400;
-        //}
+    if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND ) {
+        if (X07.X720.page && VRAMBANK(addr)) {
+            addr = addr+0x400;
+        }
         value = X07.NSC800.Mem[addr];
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] -> %02Xh\n",

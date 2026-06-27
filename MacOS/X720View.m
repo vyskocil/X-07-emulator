@@ -299,6 +299,10 @@ const float palette_color2[4][3] = {
     state = aState;
 }
 
+-(void)setRefreshAddr:(uint16_t)addr {
+    refreshAddr = addr;
+}
+
 - (void)drawRect:(NSRect)dirtyRect {
     NSColor *borderColor;
     NSColor *backgroundColor;
@@ -322,13 +326,15 @@ const float palette_color2[4][3] = {
             borderColor = state->X720.palette ? [self getColor:3 palette: palette_mono] : [self getColor:1 palette: palette_mono];
             break;
     }
-    
-    [borderColor set];
-    NSRectFill([self bounds]);
-    
-    [backgroundColor set];
-    NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
-    NSRectFill(displayRect);
+
+    //if (!(refreshAddr && (mode == 1 || mode == 2))) {
+        [borderColor set];
+        NSRectFill([self bounds]);
+        
+        [backgroundColor set];
+        NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
+        NSRectFill(displayRect);
+    //}
     
     NSRect pixel;
     int x = 0;
@@ -336,7 +342,7 @@ const float palette_color2[4][3] = {
     
     if (mode == 1 || mode == 2) {
         
-        for(int i=X720_VRAMSTART/*+0x400*/;i<X720_VRAMSTART/*+0x400*/+16*32;i++){
+        for(int i=X720_VRAMSTART;i<X720_VRAMSTART+16*32;i++){
             uint8_t b = state->NSC800.Mem[i] - 0x20;
             uint8_t a = state->NSC800.Mem[i+0x1000];
             uint8_t inv = a & 0x01;
@@ -347,21 +353,23 @@ const float palette_color2[4][3] = {
             NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
             NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
             
-            for(int j=0; j<12;j++) {
-                uint8_t m = font8x12[b][j];
-                int yy = y + j;
-                for(int j=0;j<8;j++) {
-                    if (m&0x80) {
-                        [color1 set];
-                    } else {
-                        [color2 set];
+            //if (!refreshAddr || refreshAddr == i) {
+                for(int j=0; j<12;j++) {
+                    uint8_t m = font8x12[b][j];
+                    int yy = y + j;
+                    for(int j=0;j<8;j++) {
+                        if (m&0x80) {
+                            [color1 set];
+                        } else {
+                            [color2 set];
+                        }
+                        pixel = CGRectMake((x+j)*X720_PIXELS_SIZE + X720_BORDER_X, (X720_PIXELS_HEIGHT - yy - 1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE, X720_PIXELS_SIZE);
+                        NSRectFill(pixel);
+                        
+                        m<<=1;
                     }
-                    pixel = CGRectMake((x+j)*X720_PIXELS_SIZE + X720_BORDER_X, (X720_PIXELS_HEIGHT - yy - 1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE, X720_PIXELS_SIZE);
-                    NSRectFill(pixel);
-                    
-                    m<<=1;
                 }
-            }
+            //}
             x+=8;
             if (x>=X720_PIXELS_WIDTH) {
                 x = 0;
@@ -422,7 +430,7 @@ const float palette_color2[4][3] = {
             
         } else {
             
-            int offset = 0 /*state->X720.page ? 0x400 : 0x400*/;
+            int offset = state->X720.page ? 0 : 0x400;
             for(int i=X720_MODE4_VRAMSTART+offset;i<=X720_MODE4_VRAMEND+offset;i++){
                 uint8_t b = state->NSC800.Mem[i];
                 for(int j=0;j<8;j++) {

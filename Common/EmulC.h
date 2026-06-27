@@ -224,7 +224,7 @@ void setPlaySoundCallback(void (*)(int));
 void setStopSoundCallback(void (*)(void));
 void setPlayClicCallback(void (*)(void));
 void setOpenX720WindowCallback(void (*)(void));
-void setRefreshX720ScreenCallback(void (*)(void));
+void setRefreshX720ScreenCallback(void (*)(uint16_t));
 
 void startOrUpdateSound(void);
 

@@ -11,8 +11,10 @@
 
 @interface X720View : NSView {
     pX07State state;
+    uint16_t refreshAddr;
 }
 
 -(void)setState:(pX07State)state;
+-(void)setRefreshAddr:(uint16_t)addr;
 
 @end
