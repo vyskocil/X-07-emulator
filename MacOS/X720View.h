@@ -9,12 +9,9 @@
 #import "X07.h"
 #import "EmulC.h"
 
-@interface X720View : NSView {
-    pX07State state;
-    uint16_t refreshAddr;
-}
+@interface X720View : NSView
 
 -(void)setState:(pX07State)state;
--(void)setRefreshAddr:(uint16_t)addr;
+-(void)setAddrDirty:(uint16_t)addr;
 
 @end

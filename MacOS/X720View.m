@@ -7,6 +7,19 @@
 
 #import "X720View.h"
 
+@interface X720View () {
+    NSBitmapImageRep *_backBufferRep;
+    NSImage *_backBufferImage;
+    pX07State state;
+
+    CFMutableBitVectorRef dirtyAddr;
+    int firstRedraw;
+}
+- (void)ensureBackBuffer;
+- (void)clearBackBufferWithColor:(NSColor *)color;
+- (void)blitBackBufferInRect:(NSRect)rect;
+@end
+
 @implementation X720View
 
 const uint8_t font8x12[224][12] = {
@@ -268,6 +281,8 @@ const float palette_color2[4][3] = {
 }
 
 -(id)defaults {
+    firstRedraw = 1;
+    dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
     return self;
 }
 
@@ -275,6 +290,7 @@ const float palette_color2[4][3] = {
     self = [super init];
     if (self) {
         [self defaults];
+        [self ensureBackBuffer];
     }
     return self;
 }
@@ -283,6 +299,7 @@ const float palette_color2[4][3] = {
     self = [super initWithCoder:coder];
     if (self) {
         [self defaults];
+        [self ensureBackBuffer];
     }
     return self;
 }
@@ -291,19 +308,89 @@ const float palette_color2[4][3] = {
     self = [super initWithFrame:frame];
     if (self) {
         [self defaults];
+        [self ensureBackBuffer];
     }
     return self;
+}
+
+- (void)ensureBackBuffer {
+    NSSize size = self.bounds.size;
+    if (size.width <= 0 || size.height <= 0) { return; }
+    NSInteger pixelsWide = (NSInteger)ceil(size.width);
+    NSInteger pixelsHigh = (NSInteger)ceil(size.height);
+    BOOL needsNew = NO;
+    if (!_backBufferRep) {
+        needsNew = YES;
+    } else if (_backBufferRep.pixelsWide != pixelsWide || _backBufferRep.pixelsHigh != pixelsHigh) {
+        needsNew = YES;
+    }
+    if (needsNew) {
+        _backBufferRep = [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:NULL
+                                                                 pixelsWide:pixelsWide
+                                                                 pixelsHigh:pixelsHigh
+                                                              bitsPerSample:8
+                                                            samplesPerPixel:4
+                                                                   hasAlpha:YES
+                                                                   isPlanar:NO
+                                                             colorSpaceName:NSCalibratedRGBColorSpace
+                                                                bytesPerRow:0
+                                                               bitsPerPixel:0];
+        _backBufferImage = [[NSImage alloc] initWithSize:size];
+        [_backBufferImage addRepresentation:_backBufferRep];
+    }
+}
+
+- (void)clearBackBufferWithColor:(NSColor *)color {
+    if (!_backBufferRep) { return; }
+    NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithBitmapImageRep:_backBufferRep];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:ctx];
+    [color setFill];
+    NSRectFill(NSMakeRect(0, 0, _backBufferRep.pixelsWide, _backBufferRep.pixelsHigh));
+    [NSGraphicsContext restoreGraphicsState];
+}
+
+- (void)blitBackBufferInRect:(NSRect)rect {
+    if (!_backBufferImage) { return; }
+    [_backBufferImage drawInRect:rect
+                        fromRect:NSZeroRect
+                       operation:NSCompositingOperationCopy
+                        fraction:1.0
+                  respectFlipped:YES
+                           hints:nil];
 }
 
 -(void)setState:(pX07State)aState {
     state = aState;
 }
 
--(void)setRefreshAddr:(uint16_t)addr {
-    refreshAddr = addr;
+-(void)setAddrDirty:(uint16_t)addr {
+    if (addr<X720_VRAMSTART || addr>X720_VRAMEND) {
+        return;
+    }
+    addr -= X720_VRAMSTART;
+    CFBitVectorSetBitAtIndex(dirtyAddr, addr, 1);
+}
+
+-(void)setAddrClean:(uint16_t)addr {
+    if (addr<X720_VRAMSTART || addr>X720_VRAMEND) {
+        return;
+    }
+    addr -= X720_VRAMSTART;
+    CFBitVectorSetBitAtIndex(dirtyAddr, addr, 0);
+}
+
+-(CFBit)isAddrDirty:(uint16_t)addr {
+    if (addr<X720_VRAMSTART || addr>X720_VRAMEND) {
+        return 0;
+    }
+    addr -= X720_VRAMSTART;
+    return CFBitVectorGetBitAtIndex(dirtyAddr, addr);
 }
 
 - (void)drawRect:(NSRect)dirtyRect {
+    [self ensureBackBuffer];
+
     NSColor *borderColor;
     NSColor *backgroundColor;
     
@@ -327,22 +414,37 @@ const float palette_color2[4][3] = {
             break;
     }
 
-    //if (!(refreshAddr && (mode == 1 || mode == 2))) {
-        [borderColor set];
-        NSRectFill([self bounds]);
+    int redrawAll = (firstRedraw || (mode != 1 && mode != 2));
+    if (firstRedraw) {
+        firstRedraw = 0;
+    }
+    //redrawAll = 1;
+    
+    if (redrawAll) {
+        [self clearBackBufferWithColor:borderColor];
         
-        [backgroundColor set];
         NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
+        
+        // Fill display area with background color in back buffer
+        NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithBitmapImageRep:_backBufferRep];
+        [NSGraphicsContext saveGraphicsState];
+        [NSGraphicsContext setCurrentContext:ctx];
+        [backgroundColor setFill];
         NSRectFill(displayRect);
-    //}
+        [NSGraphicsContext restoreGraphicsState];
+    }
     
     NSRect pixel;
     int x = 0;
     int y = 0;
+
+    NSGraphicsContext *bbCtx = [NSGraphicsContext graphicsContextWithBitmapImageRep:_backBufferRep];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:bbCtx];
     
     if (mode == 1 || mode == 2) {
         
-        for(int i=X720_VRAMSTART;i<X720_VRAMSTART+16*32;i++){
+        for(int i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
             uint8_t b = state->NSC800.Mem[i] - 0x20;
             uint8_t a = state->NSC800.Mem[i+0x1000];
             uint8_t inv = a & 0x01;
@@ -353,7 +455,9 @@ const float palette_color2[4][3] = {
             NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
             NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
             
-            //if (!refreshAddr || refreshAddr == i) {
+            if (redrawAll || [self isAddrDirty:i] || [self isAddrDirty:i+0x1000]) {
+                [self setAddrClean:i];
+                [self setAddrClean:i+0x1000];
                 for(int j=0; j<12;j++) {
                     uint8_t m = font8x12[b][j];
                     int yy = y + j;
@@ -369,7 +473,8 @@ const float palette_color2[4][3] = {
                         m<<=1;
                     }
                 }
-            //}
+            }
+            
             x+=8;
             if (x>=X720_PIXELS_WIDTH) {
                 x = 0;
@@ -393,7 +498,7 @@ const float palette_color2[4][3] = {
                 }
                 
                 pixel = CGRectMake((x+j)*X720_PIXELS_SIZE*2 + X720_BORDER_X, (X720_PIXELS_HEIGHT - y*ySize - ySize)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE*2, X720_PIXELS_SIZE*ySize);
-                    NSRectFill(pixel);
+                NSRectFill(pixel);
                 
                 b<<=2;
             }
@@ -449,6 +554,18 @@ const float palette_color2[4][3] = {
             
         }
     }
+    
+    [NSGraphicsContext restoreGraphicsState];
+    // Composite back buffer to the view
+    [self blitBackBufferInRect:self.bounds];
+    //CFBitVectorSetAllBits(dirtyAddr, 0);
+}
+
+- (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
+    [super resizeSubviewsWithOldSize:oldSize];
+    _backBufferRep = nil;
+    _backBufferImage = nil;
+    [self setNeedsDisplay:YES];
 }
 
 @end
