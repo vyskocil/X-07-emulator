@@ -9,7 +9,6 @@
 
 @interface X720View () {
     NSBitmapImageRep *_backBufferRep;
-    NSImage *_backBufferImage;
     pX07State state;
 
     CFMutableBitVectorRef dirtyAddr;
@@ -332,11 +331,9 @@ const float palette_color2[4][3] = {
                                                             samplesPerPixel:4
                                                                    hasAlpha:YES
                                                                    isPlanar:NO
-                                                             colorSpaceName:NSCalibratedRGBColorSpace
+                                                             colorSpaceName:NSDeviceRGBColorSpace
                                                                 bytesPerRow:0
                                                                bitsPerPixel:0];
-        _backBufferImage = [[NSImage alloc] initWithSize:size];
-        [_backBufferImage addRepresentation:_backBufferRep];
     }
 }
 
@@ -351,13 +348,8 @@ const float palette_color2[4][3] = {
 }
 
 - (void)blitBackBufferInRect:(NSRect)rect {
-    if (!_backBufferImage) { return; }
-    [_backBufferImage drawInRect:rect
-                        fromRect:NSZeroRect
-                       operation:NSCompositingOperationCopy
-                        fraction:1.0
-                  respectFlipped:YES
-                           hints:nil];
+    if (!_backBufferRep) { return; }
+    [_backBufferRep drawInRect:rect];
 }
 
 -(void)setState:(pX07State)aState {
@@ -418,7 +410,6 @@ const float palette_color2[4][3] = {
     if (firstRedraw) {
         firstRedraw = 0;
     }
-    //redrawAll = 1;
     
     if (redrawAll) {
         [self clearBackBufferWithColor:borderColor];
@@ -434,14 +425,14 @@ const float palette_color2[4][3] = {
         [NSGraphicsContext restoreGraphicsState];
     }
     
-    NSRect pixel;
-    int x = 0;
-    int y = 0;
-
     NSGraphicsContext *bbCtx = [NSGraphicsContext graphicsContextWithBitmapImageRep:_backBufferRep];
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:bbCtx];
     
+    NSRect pixel;
+    int x = 0;
+    int y = 0;
+
     if (mode == 1 || mode == 2) {
         
         for(int i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
@@ -558,13 +549,11 @@ const float palette_color2[4][3] = {
     [NSGraphicsContext restoreGraphicsState];
     // Composite back buffer to the view
     [self blitBackBufferInRect:self.bounds];
-    //CFBitVectorSetAllBits(dirtyAddr, 0);
 }
 
 - (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
     [super resizeSubviewsWithOldSize:oldSize];
     _backBufferRep = nil;
-    _backBufferImage = nil;
     [self setNeedsDisplay:YES];
 }
 
