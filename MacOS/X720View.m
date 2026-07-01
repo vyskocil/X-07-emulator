@@ -293,15 +293,13 @@ const float palette_color2[4][3] = {
 };
 
 // Build an NSArray of 4 colors from a palette. The palette values are defined
-// in sRGB, then converted once to _nsColorSpace (the space of the back buffer
-// AND the destination window) so that both the per-pixel fills and the final
-// blit are identity conversions with no ColorSync color transform.
+// in the shared device RGB space (see -defaults), so fills need no color
+// transform.
 -(NSArray<NSColor *> *)colorsForPalette:(const float[][3])palette {
     NSMutableArray<NSColor *> *colors = [NSMutableArray arrayWithCapacity:4];
     for (int n = 0; n < 4; n++) {
-        NSColor *c = [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
-        NSColor *conv = [c colorUsingColorSpace:_nsColorSpace];
-        [colors addObject:conv ?: c];
+        CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+        [colors addObject:[NSColor colorWithColorSpace:_nsColorSpace components:comps count:4]];
     }
     return colors;
 }
@@ -312,33 +310,8 @@ const float palette_color2[4][3] = {
     else if (palette == palette_mono)   return cMono[n];
     else if (palette == palette_color1) return cColor1[n];
     else if (palette == palette_color2) return cColor2[n];
-    NSColor *c = [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
-    return [c colorUsingColorSpace:_nsColorSpace] ?: c;
-}
-
-// Adopt a color space for the back buffer and every cached color. Matching the
-// colors to the back buffer's space keeps the per-pixel fills as identity
-// conversions, so no ColorSync transform accumulates in our CGContext (whose
-// release also crashes on Intel in CGColorTransformBaseCacheRelease). Using the
-// window's space additionally tags the image so the layer's GPU compositing is
-// an identity match. Rebuilds the cached colors and recreates the back buffer.
--(void)useColorSpace:(NSColorSpace *)ns {
-    if (ns == nil) { return; }
-    CGColorSpaceRef cg = ns.CGColorSpace;
-    if (cg == NULL) { return; }
-    if (_rgbColorSpace == cg) { return; }
-
-    _nsColorSpace = ns;
-    CGColorSpaceRelease(_rgbColorSpace);
-    _rgbColorSpace = CGColorSpaceRetain(cg);
-
-    cMode0 = [self colorsForPalette:palette_mode0];
-    cMono = [self colorsForPalette:palette_mono];
-    cColor1 = [self colorsForPalette:palette_color1];
-    cColor2 = [self colorsForPalette:palette_color2];
-
-    if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
-    firstRedraw = 1;
+    CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+    return [NSColor colorWithColorSpace:_nsColorSpace components:comps count:4];
 }
 
 -(id)defaults {
@@ -347,26 +320,20 @@ const float palette_color2[4][3] = {
     // the image to the layer, never drawing into AppKit's CGContext.
     self.wantsLayer = YES;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
-    // Start in sRGB; -useColorSpace: switches to the window's space once known.
-    _rgbColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    // Device RGB is an unmanaged color space: Core Graphics and Core Animation
+    // render it straight to the display without a ColorSync color transform. A
+    // *managed* space (sRGB or the window profile) forces CA to color match the
+    // layer contents to the display, and creating/releasing that transform
+    // crashes on Intel Macs (CGColorTransformBaseCacheAcquire/Release). Sharing
+    // the one space between the back buffer and every color also keeps the fills
+    // transform-free.
+    _rgbColorSpace = CGColorSpaceCreateDeviceRGB();
     _nsColorSpace = [[NSColorSpace alloc] initWithCGColorSpace:_rgbColorSpace];
     cMode0 = [self colorsForPalette:palette_mode0];
     cMono = [self colorsForPalette:palette_mono];
     cColor1 = [self colorsForPalette:palette_color1];
     cColor2 = [self colorsForPalette:palette_color2];
     return self;
-}
-
--(void)viewDidMoveToWindow {
-    [super viewDidMoveToWindow];
-    [self useColorSpace:self.window.colorSpace];
-    [self setNeedsDisplay:YES];
-}
-
--(void)viewDidChangeBackingProperties {
-    [super viewDidChangeBackingProperties];
-    [self useColorSpace:self.window.colorSpace];
-    [self setNeedsDisplay:YES];
 }
 
 - (void)dealloc {
