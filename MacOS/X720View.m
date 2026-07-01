@@ -14,6 +14,14 @@
 
     CFMutableBitVectorRef dirtyAddr;
     int firstRedraw;
+
+    // Cached NSColor objects, one array per palette (see getColor:palette:).
+    // Colors are created lazily in the sRGB color space to match the back
+    // buffer, so drawing needs no ColorSync color transform.
+    NSColor *cMode0[4];
+    NSColor *cMono[4];
+    NSColor *cColor1[4];
+    NSColor *cColor2[4];
 }
 - (void)ensureBackBuffer;
 - (void)blitBackBufferInRect:(NSRect)rect;
@@ -276,7 +284,27 @@ const float palette_color2[4][3] = {
 };
 
 -(NSColor *)getColor: (int)n palette: (const float[][3]) palette {
-    return [NSColor colorWithDeviceRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
+    // Pick the cache matching this palette. Using the sRGB color space (same as
+    // the back buffer) avoids the device->sRGB ColorSync transform whose cache
+    // release crashes on Intel Macs (CGColorTransformBaseCacheRelease). Caching
+    // also avoids re-allocating thousands of NSColor objects per drawRect:.
+    // Must be __strong: cMode0/... are arrays of strong refs. A plain NSColor**
+    // is __autoreleasing by default, so storing through it would NOT retain the
+    // color, leaving a dangling pointer in the cache (later crashing when that
+    // slot is reused, e.g. -[OS_dispatch_semaphore set]).
+    NSColor * __strong *cache = NULL;
+    if (palette == palette_mode0)       cache = cMode0;
+    else if (palette == palette_mono)   cache = cMono;
+    else if (palette == palette_color1) cache = cColor1;
+    else if (palette == palette_color2) cache = cColor2;
+
+    if (cache) {
+        if (cache[n] == nil) {
+            cache[n] = [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
+        }
+        return cache[n];
+    }
+    return [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
 }
 
 -(id)defaults {
@@ -450,14 +478,15 @@ const float palette_color2[4][3] = {
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
 
-            int nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
-            int nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
-            NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
-            NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
-
             if (redrawAll || [self isAddrDirty:i] || [self isAddrDirty:i+0x1000]) {
                 [self setAddrClean:i];
                 [self setAddrClean:i+0x1000];
+
+                int nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
+                int nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
+                NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
+                NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
+
                 for(int j=0; j<12;j++) {
                     uint8_t m = font8x12[b][j];
                     int yy = y + j;
