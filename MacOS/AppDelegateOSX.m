@@ -51,22 +51,22 @@
                     return;
                 }
 
-                [emulator restoreRam: data];
+                [self->emulator restoreRam: data];
                 
             } else if ([ext isEqualToString:@"lst"]) {
                 // Load a basic listing file
                 NSString *filename = url.path;
-                [emulator loadListing:filename];
+                [self->emulator loadListing:filename];
                 
             }  else if ([ext isEqualToString:@"cas"]) {
                 // Load a cas file
                 NSString *filename = url.path;
-                [emulator loadCasFile:filename];
+                [self->emulator loadCasFile:filename];
                 
             }  else if ([ext isEqualToString:@"bin"]) {
                 // Load a cas file
                 NSString *filename = url.path;
-                [emulator loadBinFile:filename];
+                [self->emulator loadBinFile:filename];
             }
         }
     }];
@@ -87,7 +87,7 @@
             NSURL *url = panel.URL;
             if (!url) { return; }
 
-            NSData *dataToWrite = [emulator dumpRam];
+            NSData *dataToWrite = [self->emulator dumpRam];
 
             NSError *writeError = nil;
             BOOL success = [dataToWrite writeToURL:url options:NSDataWritingAtomic error:&writeError];
