@@ -320,20 +320,28 @@ const float palette_color2[4][3] = {
     // the image to the layer, never drawing into AppKit's CGContext.
     self.wantsLayer = YES;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
-    // Device RGB is an unmanaged color space: Core Graphics and Core Animation
-    // render it straight to the display without a ColorSync color transform. A
-    // *managed* space (sRGB or the window profile) forces CA to color match the
-    // layer contents to the display, and creating/releasing that transform
-    // crashes on Intel Macs (CGColorTransformBaseCacheAcquire/Release). Sharing
-    // the one space between the back buffer and every color also keeps the fills
-    // transform-free.
-    _rgbColorSpace = CGColorSpaceCreateDeviceRGB();
-    _nsColorSpace = [[NSColorSpace alloc] initWithCGColorSpace:_rgbColorSpace];
+    // One sRGB space shared by the back buffer, every color, AND the window (see
+    // -viewDidMoveToWindow). When the window composites in the same space as the
+    // layer contents, Core Animation does an identity match and creates NO
+    // ColorSync color transform. Any mismatch forces CA to build a transform,
+    // and creating/releasing it crashes on Intel Macs
+    // (CGColorTransformBaseCacheAcquire/Release), especially with two windows
+    // driving the shared transform cache concurrently.
+    _nsColorSpace = [NSColorSpace sRGBColorSpace];
+    _rgbColorSpace = CGColorSpaceRetain(_nsColorSpace.CGColorSpace);
     cMode0 = [self colorsForPalette:palette_mode0];
     cMono = [self colorsForPalette:palette_mono];
     cColor1 = [self colorsForPalette:palette_color1];
     cColor2 = [self colorsForPalette:palette_color2];
     return self;
+}
+
+-(void)viewDidMoveToWindow {
+    [super viewDidMoveToWindow];
+    // Force the window to composite in our sRGB space so the layer contents
+    // (same space) need no color transform.
+    self.window.colorSpace = _nsColorSpace;
+    [self setNeedsDisplay:YES];
 }
 
 - (void)dealloc {
