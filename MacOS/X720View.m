@@ -14,10 +14,26 @@
 
     CFMutableBitVectorRef dirtyAddr;
     int firstRedraw;
+
+    // A single color space object shared by the back buffer AND all cached
+    // colors below. Sharing the exact same object is what lets CoreGraphics
+    // treat fills as an identity conversion and skip creating a ColorSync color
+    // transform. Two "sRGB" spaces created separately are NOT considered equal,
+    // so a transform would be built on every NSRectFill (thousands per frame),
+    // and churning that transform cache crashes on Intel Macs
+    // (CGColorTransformBaseCacheRelease).
+    CGColorSpaceRef _rgbColorSpace;
+    NSColorSpace *_nsColorSpace;
+
+    // Cached NSColor objects, one array per palette (see getColor:palette:).
+    // Built once in _nsColorSpace so drawing needs no color transform. Kept in
+    // NSArrays so the colors are reliably retained.
+    NSArray<NSColor *> *cMode0;
+    NSArray<NSColor *> *cMono;
+    NSArray<NSColor *> *cColor1;
+    NSArray<NSColor *> *cColor2;
 }
 - (void)ensureBackBuffer;
-- (void)clearBackBufferWithColor:(NSColor *)color;
-- (void)blitBackBufferInRect:(NSRect)rect;
 @end
 
 @implementation X720View
@@ -276,14 +292,97 @@ const float palette_color2[4][3] = {
     { 0.83, 0.50, 0.00 }   // ORANGE
 };
 
+// Build an NSArray of 4 colors from a palette. The palette values are defined
+// in the shared device RGB space (see -defaults), so fills need no color
+// transform.
+-(NSArray<NSColor *> *)colorsForPalette:(const float[][3])palette {
+    NSMutableArray<NSColor *> *colors = [NSMutableArray arrayWithCapacity:4];
+    for (int n = 0; n < 4; n++) {
+        CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+        [colors addObject:[NSColor colorWithColorSpace:_nsColorSpace components:comps count:4]];
+    }
+    return colors;
+}
+
 -(NSColor *)getColor: (int)n palette: (const float[][3]) palette {
-    return [NSColor colorWithDeviceRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
+    // Return the pre-built cached color for this palette (see -defaults).
+    if (palette == palette_mode0)       return cMode0[n];
+    else if (palette == palette_mono)   return cMono[n];
+    else if (palette == palette_color1) return cColor1[n];
+    else if (palette == palette_color2) return cColor2[n];
+    CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+    return [NSColor colorWithColorSpace:_nsColorSpace components:comps count:4];
 }
 
 -(id)defaults {
     firstRedraw = 1;
-    dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
+    // Layer-backed + updateLayer: we render into an offscreen bitmap and hand
+    // the image to the layer, never drawing into AppKit's CGContext.
+    self.wantsLayer = YES;
+    // One dirty bit per VRAM address (0x8000..0x97FF = 6144 bits). The capacity
+    // must be in BITS, and the count must be set explicitly: setting a bit past
+    // the count is out of bounds and corrupts the heap (it did on Intel, showing
+    // up later as an objc_msgSend crash on a clobbered CFRunLoop observer).
+    CFIndex dirtyBits = X720_VRAMEND - X720_VRAMSTART + 1;
+    dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, dirtyBits);
+    CFBitVectorSetCount(dirtyAddr, dirtyBits);
+    // sRGB fallback until the window's real color space is known. The back
+    // buffer, colors and layer contents all share one space; -useColorSpace:
+    // switches it to the window's space so CA's compositing is an identity
+    // match and creates NO ColorSync transform (whose creation/release crashes
+    // on Intel Macs: CGColorTransformBaseCacheAcquire/Release).
+    _nsColorSpace = [NSColorSpace sRGBColorSpace];
+    _rgbColorSpace = CGColorSpaceRetain(_nsColorSpace.CGColorSpace);
+    cMode0 = [self colorsForPalette:palette_mode0];
+    cMono = [self colorsForPalette:palette_mono];
+    cColor1 = [self colorsForPalette:palette_color1];
+    cColor2 = [self colorsForPalette:palette_color2];
     return self;
+}
+
+// Adopt the window's own color space for the back buffer and the cached colors.
+// We only READ window.colorSpace; SETTING it forces the window's titlebar
+// controls to re-render color-managed (NSImage lockFocus -> CGBitmapContextCreate
+// -> color transform), which crashes the same way. Matching the layer contents
+// to the window's space keeps CA compositing transform-free.
+-(void)useColorSpace:(NSColorSpace *)ns {
+    if (ns == nil) { return; }
+    CGColorSpaceRef cg = ns.CGColorSpace;
+    if (cg == NULL || cg == _rgbColorSpace) { return; }
+
+    _nsColorSpace = ns;
+    CGColorSpaceRelease(_rgbColorSpace);
+    _rgbColorSpace = CGColorSpaceRetain(cg);
+
+    cMode0 = [self colorsForPalette:palette_mode0];
+    cMono = [self colorsForPalette:palette_mono];
+    cColor1 = [self colorsForPalette:palette_color1];
+    cColor2 = [self colorsForPalette:palette_color2];
+
+    if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
+    firstRedraw = 1;
+}
+
+-(void)viewDidMoveToWindow {
+    [super viewDidMoveToWindow];
+    // Serialize drawing on the main thread to avoid concurrent access to the
+    // ColorSync transform cache (crashes on Intel).
+    self.window.allowsConcurrentViewDrawing = NO;
+    [self useColorSpace:self.window.colorSpace];
+    [self setNeedsDisplay:YES];
+}
+
+-(void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    [self useColorSpace:self.window.colorSpace];
+    [self setNeedsDisplay:YES];
+}
+
+- (void)dealloc {
+    // ARC releases the object ivars; only the CF/CG objects are manual.
+    if (dirtyAddr) { CFRelease(dirtyAddr); }
+    if (_backBufferCG) { CGContextRelease(_backBufferCG); }
+    if (_rgbColorSpace) { CGColorSpaceRelease(_rgbColorSpace); }
 }
 
 -(id)init {
@@ -334,45 +433,24 @@ const float palette_color2[4][3] = {
     }
     if (needsNew) {
         if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
-        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        // Use the shared color space so fills with the cached colors (built in
+        // the same space) need no ColorSync transform.
         size_t bitsPerComponent = 8;
         size_t bytesPerRow = 0; // let CoreGraphics choose
         CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedFirst;
         info |= kCGBitmapByteOrder32Little; // BGRA premultiplied
-        _backBufferCG = CGBitmapContextCreate(NULL, width, height, bitsPerComponent, bytesPerRow, cs, info);
-        CGColorSpaceRelease(cs);
+        _backBufferCG = CGBitmapContextCreate(NULL, width, height, bitsPerComponent, bytesPerRow, _rgbColorSpace, info);
     }
 }
 
-- (void)clearBackBufferWithColor:(NSColor *)color {
-    if (_backBufferCG == NULL) { return; }
-    NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-    [NSGraphicsContext saveGraphicsState];
-    [NSGraphicsContext setCurrentContext:ctx];
-    [color setFill];
-    NSRectFill(NSMakeRect(0, 0, CGBitmapContextGetWidth(_backBufferCG), CGBitmapContextGetHeight(_backBufferCG)));
-    [NSGraphicsContext restoreGraphicsState];
-}
-
-- (void)blitBackBufferInRect:(NSRect)rect {
-    if (_backBufferCG == NULL) { return; }
-    CGImageRef img = CGBitmapContextCreateImage(_backBufferCG);
-    if (img) {
-        NSGraphicsContext *viewCtx = [NSGraphicsContext currentContext];
-        CGContextRef cg = viewCtx.CGContext;
-        // Respect flipped coordinates by drawing directly in rect
-        CGContextSaveGState(cg);
-        if (self.isFlipped) {
-            // Flip to match AppKit's flipped coordinates
-            CGContextTranslateCTM(cg, 0, rect.size.height);
-            CGContextScaleCTM(cg, 1, -1);
-            CGContextDrawImage(cg, CGRectMake(rect.origin.x, 0, rect.size.width, rect.size.height), img);
-        } else {
-            CGContextDrawImage(cg, rect, img);
-        }
-        CGContextRestoreGState(cg);
-        CGImageRelease(img);
-    }
+// Draw by handing the back buffer image to the layer instead of blitting into
+// the AppKit-provided drawing context. Core Animation composites (and color
+// matches) the image on the GPU, so no ColorSync color transform is ever
+// created in a CPU CGContext. That avoids the Intel crash on context finalize
+// (CGContextDelegateFinalize -> CGColorTransformBaseCacheRelease), which fired
+// when a transform accumulated by CGContextDrawImage was released.
+- (BOOL)wantsUpdateLayer {
+    return YES;
 }
 
 -(void)setState:(pX07State)aState {
@@ -403,7 +481,7 @@ const float palette_color2[4][3] = {
     return CFBitVectorGetBitAtIndex(dirtyAddr, addr);
 }
 
-- (void)drawRect:(NSRect)dirtyRect {
+- (void)updateLayer {
     [self ensureBackBuffer];
 
     NSColor *borderColor;
@@ -434,23 +512,21 @@ const float palette_color2[4][3] = {
         firstRedraw = 0;
     }
 
+    NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:ctx];
+    
     if (redrawAll) {
-        [self clearBackBufferWithColor:borderColor];
-
-        NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
-
+        // Fill the whole window with borderColor
+        [borderColor setFill];
+        NSRectFill(NSMakeRect(0, 0, CGBitmapContextGetWidth(_backBufferCG), CGBitmapContextGetHeight(_backBufferCG)));
+        
         // Fill display area with background color in back buffer
-        NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-        [NSGraphicsContext saveGraphicsState];
-        [NSGraphicsContext setCurrentContext:ctx];
+        NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
         [backgroundColor setFill];
         NSRectFill(displayRect);
-        [NSGraphicsContext restoreGraphicsState];
     }
 
-    NSGraphicsContext *bbCtx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-    [NSGraphicsContext saveGraphicsState];
-    [NSGraphicsContext setCurrentContext:bbCtx];
 
     NSRect pixel;
     int x = 0;
@@ -464,14 +540,15 @@ const float palette_color2[4][3] = {
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
 
-            int nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
-            int nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
-            NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
-            NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
-
             if (redrawAll || [self isAddrDirty:i] || [self isAddrDirty:i+0x1000]) {
                 [self setAddrClean:i];
                 [self setAddrClean:i+0x1000];
+
+                int nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
+                int nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
+                NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
+                NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
+
                 for(int j=0; j<12;j++) {
                     uint8_t m = font8x12[b][j];
                     int yy = y + j;
@@ -570,8 +647,15 @@ const float palette_color2[4][3] = {
     }
 
     [NSGraphicsContext restoreGraphicsState];
-    // Composite back buffer to the view
-    [self blitBackBufferInRect:self.bounds];
+
+    // Hand the rendered image to the layer (GPU composited, no CPU color
+    // transform). The image's memory scanline 0 is the top, so this matches the
+    // orientation the previous CGContextDrawImage blit produced.
+    CGImageRef img = CGBitmapContextCreateImage(_backBufferCG);
+    if (img) {
+        self.layer.contents = (__bridge id)img;
+        CGImageRelease(img);
+    }
 }
 
 - (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
