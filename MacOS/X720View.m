@@ -16,7 +16,6 @@
     int firstRedraw;
 }
 - (void)ensureBackBuffer;
-- (void)clearBackBufferWithColor:(NSColor *)color;
 - (void)blitBackBufferInRect:(NSRect)rect;
 @end
 
@@ -343,16 +342,6 @@ const float palette_color2[4][3] = {
     }
 }
 
-- (void)clearBackBufferWithColor:(NSColor *)color {
-    if (_backBufferCG == NULL) { return; }
-    NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-    [NSGraphicsContext saveGraphicsState];
-    [NSGraphicsContext setCurrentContext:ctx];
-    [color setFill];
-    NSRectFill(NSMakeRect(0, 0, CGBitmapContextGetWidth(_backBufferCG), CGBitmapContextGetHeight(_backBufferCG)));
-    [NSGraphicsContext restoreGraphicsState];
-}
-
 - (void)blitBackBufferInRect:(NSRect)rect {
     if (_backBufferCG == NULL) { return; }
     CGImageRef img = CGBitmapContextCreateImage(_backBufferCG);
@@ -433,23 +422,21 @@ const float palette_color2[4][3] = {
         firstRedraw = 0;
     }
 
+    NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:ctx];
+    
     if (redrawAll) {
-        [self clearBackBufferWithColor:borderColor];
-
-        NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
-
+        // Fill the whole window with borderColor
+        [borderColor setFill];
+        NSRectFill(NSMakeRect(0, 0, CGBitmapContextGetWidth(_backBufferCG), CGBitmapContextGetHeight(_backBufferCG)));
+        
         // Fill display area with background color in back buffer
-        NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-        [NSGraphicsContext saveGraphicsState];
-        [NSGraphicsContext setCurrentContext:ctx];
+        NSRect displayRect = CGRectMake(X720_BORDER_X, X720_BORDER_Y, X720_PIXELS_WIDTH*X720_PIXELS_SIZE, X720_PIXELS_HEIGHT*X720_PIXELS_SIZE);
         [backgroundColor setFill];
         NSRectFill(displayRect);
-        [NSGraphicsContext restoreGraphicsState];
     }
 
-    NSGraphicsContext *bbCtx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
-    [NSGraphicsContext saveGraphicsState];
-    [NSGraphicsContext setCurrentContext:bbCtx];
 
     NSRect pixel;
     int x = 0;
