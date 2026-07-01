@@ -15,11 +15,19 @@
     CFMutableBitVectorRef dirtyAddr;
     int firstRedraw;
 
+    // A single color space object shared by the back buffer AND all cached
+    // colors below. Sharing the exact same object is what lets CoreGraphics
+    // treat fills as an identity conversion and skip creating a ColorSync color
+    // transform. Two "sRGB" spaces created separately are NOT considered equal,
+    // so a transform would be built on every NSRectFill (thousands per frame),
+    // and churning that transform cache crashes on Intel Macs
+    // (CGColorTransformBaseCacheRelease).
+    CGColorSpaceRef _rgbColorSpace;
+    NSColorSpace *_nsColorSpace;
+
     // Cached NSColor objects, one array per palette (see getColor:palette:).
-    // Colors are created once in the sRGB color space to match the back buffer,
-    // so drawing needs no ColorSync color transform. Kept in NSArrays so the
-    // colors are reliably retained (a C array of object pointers is not managed
-    // by ARC when accessed through an aliasing pointer).
+    // Built once in _nsColorSpace so drawing needs no color transform. Kept in
+    // NSArrays so the colors are reliably retained.
     NSArray<NSColor *> *cMode0;
     NSArray<NSColor *> *cMono;
     NSArray<NSColor *> *cColor1;
@@ -285,13 +293,13 @@ const float palette_color2[4][3] = {
     { 0.83, 0.50, 0.00 }   // ORANGE
 };
 
-// Build an NSArray of 4 sRGB colors from a palette. Using the sRGB color space
-// (same as the back buffer) avoids the device->sRGB ColorSync transform whose
-// cache release crashes on Intel Macs (CGColorTransformBaseCacheRelease).
-+(NSArray<NSColor *> *)colorsForPalette:(const float[][3])palette {
+// Build an NSArray of 4 colors from a palette, in _nsColorSpace (the same color
+// space as the back buffer) so drawing needs no ColorSync color transform.
+-(NSArray<NSColor *> *)colorsForPalette:(const float[][3])palette {
     NSMutableArray<NSColor *> *colors = [NSMutableArray arrayWithCapacity:4];
     for (int n = 0; n < 4; n++) {
-        [colors addObject:[NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1]];
+        CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+        [colors addObject:[NSColor colorWithColorSpace:_nsColorSpace components:comps count:4]];
     }
     return colors;
 }
@@ -302,23 +310,28 @@ const float palette_color2[4][3] = {
     else if (palette == palette_mono)   return cMono[n];
     else if (palette == palette_color1) return cColor1[n];
     else if (palette == palette_color2) return cColor2[n];
-    return [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
+    CGFloat comps[4] = { palette[n][0], palette[n][1], palette[n][2], 1.0 };
+    return [NSColor colorWithColorSpace:_nsColorSpace components:comps count:4];
 }
 
 -(id)defaults {
     firstRedraw = 1;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
-    cMode0 = [X720View colorsForPalette:palette_mode0];
-    cMono = [X720View colorsForPalette:palette_mono];
-    cColor1 = [X720View colorsForPalette:palette_color1];
-    cColor2 = [X720View colorsForPalette:palette_color2];
+    // One shared sRGB color space for the back buffer and every cached color.
+    _rgbColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    _nsColorSpace = [[NSColorSpace alloc] initWithCGColorSpace:_rgbColorSpace];
+    cMode0 = [self colorsForPalette:palette_mode0];
+    cMono = [self colorsForPalette:palette_mono];
+    cColor1 = [self colorsForPalette:palette_color1];
+    cColor2 = [self colorsForPalette:palette_color2];
     return self;
 }
 
 - (void)dealloc {
-    // ARC releases the NSArray ivars; only the CF/CG objects are manual.
+    // ARC releases the object ivars; only the CF/CG objects are manual.
     if (dirtyAddr) { CFRelease(dirtyAddr); }
     if (_backBufferCG) { CGContextRelease(_backBufferCG); }
+    if (_rgbColorSpace) { CGColorSpaceRelease(_rgbColorSpace); }
 }
 
 -(id)init {
@@ -369,12 +382,12 @@ const float palette_color2[4][3] = {
     }
     if (needsNew) {
         if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
-        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        // Use the shared color space so fills with the cached colors (built in
+        // the same space) need no ColorSync transform.
         size_t bitsPerComponent = 8;
         size_t bytesPerRow = 0; // let CoreGraphics choose
         CGBitmapInfo info = kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little; // BGRA premultiplied
-        _backBufferCG = CGBitmapContextCreate(NULL, width, height, bitsPerComponent, bytesPerRow, cs, info);
-        CGColorSpaceRelease(cs);
+        _backBufferCG = CGBitmapContextCreate(NULL, width, height, bitsPerComponent, bytesPerRow, _rgbColorSpace, info);
     }
 }
 
