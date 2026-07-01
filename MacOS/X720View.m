@@ -320,13 +320,11 @@ const float palette_color2[4][3] = {
     // the image to the layer, never drawing into AppKit's CGContext.
     self.wantsLayer = YES;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
-    // One sRGB space shared by the back buffer, every color, AND the window (see
-    // -viewDidMoveToWindow). When the window composites in the same space as the
-    // layer contents, Core Animation does an identity match and creates NO
-    // ColorSync color transform. Any mismatch forces CA to build a transform,
-    // and creating/releasing it crashes on Intel Macs
-    // (CGColorTransformBaseCacheAcquire/Release), especially with two windows
-    // driving the shared transform cache concurrently.
+    // sRGB fallback until the window's real color space is known. The back
+    // buffer, colors and layer contents all share one space; -useColorSpace:
+    // switches it to the window's space so CA's compositing is an identity
+    // match and creates NO ColorSync transform (whose creation/release crashes
+    // on Intel Macs: CGColorTransformBaseCacheAcquire/Release).
     _nsColorSpace = [NSColorSpace sRGBColorSpace];
     _rgbColorSpace = CGColorSpaceRetain(_nsColorSpace.CGColorSpace);
     cMode0 = [self colorsForPalette:palette_mode0];
@@ -336,11 +334,38 @@ const float palette_color2[4][3] = {
     return self;
 }
 
+// Adopt the window's own color space for the back buffer and the cached colors.
+// We only READ window.colorSpace; SETTING it forces the window's titlebar
+// controls to re-render color-managed (NSImage lockFocus -> CGBitmapContextCreate
+// -> color transform), which crashes the same way. Matching the layer contents
+// to the window's space keeps CA compositing transform-free.
+-(void)useColorSpace:(NSColorSpace *)ns {
+    if (ns == nil) { return; }
+    CGColorSpaceRef cg = ns.CGColorSpace;
+    if (cg == NULL || cg == _rgbColorSpace) { return; }
+
+    _nsColorSpace = ns;
+    CGColorSpaceRelease(_rgbColorSpace);
+    _rgbColorSpace = CGColorSpaceRetain(cg);
+
+    cMode0 = [self colorsForPalette:palette_mode0];
+    cMono = [self colorsForPalette:palette_mono];
+    cColor1 = [self colorsForPalette:palette_color1];
+    cColor2 = [self colorsForPalette:palette_color2];
+
+    if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
+    firstRedraw = 1;
+}
+
 -(void)viewDidMoveToWindow {
     [super viewDidMoveToWindow];
-    // Force the window to composite in our sRGB space so the layer contents
-    // (same space) need no color transform.
-    self.window.colorSpace = _nsColorSpace;
+    [self useColorSpace:self.window.colorSpace];
+    [self setNeedsDisplay:YES];
+}
+
+-(void)viewDidChangeBackingProperties {
+    [super viewDidChangeBackingProperties];
+    [self useColorSpace:self.window.colorSpace];
     [self setNeedsDisplay:YES];
 }
 
