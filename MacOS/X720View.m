@@ -337,7 +337,8 @@ const float palette_color2[4][3] = {
         CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
         size_t bitsPerComponent = 8;
         size_t bytesPerRow = 0; // let CoreGraphics choose
-        CGBitmapInfo info = kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little; // BGRA premultiplied
+        CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedFirst;
+        info |= kCGBitmapByteOrder32Little; // BGRA premultiplied
         _backBufferCG = CGBitmapContextCreate(NULL, width, height, bitsPerComponent, bytesPerRow, cs, info);
         CGColorSpaceRelease(cs);
     }
