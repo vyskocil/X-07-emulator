@@ -34,7 +34,6 @@
     NSArray<NSColor *> *cColor2;
 }
 - (void)ensureBackBuffer;
-- (void)blitBackBufferInRect:(NSRect)rect;
 @end
 
 @implementation X720View
@@ -317,11 +316,12 @@ const float palette_color2[4][3] = {
     return [c colorUsingColorSpace:_nsColorSpace] ?: c;
 }
 
-// Adopt a color space for the back buffer and every cached color. Using the
-// window's own color space makes the final CGContextDrawImage blit an identity
-// conversion, so no ColorSync transform is created per frame (its churn crashes
-// on Intel Macs in CGColorTransformBaseCacheRelease). Rebuilds the cached
-// colors and forces the back buffer to be recreated in the new space.
+// Adopt a color space for the back buffer and every cached color. Matching the
+// colors to the back buffer's space keeps the per-pixel fills as identity
+// conversions, so no ColorSync transform accumulates in our CGContext (whose
+// release also crashes on Intel in CGColorTransformBaseCacheRelease). Using the
+// window's space additionally tags the image so the layer's GPU compositing is
+// an identity match. Rebuilds the cached colors and recreates the back buffer.
 -(void)useColorSpace:(NSColorSpace *)ns {
     if (ns == nil) { return; }
     CGColorSpaceRef cg = ns.CGColorSpace;
@@ -343,6 +343,9 @@ const float palette_color2[4][3] = {
 
 -(id)defaults {
     firstRedraw = 1;
+    // Layer-backed + updateLayer: we render into an offscreen bitmap and hand
+    // the image to the layer, never drawing into AppKit's CGContext.
+    self.wantsLayer = YES;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
     // Start in sRGB; -useColorSpace: switches to the window's space once known.
     _rgbColorSpace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -430,25 +433,14 @@ const float palette_color2[4][3] = {
     }
 }
 
-- (void)blitBackBufferInRect:(NSRect)rect {
-    if (_backBufferCG == NULL) { return; }
-    CGImageRef img = CGBitmapContextCreateImage(_backBufferCG);
-    if (img) {
-        NSGraphicsContext *viewCtx = [NSGraphicsContext currentContext];
-        CGContextRef cg = viewCtx.CGContext;
-        // Respect flipped coordinates by drawing directly in rect
-        CGContextSaveGState(cg);
-        if (self.isFlipped) {
-            // Flip to match AppKit's flipped coordinates
-            CGContextTranslateCTM(cg, 0, rect.size.height);
-            CGContextScaleCTM(cg, 1, -1);
-            CGContextDrawImage(cg, CGRectMake(rect.origin.x, 0, rect.size.width, rect.size.height), img);
-        } else {
-            CGContextDrawImage(cg, rect, img);
-        }
-        CGContextRestoreGState(cg);
-        CGImageRelease(img);
-    }
+// Draw by handing the back buffer image to the layer instead of blitting into
+// the AppKit-provided drawing context. Core Animation composites (and color
+// matches) the image on the GPU, so no ColorSync color transform is ever
+// created in a CPU CGContext. That avoids the Intel crash on context finalize
+// (CGContextDelegateFinalize -> CGColorTransformBaseCacheRelease), which fired
+// when a transform accumulated by CGContextDrawImage was released.
+- (BOOL)wantsUpdateLayer {
+    return YES;
 }
 
 -(void)setState:(pX07State)aState {
@@ -479,7 +471,7 @@ const float palette_color2[4][3] = {
     return CFBitVectorGetBitAtIndex(dirtyAddr, addr);
 }
 
-- (void)drawRect:(NSRect)dirtyRect {
+- (void)updateLayer {
     [self ensureBackBuffer];
 
     NSColor *borderColor;
@@ -645,8 +637,15 @@ const float palette_color2[4][3] = {
     }
 
     [NSGraphicsContext restoreGraphicsState];
-    // Composite back buffer to the view
-    [self blitBackBufferInRect:self.bounds];
+
+    // Hand the rendered image to the layer (GPU composited, no CPU color
+    // transform). The image's memory scanline 0 is the top, so this matches the
+    // orientation the previous CGContextDrawImage blit produced.
+    CGImageRef img = CGBitmapContextCreateImage(_backBufferCG);
+    if (img) {
+        self.layer.contents = (__bridge id)img;
+        CGImageRelease(img);
+    }
 }
 
 - (void)resizeSubviewsWithOldSize:(NSSize)oldSize {
