@@ -16,12 +16,14 @@
     int firstRedraw;
 
     // Cached NSColor objects, one array per palette (see getColor:palette:).
-    // Colors are created lazily in the sRGB color space to match the back
-    // buffer, so drawing needs no ColorSync color transform.
-    NSColor *cMode0[4];
-    NSColor *cMono[4];
-    NSColor *cColor1[4];
-    NSColor *cColor2[4];
+    // Colors are created once in the sRGB color space to match the back buffer,
+    // so drawing needs no ColorSync color transform. Kept in NSArrays so the
+    // colors are reliably retained (a C array of object pointers is not managed
+    // by ARC when accessed through an aliasing pointer).
+    NSArray<NSColor *> *cMode0;
+    NSArray<NSColor *> *cMono;
+    NSArray<NSColor *> *cColor1;
+    NSArray<NSColor *> *cColor2;
 }
 - (void)ensureBackBuffer;
 - (void)blitBackBufferInRect:(NSRect)rect;
@@ -283,33 +285,33 @@ const float palette_color2[4][3] = {
     { 0.83, 0.50, 0.00 }   // ORANGE
 };
 
--(NSColor *)getColor: (int)n palette: (const float[][3]) palette {
-    // Pick the cache matching this palette. Using the sRGB color space (same as
-    // the back buffer) avoids the device->sRGB ColorSync transform whose cache
-    // release crashes on Intel Macs (CGColorTransformBaseCacheRelease). Caching
-    // also avoids re-allocating thousands of NSColor objects per drawRect:.
-    // Must be __strong: cMode0/... are arrays of strong refs. A plain NSColor**
-    // is __autoreleasing by default, so storing through it would NOT retain the
-    // color, leaving a dangling pointer in the cache (later crashing when that
-    // slot is reused, e.g. -[OS_dispatch_semaphore set]).
-    NSColor * __strong *cache = NULL;
-    if (palette == palette_mode0)       cache = cMode0;
-    else if (palette == palette_mono)   cache = cMono;
-    else if (palette == palette_color1) cache = cColor1;
-    else if (palette == palette_color2) cache = cColor2;
-
-    if (cache) {
-        if (cache[n] == nil) {
-            cache[n] = [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
-        }
-        return cache[n];
+// Build an NSArray of 4 sRGB colors from a palette. Using the sRGB color space
+// (same as the back buffer) avoids the device->sRGB ColorSync transform whose
+// cache release crashes on Intel Macs (CGColorTransformBaseCacheRelease).
++(NSArray<NSColor *> *)colorsForPalette:(const float[][3])palette {
+    NSMutableArray<NSColor *> *colors = [NSMutableArray arrayWithCapacity:4];
+    for (int n = 0; n < 4; n++) {
+        [colors addObject:[NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1]];
     }
+    return colors;
+}
+
+-(NSColor *)getColor: (int)n palette: (const float[][3]) palette {
+    // Return the pre-built cached color for this palette (see -defaults).
+    if (palette == palette_mode0)       return cMode0[n];
+    else if (palette == palette_mono)   return cMono[n];
+    else if (palette == palette_color1) return cColor1[n];
+    else if (palette == palette_color2) return cColor2[n];
     return [NSColor colorWithSRGBRed:palette[n][0] green:palette[n][1] blue:palette[n][2] alpha:1];
 }
 
 -(id)defaults {
     firstRedraw = 1;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
+    cMode0 = [X720View colorsForPalette:palette_mode0];
+    cMono = [X720View colorsForPalette:palette_mono];
+    cColor1 = [X720View colorsForPalette:palette_color1];
+    cColor2 = [X720View colorsForPalette:palette_color2];
     return self;
 }
 
