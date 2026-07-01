@@ -359,6 +359,9 @@ const float palette_color2[4][3] = {
 
 -(void)viewDidMoveToWindow {
     [super viewDidMoveToWindow];
+    // Serialize drawing on the main thread to avoid concurrent access to the
+    // ColorSync transform cache (crashes on Intel).
+    self.window.allowsConcurrentViewDrawing = NO;
     [self useColorSpace:self.window.colorSpace];
     [self setNeedsDisplay:YES];
 }

@@ -13,6 +13,11 @@
 @synthesize window;
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
+    // Serialize all view drawing on the main thread. Concurrent view drawing
+    // lets AppKit touch the (non thread-safe on Intel) ColorSync transform
+    // cache from several threads at once, which crashes on Intel Macs
+    // (CGColorTransformBaseCacheAcquire/Release).
+    self.window.allowsConcurrentViewDrawing = NO;
 	[emulator start];
 }
 
