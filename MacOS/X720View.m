@@ -319,7 +319,13 @@ const float palette_color2[4][3] = {
     // Layer-backed + updateLayer: we render into an offscreen bitmap and hand
     // the image to the layer, never drawing into AppKit's CGContext.
     self.wantsLayer = YES;
-    dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
+    // One dirty bit per VRAM address (0x8000..0x97FF = 6144 bits). The capacity
+    // must be in BITS, and the count must be set explicitly: setting a bit past
+    // the count is out of bounds and corrupts the heap (it did on Intel, showing
+    // up later as an objc_msgSend crash on a clobbered CFRunLoop observer).
+    CFIndex dirtyBits = X720_VRAMEND - X720_VRAMSTART + 1;
+    dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, dirtyBits);
+    CFBitVectorSetCount(dirtyAddr, dirtyBits);
     // sRGB fallback until the window's real color space is known. The back
     // buffer, colors and layer contents all share one space; -useColorSpace:
     // switches it to the window's space so CA's compositing is an identity
