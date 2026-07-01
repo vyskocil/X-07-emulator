@@ -308,11 +308,24 @@ const float palette_color2[4][3] = {
 -(id)defaults {
     firstRedraw = 1;
     dirtyAddr = CFBitVectorCreateMutable(kCFAllocatorDefault, 6*1024/8);
-    cMode0 = [X720View colorsForPalette:palette_mode0];
-    cMono = [X720View colorsForPalette:palette_mono];
-    cColor1 = [X720View colorsForPalette:palette_color1];
-    cColor2 = [X720View colorsForPalette:palette_color2];
+    // This target is built without ARC (MRC), so the autoreleased arrays must
+    // be retained explicitly or they would be freed at the next pool drain,
+    // leaving dangling cache pointers.
+    cMode0 = [[X720View colorsForPalette:palette_mode0] retain];
+    cMono = [[X720View colorsForPalette:palette_mono] retain];
+    cColor1 = [[X720View colorsForPalette:palette_color1] retain];
+    cColor2 = [[X720View colorsForPalette:palette_color2] retain];
     return self;
+}
+
+- (void)dealloc {
+    [cMode0 release];
+    [cMono release];
+    [cColor1 release];
+    [cColor2 release];
+    if (dirtyAddr) { CFRelease(dirtyAddr); }
+    if (_backBufferCG) { CGContextRelease(_backBufferCG); }
+    [super dealloc];
 }
 
 -(id)init {
