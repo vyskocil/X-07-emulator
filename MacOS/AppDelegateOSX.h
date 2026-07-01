@@ -11,7 +11,7 @@
 #import "Emul.h"
 
 @interface AppDelegateOSX : NSObject <NSApplicationDelegate> {
-    NSWindow *window;
+    __unsafe_unretained NSWindow *window;
 	IBOutlet Emul *emulator;
 }
 
