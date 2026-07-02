@@ -238,6 +238,7 @@ void SystemCmd(int);
 void StickKey(int, int);
 void StrigKey(int);
 void Strig1Key(int);
+void SendFuncKey(int n);
 
 void GrphMode(void);
 

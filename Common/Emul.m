@@ -422,7 +422,7 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 }
 
 -(void) sendFuncKey:(int)n {
-	
+    SendFuncKey(n);
 }
 
 -(int)isShiftPressed {

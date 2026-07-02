@@ -608,6 +608,29 @@ void T6834ClearKeyBuf(void){
     T6834PokeW(T6834KEYBUFEND, T6834KEYBUF);
 }
 
+void SendFuncKey(int n) {
+    T6834 *p=&X07.T6834;
+    int i=3;
+    uint8_t c;
+    
+    n--;
+    int base = n<6 ? T6834UDK1 : T6834UDK7;
+    if (n>=6) {
+        n -= 6;
+    }
+
+    if (p->clickOn) {
+        (*PlayClicCallback)();
+    }
+    
+    do {
+        c=T6834Peek((uint16_t)(base+0x2A*n + i++));
+        if(c){
+            T6834PutKeyInBuf(c);
+        }
+    } while(c || i>=0x2A);
+}
+
 __inline static void DrawChrFnt(uint8_t font[8], int x, int y){
 	int i,j,xx=x*6,yy=y*8;
 	uint8_t m;
@@ -1039,9 +1062,13 @@ static void T6834TimeSet(void){
 static void T6834UDKWrite(void){
 	T6834 *p=&X07.T6834;
 	uint8_t k=p->BufIn[1]-1;
+    int base = k<6 ? T6834UDK1 : T6834UDK7;
+    if (k>=6) {
+        k -= 6;
+    }
 	int i=2;
 	do {
-		T6834Poke((uint16_t)(T6834UDK+0x2A*k+i-2), p->BufIn[i]);
+		T6834Poke((uint16_t)(base+0x2A*k+i-2), p->BufIn[i]);
 	} while(p->BufIn[i++]);
     if (p->udkOn){
         DrawUDK();
@@ -1053,9 +1080,13 @@ static void T6834UDKWrite(void){
 static void T6834UDKRead(void){
 	T6834 *p=&X07.T6834;
 	uint8_t k=p->BufIn[1]-1;
+    int base = k<6 ? T6834UDK1 : T6834UDK7;
+    if (k>=6) {
+        k -= 6;
+    }
 	int i=0;
 	do {
-		p->BufOut[i]=T6834Peek((uint16_t)(T6834UDK+0x2A*k+i));
+		p->BufOut[i]=T6834Peek((uint16_t)(base+0x2A*k+i));
 	} while(p->BufOut[i++]);
     p->BufOut[i] = '\0';
 	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
@@ -1220,7 +1251,7 @@ static void T6834ClickOff(void) {
 }
 
 /*
- * Click off (0x39)
+ * Click on (0x39)
  */
 static void T6834ClickOn(void) {
     T6834 *p=&X07.T6834;
