@@ -125,6 +125,7 @@ typedef struct _T6834 {
     uint8_t lcdOn;      // 1=LCD is switched ON
     uint8_t drawUDK;    // 1=UDK are displayed on the 4th LCD line
     uint8_t udkOn;
+    uint8_t spOn;       // 1=Start program is ON
 } T6834;
 
 typedef struct _X720 {

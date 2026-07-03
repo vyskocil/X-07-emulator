@@ -68,6 +68,8 @@ static void T6834ShowUDK(void);
 static void T6834HideUDK(void);
 static void T6834UDKOn(void);
 static void T6834UDKOff(void);
+static void T6834SpOn(void);
+static void T6834SpOff(void);
 
 /* Arrow keys
  * none         : 0
@@ -127,8 +129,8 @@ static T6834Op T6834Ops[] = {
 	{1,0,"UDC Init",T6834UDCInit},              // 0x1C
 	{-1,0,"Write Start Program",T6834SPWrite},  // 0x1D
 	{-1,0,"Write SP Cont",T6834Default},        // 0x1E
-	{1,0,"SP On",T6834Default},                 // 0x1F
-	{1,0,"SP Off",T6834Default},                // 0X20
+	{1,0,"SP On",T6834SpOn},                    // 0x1F
+	{1,0,"SP Off",T6834SpOff},                  // 0X20
 	{1,-1,"SP Read",T6834SPRead},               // 0x21
 	{1,1,"On State",T6834OnState},              // 0x22
 	{1,0,"Off Request",T6834OffRequest},        // 0x23
@@ -1031,8 +1033,8 @@ static void T6834TimeCall(void){
 	now = mktime(tm)+3600;
 	tm = gmtime(&now);
 	
-	p->BufOut[0] = tm->tm_year / 256;
-	p->BufOut[1] = tm->tm_year % 256;
+	p->BufOut[0] = tm->tm_year >> 8;
+	p->BufOut[1] = tm->tm_year & 0xFF;
 	p->BufOut[2] = tm->tm_mon + 1;
 	p->BufOut[3] = tm->tm_mday;
 	p->BufOut[4] = ~(0x40>>(tm->tm_wday));
@@ -1047,12 +1049,12 @@ static void T6834TimeCall(void){
 static void T6834TimeSet(void){
 	T6834 *p=&X07.T6834;
 	struct tm tm;
-	tm.tm_sec =p->BufIn[1];
-	tm.tm_min =p->BufIn[2];
-	tm.tm_hour=p->BufIn[3];
-	tm.tm_mday =p->BufIn[5];
-	tm.tm_mon =p->BufIn[6];
-	tm.tm_year =p->BufIn[7]*256+p->BufIn[8];
+	tm.tm_sec = p->BufIn[1];
+	tm.tm_min = p->BufIn[2];
+	tm.tm_hour = p->BufIn[3];
+	tm.tm_mday = p->BufIn[5];
+	tm.tm_mon = p->BufIn[6];
+	tm.tm_year = p->BufIn[7] + p->BufIn[8]*256;
 	p->RefTime = mktime(&tm);
 	sprintf(DebugBuffer, "T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n", 
 			T6834Ops[p->BufIn[0]].descr, tm.tm_mday, tm.tm_mon, tm.tm_year,
@@ -1070,7 +1072,7 @@ static void T6834UDKWrite(void){
 	do {
 		T6834Poke((uint16_t)(base+0x2A*k+i-2), p->BufIn[i]);
 	} while(p->BufIn[i++]);
-    if (p->udkOn){
+    if (p->drawUDK){
         DrawUDK();
     }
 	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
@@ -1298,11 +1300,31 @@ static void T6834UDKOn(void) {
 }
 
 /*
- * UDK off (0x18)
+ * UDK off (0x19)
  */
 static void T6834UDKOff(void) {
     T6834 *p=&X07.T6834;
     p->udkOn = 0;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * SP on (0x1F)
+ */
+static void T6834SpOn(void) {
+    T6834 *p=&X07.T6834;
+    p->spOn = 1;
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * SP off (0x20)
+ */
+static void T6834SpOff(void) {
+    T6834 *p=&X07.T6834;
+    p->spOn = 0;
     sprintf(DebugBuffer, "T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
@@ -1447,7 +1469,8 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             // The CPU is sending data to the T6834 through the 0xF1 port
             if (Value & 0x02) {
-                DebugStr = T6834DataSend();
+                DebugStr = strdup(T6834DataSend());
+                DebugBuffer[0] = 0;
             }
             
             //if (Value & 0x04) {
@@ -2157,7 +2180,7 @@ void KeyPressed(int chr){
 void ShiftState(int pressed){
     T6834 *p=&X07.T6834;
     p->shift = pressed;
-    if (p->udkOn) {
+    if (p->drawUDK) {
         DrawUDK();
     }
 }
