@@ -109,7 +109,9 @@ typedef struct _T6834 {
     uint8_t OutF7;
     int SystemCmd;
     int CursorX, CursorY, CursorBlinkCpt;
-    time_t RefTime;
+    time_t BootTime;
+    struct tm RefTime;
+    struct tm TmpTime;
     uint8_t lockKeys;
     uint8_t repeatKeys; // 1=auto repeat is on
     uint8_t clickOn;    // 1=keyboard emit click sound

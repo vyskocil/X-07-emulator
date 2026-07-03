@@ -70,6 +70,8 @@ static void T6834UDKOn(void);
 static void T6834UDKOff(void);
 static void T6834SpOn(void);
 static void T6834SpOff(void);
+static void T6834TimeCheck(void);
+static void T6834DayOfWeek(void);
 
 /* Arrow keys
  * none         : 0
@@ -109,7 +111,7 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Scroll Exet",T6834ScrollExet},        // 0x08
 	{2,0,"Line Clear",T6834LineClear},          // 0x09
 	{9,0,"Time Set",T6834TimeSet},              // 0x0A
-	{1,0,"Day of Week",T6834Default},           // 0x0B
+	{1,0,"Day of Week",T6834DayOfWeek},         // 0x0B
 	{9,0,"Alarm Set",T6834Default},             // 0x0C
 	{1,0,"Buzzer Off",T6834Default},            // 0x0D
 	{1,0,"Buzzer On",T6834Default},             // 0x0E
@@ -167,7 +169,7 @@ static T6834Op T6834Ops[] = {
 	{1,8,"Read Char",T6834Default},             // 0x42
 	{3,2,"Scan Right",T6834Default},            // 0x43
 	{3,2,"Scan Left",T6834Default},             // 0x44
-	{1,1,"Time Check",T6834Default},            // 0x45
+	{1,1,"Time Check",T6834TimeCheck},          // 0x45
 	{1,1,"Alarm Check",T6834Default}            // 0x46
 };
 
@@ -1019,46 +1021,98 @@ static void T6834UDCInit(void){
 			T6834Ops[p->BufIn[0]].descr);
 }
 
-// To fix
+/*
+ * Time call (0x01)
+ */
 static void T6834TimeCall(void){
 	T6834 *p=&X07.T6834;
-	time_t now, dftime; 
+	time_t refTime, now, dftime;
 	struct tm *tm;
+    
 	time(&now);
-	dftime = (time_t)difftime(now, p->RefTime);
-	tm = gmtime(&dftime);
-    // the reference date for time is 1970
-	tm->tm_year += 30;
-    // Add one hour ??
-	now = mktime(tm)+3600;
-	tm = gmtime(&now);
+	dftime = (time_t)difftime(now, p->BootTime);
+    refTime = mktime(&p->RefTime);
+    refTime += dftime;
+	tm = localtime(&refTime);
 	
 	p->BufOut[0] = tm->tm_year >> 8;
 	p->BufOut[1] = tm->tm_year & 0xFF;
 	p->BufOut[2] = tm->tm_mon + 1;
 	p->BufOut[3] = tm->tm_mday;
-	p->BufOut[4] = ~(0x40>>(tm->tm_wday));
+	p->BufOut[4] = ~(0x40>>(tm->tm_wday - 1));
 	p->BufOut[5] = tm->tm_hour;
 	p->BufOut[6] = tm->tm_min;
 	p->BufOut[7] = tm->tm_sec;
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	sprintf(DebugBuffer, "T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
 }
 
-// To fix
+/*
+ * Time set (0x0A)
+ */
 static void T6834TimeSet(void){
 	T6834 *p=&X07.T6834;
-	struct tm tm;
-	tm.tm_sec = p->BufIn[1];
-	tm.tm_min = p->BufIn[2];
-	tm.tm_hour = p->BufIn[3];
-	tm.tm_mday = p->BufIn[5];
-	tm.tm_mon = p->BufIn[6];
-	tm.tm_year = p->BufIn[7] + p->BufIn[8]*256;
-	p->RefTime = mktime(&tm);
-	sprintf(DebugBuffer, "T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n", 
-			T6834Ops[p->BufIn[0]].descr, tm.tm_mday, tm.tm_mon, tm.tm_year,
-			tm.tm_hour, tm.tm_min, tm.tm_sec);
+	p->TmpTime.tm_sec = p->BufIn[1];
+    p->TmpTime.tm_min = p->BufIn[2];
+    p->TmpTime.tm_hour = p->BufIn[3];
+    p->TmpTime.tm_mday = p->BufIn[5];
+    p->TmpTime.tm_mon = p->BufIn[6] - 1;
+    p->TmpTime.tm_year = p->BufIn[7] + p->BufIn[8]*256;
+    
+	sprintf(DebugBuffer, "T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n",
+			T6834Ops[p->BufIn[0]].descr, p->TmpTime.tm_mday, p->TmpTime.tm_mon + 1, p->TmpTime.tm_year,
+            p->TmpTime.tm_hour, p->TmpTime.tm_min, p->TmpTime.tm_sec);
+}
+
+/*
+ * Time check (0x45)
+ */
+static void T6834TimeCheck(void){
+    T6834 *p=&X07.T6834;
+    uint8_t ret = 0;
+
+    if (p->TmpTime.tm_sec < 0 || p->TmpTime.tm_sec >= 60) {
+        ret |= 0x01;
+    }
+    if (p->TmpTime.tm_min < 0 || p->TmpTime.tm_min >= 60) {
+        ret |= 0x02;
+    }
+    if (p->TmpTime.tm_hour < 0 || p->TmpTime.tm_hour>= 24) {
+        ret |= 0x04;
+    }
+    // TODO: check for 28, 29, 30 & 31
+    if (p->TmpTime.tm_mday <0 || p->TmpTime.tm_mday > 31) {
+        ret |= 0x08;
+    }
+    if (p->TmpTime.tm_mon <= 0 || p->TmpTime.tm_mon > 12) {
+        ret |= 0x10;
+    }
+    if (p->TmpTime.tm_year < 1901 || p->TmpTime.tm_sec > 2099) {
+        ret |= 0x20;
+    }
+
+    if (ret == 0) {
+        time_t newTime = mktime(&p->TmpTime);
+        if (newTime > 0) {
+            p->RefTime = *localtime(&newTime);
+        } else {
+            ret |= 0x08;
+        }
+    }
+
+    p->BufOut[0] = ret;
+    sprintf(DebugBuffer, "T6834 Command : %s -> %d\n",
+            T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
+}
+
+/*
+ * Day of week (0x0B)
+ */
+static void T6834DayOfWeek(void){
+    T6834 *p=&X07.T6834;
+    // Done in T6834TimeCall
+    sprintf(DebugBuffer, "T6834 Command : %s\n",
+            T6834Ops[p->BufIn[0]].descr);
 }
 
 static void T6834UDKWrite(void){
@@ -2005,7 +2059,13 @@ void ResetT6834(T6834 *cpu) {
     cpu->OutF5 = 0xc3;
     cpu->OutF6 = 0x05;
     
-    time(&cpu->RefTime);
+    time(&cpu->BootTime);
+    cpu->RefTime.tm_sec = 0;
+    cpu->RefTime.tm_min = 0;
+    cpu->RefTime.tm_hour = 0;
+    cpu->RefTime.tm_mday = 1;
+    cpu->RefTime.tm_mon = 1;
+    cpu->RefTime.tm_year = 2000;
     
     // start screen scrolling at line 0
     T6834Poke(T6834SCROLLSTART,0);
