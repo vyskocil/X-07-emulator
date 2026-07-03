@@ -37,6 +37,7 @@ static void T6834Point(void);
 static void T6834Pset(void);
 static void T6834Preset(void);
 static void T6834Line(void);
+static void T6834LineBitRead(void);
 static void T6834Circle(void);
 static void T6834Peor(void);
 static void T6834CursorOn(void);
@@ -115,7 +116,7 @@ static T6834Op T6834Ops[] = {
 	{9,0,"Alarm Set",T6834Default},             // 0x0C
 	{1,0,"Buzzer Off",T6834Default},            // 0x0D
 	{1,0,"Buzzer On",T6834Default},             // 0x0E
-	{2,120,"Line Bit Read", T6834Default},      // 0x0F
+	{2,120,"Line Bit Read", T6834LineBitRead},  // 0x0F
 	{3,1,"Point",T6834Point},                   // 0x10
 	{3,0,"Pset",T6834Pset},                     // 0x11
 	{3,0,"Preset",T6834Preset},                 // 0x12
@@ -881,7 +882,7 @@ static void T6834ScrollExet(void){
 static void T6834LineClear(void){
 	T6834 *p=&X07.T6834;
 	(*LineClearCallback)(p->BufIn[1]);
-	sprintf(DebugBuffer, "T6834 Command : %s ligne %d\n", 
+	sprintf(DebugBuffer, "T6834 Command : %s line %d\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1]);
 }
 
@@ -1019,6 +1020,19 @@ static void T6834UDCInit(void){
 	}
 	sprintf(DebugBuffer, "T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Line bit read (0x0F)
+ */
+static void T6834LineBitRead(void){
+    T6834 *p=&X07.T6834;
+    uint8_t line = p->BufIn[1];
+    for(int i=0;i<120;i++){
+        p->BufOut[i] = T6834Peek(T6834_VRAMSTART+line*120+i);
+    }
+    sprintf(DebugBuffer, "T6834 Command : %s line %d\n",
+            T6834Ops[p->BufIn[0]].descr, line);
 }
 
 /*
