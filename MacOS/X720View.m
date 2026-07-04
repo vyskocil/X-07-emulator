@@ -531,12 +531,23 @@ const float palette_color2[4][3] = {
     NSRect pixel;
     int x = 0;
     int y = 0;
+    int nColor1;
+    int nColor2;
+    NSColor *color1;
+    NSColor *color2;
+
 
     if (mode == 1 || mode == 2) {
+        
+        uint8_t grChar[12];
+        uint8_t grMode;
+        uint8_t cdefgh;
+        uint8_t c,d,e,f,g,h;
 
         for(int i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
-            uint8_t b = state->NSC800.Mem[i] - 0x20;
             uint8_t a = state->NSC800.Mem[i+0x1000];
+            grMode = (mode == 2) && (a & 0x04);
+            uint8_t b = grMode ? state->NSC800.Mem[i] : state->NSC800.Mem[i] - 0x20;
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
 
@@ -544,13 +555,40 @@ const float palette_color2[4][3] = {
                 [self setAddrClean:i];
                 [self setAddrClean:i+0x1000];
 
-                int nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
-                int nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
-                NSColor *color1 = [self getColor:nColor1  palette:palette_mode0];
-                NSColor *color2 = [self getColor:nColor2  palette:palette_mode0];
+                if (mode == 1 || !grMode) {
+                    nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
+                    nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
+                    color1 = [self getColor:nColor1  palette:palette_mode0];
+                    color2 = [self getColor:nColor2  palette:palette_mode0];
+                    
+                } else {
+                    nColor1 = b >> 6;
+                    color1 = palette ? [self getColor:nColor1  palette:palette_color2] : [self getColor:nColor1  palette:palette_color1];
+                    color2 = [self getColor:0  palette:palette_mono];
+                    
+                    cdefgh = b & 0x3F;
+                    c = cdefgh >> 5;
+                    d = (cdefgh & 0x10) >> 4;
+                    e = (cdefgh & 0x08) >> 3;
+                    f = (cdefgh & 0x04) >> 2;
+                    g = (cdefgh & 0x02) >> 1;
+                    h = cdefgh & 0x01;
+                    grChar[0] = (c << 7) | (c << 6) | (c << 5) | (c << 4) | (d << 3) | (d << 2) | (d << 1) | d;
+                    grChar[1] = grChar[0];
+                    grChar[2] = grChar[0];
+                    grChar[3] = grChar[0];
+                    grChar[4] = (e << 7) | (e << 6) | (e << 5) | (e << 4) | (f << 3) | (f << 2) | (f << 1) | f;
+                    grChar[5] = grChar[4];
+                    grChar[6] = grChar[4];
+                    grChar[7] = grChar[4];
+                    grChar[8] = (g << 7) | (g << 6) | (g << 5) | (g << 4) | (h << 3) | (h << 2) | (h << 1) | h;
+                    grChar[9] = grChar[8];
+                    grChar[10] = grChar[8];
+                    grChar[11] = grChar[8];
+                }
 
                 for(int j=0; j<12;j++) {
-                    uint8_t m = font8x12[b][j];
+                    uint8_t m = grMode ? grChar[j] : font8x12[b][j];
                     int yy = y + j;
                     for(int j=0;j<8;j++) {
                         if (m&0x80) {
