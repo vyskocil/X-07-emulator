@@ -456,8 +456,14 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 
 -(void)loadCasFile:(NSString *)filename {
     const char *filenameC = [filename UTF8String];
-    printf("Load cas file: %s\n", filenameC);
+    printf("Load CAS file: %s\n", filenameC);
     loadCasFile(filenameC);
+}
+
+-(void)saveCasFile:(NSString *)filename {
+    const char *filenameC = [filename UTF8String];
+    printf("Save BASIC to CAS file: %s\n", filenameC);
+    saveCasFile(filenameC);
 }
 
 -(void)loadBinFile:(NSString *)filename {

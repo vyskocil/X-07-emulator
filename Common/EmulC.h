@@ -210,8 +210,10 @@ void closeTape(void);
 void loadListing(const char *filename);
 void loadCasFile(const char *filename);
 void loadBinFile(const char *filename);
+void saveCasFile(const char *filename);
 void typeRun(void);
 void runSampleProg(char *path, char *fileName);
+size_t basProgLen(void);
 
 void setPsetCallback(void (*)(int, int));
 void setPresetCallback(void (*)(int, int));

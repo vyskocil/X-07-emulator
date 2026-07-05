@@ -13,7 +13,6 @@
     pX07State state;
 
     CFMutableBitVectorRef dirtyAddr;
-    int firstRedraw;
 
     // A single color space object shared by the back buffer AND all cached
     // colors below. Sharing the exact same object is what lets CoreGraphics
@@ -315,7 +314,6 @@ const float palette_color2[4][3] = {
 }
 
 -(id)defaults {
-    firstRedraw = 1;
     // Layer-backed + updateLayer: we render into an offscreen bitmap and hand
     // the image to the layer, never drawing into AppKit's CGContext.
     self.wantsLayer = YES;
@@ -360,7 +358,6 @@ const float palette_color2[4][3] = {
     cColor2 = [self colorsForPalette:palette_color2];
 
     if (_backBufferCG) { CGContextRelease(_backBufferCG); _backBufferCG = NULL; }
-    firstRedraw = 1;
 }
 
 -(void)viewDidMoveToWindow {
@@ -482,13 +479,16 @@ const float palette_color2[4][3] = {
 }
 
 - (void)updateLayer {
+    static int previousMode = -1;
+    
     [self ensureBackBuffer];
 
     NSColor *borderColor;
     NSColor *backgroundColor;
 
-    int mode = state->NSC800.Mem[0xD1] + 1;
-
+    //int mode = state->NSC800.Mem[0xD1] + 1;
+    int mode = state->X720.mode;
+    
     switch(mode) {
         case 1:
         case 2:
@@ -507,11 +507,8 @@ const float palette_color2[4][3] = {
             break;
     }
 
-    int redrawAll = (firstRedraw || (mode != 1 && mode != 2));
-    if (firstRedraw) {
-        firstRedraw = 0;
-    }
-
+    int redrawAll = ((mode != 1 && mode != 2))  || (previousMode != mode);
+    
     NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:ctx];
@@ -684,6 +681,8 @@ const float palette_color2[4][3] = {
         }
     }
 
+    previousMode = mode;
+    
     [NSGraphicsContext restoreGraphicsState];
 
     // Hand the rendered image to the layer (GPU composited, no CPU color

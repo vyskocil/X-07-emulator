@@ -57,6 +57,7 @@ void lcdOff(void);
 
 -(void)loadListing:(NSString *)filename;
 -(void)loadCasFile:(NSString *)filename;
+-(void)saveCasFile:(NSString *)filename;
 -(void)loadBinFile:(NSString *)filename;
 
 @end

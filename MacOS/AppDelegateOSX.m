@@ -78,6 +78,25 @@
     panel.canCreateDirectories = YES;
     panel.showsTagField = YES;
     panel.allowsOtherFileTypes = NO;
+    panel.allowedFileTypes = @[@"cas"]; // Ajustez les extensions selon le besoin
+    panel.nameFieldStringValue = @"basic.cas"; // Nom par défaut
+
+    [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
+        if (result == NSModalResponseOK) {
+            NSURL *url = panel.URL;
+            if (!url) { return; }
+            NSString *filename = url.path;
+            [self->emulator saveCasFile:filename];
+        }
+    }];
+}
+
+-(void)saveDumpDocumentAs:(NSMenuItem *)menuItem {
+    // Configure and present a save panel
+    NSSavePanel *panel = [NSSavePanel savePanel];
+    panel.canCreateDirectories = YES;
+    panel.showsTagField = YES;
+    panel.allowsOtherFileTypes = NO;
     panel.allowedFileTypes = @[@"dump"]; // Ajustez les extensions selon le besoin
     panel.nameFieldStringValue = @"ram.dump"; // Nom par défaut
 

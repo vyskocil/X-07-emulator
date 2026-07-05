@@ -1458,6 +1458,8 @@ uint8_t RdZ80(register uint16_t addr){
 /** I/O ports. There can be 65536 I/O ports, but only first **/
 /** 256 are usually used                                    **/
 void OutZ80(register uint16_t Port,register uint8_t Value){
+    static uint8_t prev90 = 0;
+    
     T6834 *p=&X07.T6834;
     char *DebugStr = NULL;
     uint8_t tapeMotor = p->tapeMotor;
@@ -1468,6 +1470,8 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
 #endif
     
     switch(Port) {
+            
+        // X-720
         case 0x90:
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
@@ -1484,12 +1488,18 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 (*OpenX720WindowCallback)();
             }
             
-            printf("Set X720 (0x90)=%02x mode: %d palette: %d graph: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.mode, X07.X720.palette, X07.X720.graph, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
-    
+            if ((Value  & 0x7F) != (prev90 & 0x7F)) {
+                printf("Set X720 (0x90)=%02x mode: %d palette: %d graph: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.mode, X07.X720.palette, X07.X720.graph, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
+            }
+            prev90 = Value;
             break;
+            
+        // NSC800
         case 0xBB:
             X07.NSC800.Regs.ICR = Value;
             break;
+            
+        // T6834
         case 0xF0:
             p->InF0=Value;
             break;
@@ -1608,10 +1618,14 @@ uint8_t InZ80(register uint16_t Port){
     T6834 *p=&X07.T6834;
     
     switch(Port) {
+            
+        // X-720
         case 0x90:
             p->Out90 ^= 0x80;
             retval = p->Out90;
             break;
+            
+        // T6834
         case 0xF0:
             retval = p->OutF0;
             break;
@@ -2392,7 +2406,7 @@ void loadCasFile(const char *filename) {
         fseek(fp, 0L, SEEK_END);
         bufferLen = ftell(fp);
         rewind(fp);
-        size_t progLen = bufferLen-headerLen+3;
+        size_t progLen = bufferLen-headerLen+6;
         buffer = (uint8_t *)calloc(progLen, 1);
         fread(buffer, 1, progLen, fp);
         for(size_t i=0;i<progLen;i++) {
@@ -2408,6 +2422,34 @@ void loadCasFile(const char *filename) {
     }
 }
     
+size_t basProgLen(void) {
+    size_t startBas = 0x553; // start of BASIC program
+    do {
+        startBas = X07.NSC800.Mem[startBas]+X07.NSC800.Mem[startBas+1]*256;
+    } while (X07.NSC800.Mem[startBas] != 0 && X07.NSC800.Mem[startBas+1] != 0);
+    return startBas - 0x553 + 11;
+}
+
+void saveCasFile(const char *filename) {
+    size_t txttab = 0x553; // txttab = start of BASIC program
+    
+    FILE *fp;
+    fp = fopen(filename, "w");
+    if (fp != NULL){
+        HaltX07();
+        size_t progLen = basProgLen();;
+        for(int i=0; i<10;i++){
+            fputc(0xD3,fp);
+        }
+        fprintf(fp,"CanX07");
+        fwrite(X07.NSC800.Mem+txttab, 1, progLen, fp);
+        ResumeX07();
+        fclose(fp);
+        
+        printf("Saved: %s\n", filename);
+    }
+}
+
 void loadBinFile(const char *filename) {
     uint8_t *buffer;
     size_t bufferLen;
