@@ -609,8 +609,8 @@ const float palette_color2[4][3] = {
         }
 
     } else if (mode == 3 || mode == 5) {
-        int vramStart = mode == 3 ? X720_VRAMSTART + 0x400 : X720_VRAMSTART;
-        int vramEnd = mode == 3 ? X720_VRAMEND -  0xC00 + 0x400 : X720_VRAMEND;
+        int vramStart = mode == 3 ? X720_VRAMSTART : X720_VRAMSTART;
+        int vramEnd = mode == 3 ? X720_VRAMEND -  0xC00 : X720_VRAMEND;
         int ySize = mode == 3 ? 2 : 1;
 
         for(int i=vramStart;i<=vramEnd;i++){
