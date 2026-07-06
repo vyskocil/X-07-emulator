@@ -272,9 +272,9 @@ const float palette_mode0[4][3] = {
 };
 
 const float palette_mono[4][3] = {
-    { 0.15, 0.19, 0.08 },  // BLACK
+    { 0.05, 0.08, 0.14 },  // BLACK
     { 0.19, 0.82, 0.0  },  // GREEN
-    { 0.15, 0.19, 0.08 },  // BLACK
+    { 0.05, 0.08, 0.14 },  // BLACK
     { 0.96, 0.94, 0.90 }   // WHITE
 };
 
