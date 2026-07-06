@@ -1476,9 +1476,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
             X07.X720.page = (Value & 0x20) >> 5;
-            //if (Value & 0x1C) {
-                X07.X720.mode = Value & 0x1C ? ((Value & 0x1C)>>2) - 1 : 1;
-            //}
+            X07.X720.grMode = (Value & 0x1C) >> 2;
             X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
             X07.X720.CSS0 = Value & 0x01;
             
@@ -1489,7 +1487,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             }
             
             if ((Value  & 0x7F) != (prev90 & 0x7F)) {
-                printf("Set X720 (0x90)=%02x mode: %d palette: %d graph: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.mode, X07.X720.palette, X07.X720.graph, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
+                printf("Set X720 (0x90)=%02x graph: %d grMode: %d palette: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.graph, X07.X720.grMode, X07.X720.palette, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
             }
             prev90 = Value;
             break;

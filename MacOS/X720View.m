@@ -478,6 +478,16 @@ const float palette_color2[4][3] = {
     return CFBitVectorGetBitAtIndex(dirtyAddr, addr);
 }
 
+
+-(int) mode {
+    if (state->X720.graph) {
+        return state->X720.grMode - 1;
+    } else {
+        int txtMode = state->NSC800.Mem[0xD1] == 1 ? 2 : 1;
+        return txtMode;
+    }
+}
+
 - (void)updateLayer {
     static int previousMode = -1;
     
@@ -486,8 +496,7 @@ const float palette_color2[4][3] = {
     NSColor *borderColor;
     NSColor *backgroundColor;
 
-    //int mode = state->NSC800.Mem[0xD1] + 1;
-    int mode = state->X720.mode;
+    int mode = [self mode];
     
     switch(mode) {
         case 1:
@@ -507,7 +516,7 @@ const float palette_color2[4][3] = {
             break;
     }
 
-    int redrawAll = ((mode != 1 && mode != 2))  || (previousMode != mode);
+    int redrawAll = ((mode != 1 && mode != 2))  || ((mode > 2 || previousMode > 2) && (previousMode != mode)) || previousMode == -1;
     
     NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
     [NSGraphicsContext saveGraphicsState];

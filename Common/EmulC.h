@@ -133,7 +133,7 @@ typedef struct _T6834 {
 typedef struct _X720 {
     uint8_t useX720;
     uint8_t isWindowOpen;
-    uint8_t mode;
+    uint8_t grMode;
     uint8_t palette;
     uint8_t CSS0;
     uint8_t graph;
