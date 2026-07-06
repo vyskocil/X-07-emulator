@@ -86,6 +86,14 @@
                                     <action selector="saveDocumentAs:" target="-1" id="363"/>
                                 </connections>
                             </menuItem>
+                            <menuItem isSeparatorItem="YES" id="Oab-YP-jEN">
+                                <modifierMask key="keyEquivalentModifierMask" command="YES"/>
+                            </menuItem>
+                            <menuItem title="Dump RAM" keyEquivalent="d" id="mrP-9Z-Lbk">
+                                <connections>
+                                    <action selector="dumpRamAs:" target="-1" id="eFh-KV-O2d"/>
+                                </connections>
+                            </menuItem>
                         </items>
                     </menu>
                 </menuItem>
@@ -108,7 +116,7 @@
             <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
             <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
             <rect key="contentRect" x="335" y="277" width="760" height="480"/>
-            <rect key="screenRect" x="0.0" y="0.0" width="1470" height="923"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1920" height="1050"/>
             <value key="minSize" type="size" width="760" height="480"/>
             <value key="maxSize" type="size" width="760" height="480"/>
             <view key="contentView" id="372" customClass="ContentView">
@@ -989,7 +997,7 @@
             <windowStyleMask key="styleMask" titled="YES" closable="YES" miniaturizable="YES"/>
             <windowPositionMask key="initialPositionMask" leftStrut="YES" rightStrut="YES" topStrut="YES" bottomStrut="YES"/>
             <rect key="contentRect" x="135" y="170" width="968" height="776"/>
-            <rect key="screenRect" x="0.0" y="0.0" width="1470" height="923"/>
+            <rect key="screenRect" x="0.0" y="0.0" width="1920" height="1050"/>
             <view key="contentView" id="L4c-bW-m7b" customClass="X720View">
                 <rect key="frame" x="0.0" y="0.0" width="968" height="776"/>
                 <autoresizingMask key="autoresizingMask"/>

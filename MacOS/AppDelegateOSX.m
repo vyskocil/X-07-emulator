@@ -35,11 +35,10 @@
             NSURL *url = panel.URL;
             if (!url) { return; }
 
-            // Déterminer l'extension du fichier
             NSString *ext = url.pathExtension.lowercaseString;
 
             if ([ext isEqualToString:@"dump"]) {
-                // Charger un dump mémoire
+                // Load a RAM dump
                 NSError *readError = nil;
                 NSData *data = [NSData dataWithContentsOfURL:url options:0 error:&readError];
                 if (!data) {
@@ -73,13 +72,12 @@
 }
 
 -(void)saveDocumentAs:(NSMenuItem *)menuItem {
-    // Configure and present a save panel
     NSSavePanel *panel = [NSSavePanel savePanel];
     panel.canCreateDirectories = YES;
     panel.showsTagField = YES;
     panel.allowsOtherFileTypes = NO;
-    panel.allowedFileTypes = @[@"cas"]; // Ajustez les extensions selon le besoin
-    panel.nameFieldStringValue = @"basic.cas"; // Nom par défaut
+    panel.allowedFileTypes = @[@"cas"];
+    panel.nameFieldStringValue = @"basic.cas"; // Default file name
 
     [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
         if (result == NSModalResponseOK) {
@@ -91,14 +89,13 @@
     }];
 }
 
--(void)saveDumpDocumentAs:(NSMenuItem *)menuItem {
-    // Configure and present a save panel
+-(IBAction)dumpRamAs:(NSMenuItem *)menuItem {
     NSSavePanel *panel = [NSSavePanel savePanel];
     panel.canCreateDirectories = YES;
     panel.showsTagField = YES;
     panel.allowsOtherFileTypes = NO;
-    panel.allowedFileTypes = @[@"dump"]; // Ajustez les extensions selon le besoin
-    panel.nameFieldStringValue = @"ram.dump"; // Nom par défaut
+    panel.allowedFileTypes = @[@"dump"];
+    panel.nameFieldStringValue = @"ram.dump"; // Default file name
 
     __weak typeof(self) weakSelf = self;
     [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
@@ -111,7 +108,6 @@
             NSError *writeError = nil;
             BOOL success = [dataToWrite writeToURL:url options:NSDataWritingAtomic error:&writeError];
             if (!success) {
-                // Présenter une alerte en cas d'erreur
                 NSAlert *alert = [[NSAlert alloc] init];
                 alert.alertStyle = NSAlertStyleWarning;
                 alert.messageText = @"Échec de la sauvegarde";
