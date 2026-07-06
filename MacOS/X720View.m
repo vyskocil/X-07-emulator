@@ -7,6 +7,7 @@
 
 #import "X720View.h"
 #import <CoreGraphics/CoreGraphics.h>
+#import "X720Fonts.h"
 
 @interface X720View () {
     CGContextRef _backBufferCG;

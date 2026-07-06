@@ -16,6 +16,7 @@
 #include "Z80.h"
 #include "EmulC.h"
 #include "defines.h"
+#include "X720Fonts.h"
 
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
@@ -1472,6 +1473,10 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     switch(Port) {
             
         // X-720
+        case 0x80:
+            X07.X720.port80 = Value;
+            break;
+            
         case 0x90:
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
@@ -1618,6 +1623,43 @@ uint8_t InZ80(register uint16_t Port){
     switch(Port) {
             
         // X-720
+        case 0x80:
+            retval = font8x12[X07.X720.port80 - 0x20][0];
+            break;
+        case 0x81:
+            retval = font8x12[X07.X720.port80 - 0x20][1];
+            break;
+        case 0x82:
+            retval = font8x12[X07.X720.port80 - 0x20][2];
+            break;
+        case 0x83:
+            retval = font8x12[X07.X720.port80 - 0x20][3];
+            break;
+        case 0x84:
+            retval = font8x12[X07.X720.port80 - 0x20][4];
+            break;
+        case 0x85:
+            retval = font8x12[X07.X720.port80 - 0x20][5];
+            break;
+        case 0x86:
+            retval = font8x12[X07.X720.port80 - 0x20][6];
+            break;
+        case 0x87:
+            retval = font8x12[X07.X720.port80 - 0x20][7];
+            break;
+        case 0x88:
+            retval = font8x12[X07.X720.port80 - 0x20][8];
+            break;
+        case 0x89:
+            retval = font8x12[X07.X720.port80 - 0x20][9];
+            break;
+        case 0x8A:
+            retval = font8x12[X07.X720.port80 - 0x20][10];
+            break;
+        case 0x8B:
+            retval = font8x12[X07.X720.port80 - 0x20][11];
+            break;
+            
         case 0x90:
             p->Out90 ^= 0x80;
             retval = p->Out90;

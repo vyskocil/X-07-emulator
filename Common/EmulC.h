@@ -139,6 +139,9 @@ typedef struct _X720 {
     uint8_t graph;
     uint8_t FSR;
     uint8_t page;
+    
+    uint8_t port80;
+    
     int rstcCount;
 } X720;
 

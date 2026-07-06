@@ -82,6 +82,7 @@
 		02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = ../Roms/X720.bin; sourceTree = "<group>"; };
 		02A7AEF82F2D4EE000203941 /* X720.lst */ = {isa = PBXFileReference; lastKnownFileType = text; name = X720.lst; path = ../Listings/X720.lst; sourceTree = "<group>"; };
+		02D55CE02FFC62BC00E93CE6 /* X720Fonts.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720Fonts.h; sourceTree = "<group>"; };
 		02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */ = {isa = PBXFileReference; lastKnownFileType = file; name = Aventurier.cas; path = ../Listings/Aventurier.cas; sourceTree = "<group>"; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		13E42FB307B3F0F600E4EEF1 /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = /System/Library/Frameworks/CoreData.framework; sourceTree = "<absolute>"; };
@@ -162,6 +163,7 @@
 				021791FC2FDB45B600EC9460 /* ContentView.m */,
 				021791E42FDB415200EC9460 /* X720View.h */,
 				021791E52FDB415200EC9460 /* X720View.m */,
+				02D55CE02FFC62BC00E93CE6 /* X720Fonts.h */,
 				021791E72FDB41EB00EC9460 /* AppDelegateOSX.h */,
 				021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */,
 				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
