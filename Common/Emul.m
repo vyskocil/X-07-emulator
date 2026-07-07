@@ -371,20 +371,33 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 }
 
 -(void)captureKeyEvents {
-    [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged|NSEventMaskKeyDown handler:^NSEvent * (NSEvent * theEvent) {
-        if ([theEvent modifierFlags] & NSEventModifierFlagShift) {
-            if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
-                NSLog(@"Shift START");
-                ShiftState(1);
+    __weak typeof(self) weakSelf = self;
+    [NSEvent addLocalMonitorForEventsMatchingMask:NSEventMaskFlagsChanged|NSEventMaskKeyDown|NSEventMaskKeyUp handler:^NSEvent * (NSEvent * theEvent) {
+        if (theEvent.type == NSEventTypeFlagsChanged) {
+            if ([theEvent modifierFlags] & NSEventModifierFlagShift) {
+                if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
+                    ShiftState(1);
+                }
             } else {
-                NSLog(@"Key: %d",theEvent.keyCode);
+                if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
+                    ShiftState(0);
+                }
             }
+            return theEvent;
+        }
 
-        } else {
-            if (theEvent.keyCode == 56 || theEvent.keyCode == 60) { // this is Shift key
-                NSLog(@"Shift END");
-                ShiftState(0);
+        // Route key events to the emulator when the X720 window is in front:
+        // unlike the main ContentView, it has no responder feeding
+        // -keyDown:/-keyUp:, so without this the keyboard would be dead there.
+        // Consume the event (return nil) to avoid the system alert beep.
+        typeof(self) strongSelf = weakSelf;
+        if (strongSelf && strongSelf.x720Window.isKeyWindow) {
+            if (theEvent.type == NSEventTypeKeyDown) {
+                [strongSelf keyDown:theEvent];
+            } else if (theEvent.type == NSEventTypeKeyUp) {
+                [strongSelf keyUp:theEvent];
             }
+            return nil;
         }
 
         return theEvent;
