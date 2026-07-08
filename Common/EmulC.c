@@ -1405,9 +1405,6 @@ static void (*OutZ80Callback)(uint16_t, uint8_t, char *, void *) = NULL;
 static void (*InZ80Callback)(uint16_t, uint8_t, void *) = NULL;
 static void (*DebugCallback)(void *) = NULL;
 
-//#define VRAMBANK(x) ((x>=X720_VRAMSTART && x<=X720_VRAMSTART+0x400) || (x>=X720_VRAMSTART+0x800 && x<=X720_VRAMSTART+0x1200) || (x>=X720_VRAMSTART+0x1600 && x<=0x2000))
-
-#define VRAMBANK(x) (0)
 #define DEBUG_X720 1
 
 /** RdZ80()/WrZ80() **/
@@ -1420,17 +1417,10 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         
         // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
-
-        if (X07.X720.page && VRAMBANK(addr)) {
-            addr = addr+0x400;
-        }
-        if (addr<=X720_VRAMEND) {
             X07.NSC800.Mem[addr] = value;
-        }
-        
+
 #ifdef DEBUG_X720
-        printf("X720 VRAM [%04Xh] <- %02Xh\n",
-               addr, value);
+        printf("X720 VRAM [%04Xh] <- %02Xh\n", addr, value);
 #endif
         (*refreshX720Screen)(addr);
     }
@@ -1441,13 +1431,10 @@ uint8_t RdZ80(register uint16_t addr){
 
     // X-720 extension VRAM
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND ) {
-        if (X07.X720.page && VRAMBANK(addr)) {
-            addr = addr+0x400;
-        }
         value = X07.NSC800.Mem[addr];
+        
 #ifdef DEBUG_X720
-        printf("X720 VRAM [%04Xh] -> %02Xh\n",
-               addr, value);
+        printf("X720 VRAM [%04Xh] -> %02Xh\n", addr, value);
 #endif
     }
 
@@ -1480,7 +1467,11 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0x90:
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
-            X07.X720.page = (Value & 0x20) >> 5;
+            uint8_t page = (Value & 0x20) >> 5;
+            if (page != X07.X720.page) {
+                X07.X720.page = page;
+                (*refreshX720Screen)(0);
+            }
             X07.X720.grMode = (Value & 0x1C) >> 2;
             X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
             X07.X720.CSS0 = Value & 0x01;

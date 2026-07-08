@@ -489,6 +489,26 @@ const float palette_color2[4][3] = {
     }
 }
 
+uint16_t translateAddr(uint16_t addr) {
+    if (addr >= X720_VRAMSTART && addr < X720_VRAMSTART + 0xC00) {
+        return addr + 0x400;
+    }
+
+    if (addr >= X720_VRAMSTART + 0xC00 && addr < X720_VRAMSTART + 0x1000) {
+        return addr - 0xC00;
+    }
+
+    if (addr >= X720_VRAMSTART + 0x1000 && addr < X720_VRAMSTART + 0x1400) {
+        return addr + 0x400;
+    }
+
+    if (addr >= X720_VRAMSTART + 0x1400 && addr < X720_VRAMSTART + 0x1800) {
+        return addr - 0x400;
+    }
+
+    return addr;
+}
+
 - (void)updateLayer {
     static int previousMode = -1;
     
@@ -551,16 +571,17 @@ const float palette_color2[4][3] = {
         uint8_t cdefgh;
         uint8_t c,d,e,f,g,h;
 
-        for(int i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
-            uint8_t a = state->NSC800.Mem[i+0x1000];
+        for(uint16_t i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
+            uint16_t it = state->X720.page ? i : translateAddr(i);
+            uint8_t a = state->NSC800.Mem[it+0x1000];
             grMode = (mode == 2) && (a & 0x04);
-            uint8_t b = grMode ? state->NSC800.Mem[i] : state->NSC800.Mem[i] - 0x20;
+            uint8_t b = grMode ? state->NSC800.Mem[it] : state->NSC800.Mem[it] - 0x20;
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
 
-            if (redrawAll || [self isAddrDirty:i] || [self isAddrDirty:i+0x1000]) {
-                [self setAddrClean:i];
-                [self setAddrClean:i+0x1000];
+            if (redrawAll || [self isAddrDirty:it] || [self isAddrDirty:it+0x1000]) {
+                [self setAddrClean:it];
+                [self setAddrClean:it+0x1000];
 
                 if (mode == 1 || !grMode) {
                     nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
@@ -620,11 +641,11 @@ const float palette_color2[4][3] = {
 
     } else if (mode == 3 || mode == 5) {
         int vramStart = mode == 3 ? X720_VRAMSTART : X720_VRAMSTART;
-        int vramEnd = mode == 3 ? X720_VRAMEND -  0xC00 : X720_VRAMEND;
+        int vramEnd = mode == 3 ? vramStart + 0xBFF : X720_VRAMEND;
         int ySize = mode == 3 ? 2 : 1;
 
-        for(int i=vramStart;i<=vramEnd;i++){
-            uint8_t b = state->NSC800.Mem[i];
+        for(uint16_t i=vramStart;i<=vramEnd;i++){
+            uint8_t b = state->X720.page ? state->NSC800.Mem[i] : state->NSC800.Mem[translateAddr(i)];
             for(int j=0;j<4;j++) {
                 int nColor = b>>6;
                 if (state->X720.palette == 0) {
@@ -653,8 +674,8 @@ const float palette_color2[4][3] = {
         }
 
         if (mode == 6) {
-            for(int i=X720_VRAMSTART;i<=X720_VRAMEND;i++){
-                uint8_t b = state->NSC800.Mem[i];
+            for(uint16_t i=X720_VRAMSTART;i<=X720_VRAMEND;i++){
+                uint8_t b = state->X720.page ? state->NSC800.Mem[translateAddr(i)] : state->NSC800.Mem[i];
                 for(int j=0;j<8;j++) {
                     if (b&0x80) {
                         pixel = CGRectMake((x+j)*X720_PIXELS_SIZE + X720_BORDER_X, (X720_PIXELS_HEIGHT - y - 1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE, X720_PIXELS_SIZE);
@@ -671,9 +692,8 @@ const float palette_color2[4][3] = {
 
         } else {
 
-            int offset = state->X720.page ? 0 : 0x400;
-            for(int i=X720_MODE4_VRAMSTART+offset;i<=X720_MODE4_VRAMEND+offset;i++){
-                uint8_t b = state->NSC800.Mem[i];
+            for(uint16_t i=X720_MODE4_VRAMSTART;i<=X720_MODE4_VRAMEND;i++){
+                uint8_t b = state->X720.page ? state->NSC800.Mem[i] : state->NSC800.Mem[translateAddr(i)];
                 for(int j=0;j<8;j++) {
                     if (b&0x80) {
                         pixel = CGRectMake((x+j)*X720_PIXELS_SIZE*2 + X720_BORDER_X, (X720_PIXELS_HEIGHT-y-1)*X720_PIXELS_SIZE + X720_BORDER_Y, X720_PIXELS_SIZE*2, X720_PIXELS_SIZE);
