@@ -1421,16 +1421,6 @@ uint16_t translateX720Addr(uint16_t addr) {
     if (addr >= X720_VRAMSTART + 0x400 && addr < X720_VRAMSTART + 0x1000) {
         return addr - 0x400;
     }
-
-/*
-    if (addr >= X720_VRAMSTART && addr < X720_VRAMSTART + 0xC00) {
-        return addr + 0x400;
-    }
-
-    if (addr >= X720_VRAMSTART + 0xC00 && addr < X720_VRAMSTART + 0x1000) {
-        return addr - 0xC00;
-    }
-*/
     
     if (addr >= X720_VRAMSTART + 0x1000 && addr < X720_VRAMSTART + 0x1400) {
         return addr + 0x400;
@@ -1665,7 +1655,7 @@ uint8_t InZ80(register uint16_t Port){
     T6834 *p=&X07.T6834;
     
     switch(Port) {
-            
+#if !TARGET_OS_IPHONE
         // X-720
         case 0x80:
             retval = font8x12[X07.X720.port80 - 0x20][0];
@@ -1708,6 +1698,7 @@ uint8_t InZ80(register uint16_t Port){
             p->Out90 ^= 0x80;
             retval = p->Out90;
             break;
+#endif
             
         // T6834
         case 0xF0:
