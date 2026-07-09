@@ -13,5 +13,6 @@
 
 -(void)setState:(pX07State)state;
 -(void)setAddrDirty:(uint16_t)addr;
+-(void)setRedrawAll;
 
 @end

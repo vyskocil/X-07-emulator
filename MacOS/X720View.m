@@ -14,6 +14,7 @@
     pX07State state;
 
     CFMutableBitVectorRef dirtyAddr;
+    int redrawAll;
 
     // A single color space object shared by the back buffer AND all cached
     // colors below. Sharing the exact same object is what lets CoreGraphics
@@ -479,6 +480,9 @@ const float palette_color2[4][3] = {
     return CFBitVectorGetBitAtIndex(dirtyAddr, addr);
 }
 
+-(void)setRedrawAll {
+    redrawAll = 1;
+}
 
 -(int) mode {
     if (state->X720.graph) {
@@ -517,13 +521,16 @@ const float palette_color2[4][3] = {
             break;
     }
 
-    int redrawAll = ((mode != 1 && mode != 2))  || ((mode > 2 || previousMode > 2) && (previousMode != mode)) || previousMode == -1;
+    int fullRedraw = redrawAll || ((mode != 1 && mode != 2))  || ((mode > 2 || previousMode > 2) && (previousMode != mode)) || previousMode == -1;
+    if (redrawAll) {
+        redrawAll = 0;
+    }
     
     NSGraphicsContext *ctx = [NSGraphicsContext graphicsContextWithCGContext:_backBufferCG flipped:self.isFlipped];
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:ctx];
     
-    if (redrawAll) {
+    if (fullRedraw) {
         // Fill the whole window with borderColor
         [borderColor setFill];
         NSRectFill(NSMakeRect(0, 0, CGBitmapContextGetWidth(_backBufferCG), CGBitmapContextGetHeight(_backBufferCG)));
@@ -553,15 +560,16 @@ const float palette_color2[4][3] = {
 
         for(uint16_t i=X720_VRAMSTART;i<X720_VRAMSTART+X720_TEXT_COL*X720_TEXT_ROW;i++){
             uint16_t it = translateX720Addr(i);
-            uint8_t a = state->NSC800.Mem[it+0x1000];
+            uint16_t it2 = translateX720Addr(i+0x1000);
+            uint8_t a = state->NSC800.Mem[it2];
             grMode = (mode == 2) && (a & 0x04);
             uint8_t b = grMode ? state->NSC800.Mem[it] : state->NSC800.Mem[it] - 0x20;
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
 
-            if (redrawAll || [self isAddrDirty:it] || [self isAddrDirty:it+0x1000]) {
+            if (fullRedraw || [self isAddrDirty:it] || [self isAddrDirty:it2]) {
                 [self setAddrClean:it];
-                [self setAddrClean:it+0x1000];
+                [self setAddrClean:it2];
 
                 if (mode == 1 || !grMode) {
                     nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);

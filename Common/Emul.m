@@ -216,8 +216,10 @@ void openX720Window(void) {
 
 void refreshX720Screen(uint16_t addr) {
     dispatch_async(dispatch_get_main_queue(), ^{
-        if(addr) {
+        if (addr) {
             [emul.x720Screen setAddrDirty: addr];
+        } else {
+            [emul.x720Screen setRedrawAll];
         }
         [emul.x720Screen setNeedsDisplay:TRUE];
     });

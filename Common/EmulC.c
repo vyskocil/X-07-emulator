@@ -1458,9 +1458,16 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         X07.NSC800.Mem[trAddr] = value;
 
 #ifdef DEBUG_X720
-        printf("X720 VRAM [%04Xh] <- %02Xh\n", trAddr, value);
+        // Only log for text area
+        if (addr <= X720_VRAMSTART + 32*16) {
+            if (addr != trAddr) {
+                printf("X720 VRAM [%04Xh->%04Xh] <- %02Xh\n", addr, trAddr, value);
+            } else {
+                printf("X720 VRAM [%04Xh] <- %02Xh\n", addr, value);
+            }
+        }
 #endif
-        (*refreshX720Screen)(addr);
+        (*refreshX720Screen)(trAddr);
     }
 }
 
@@ -1473,7 +1480,14 @@ uint8_t RdZ80(register uint16_t addr){
         value = X07.NSC800.Mem[translateX720Addr(addr)];
         
 #ifdef DEBUG_X720
-        printf("X720 VRAM [%04Xh] -> %02Xh\n", trAddr, value);
+        // Only log for text area
+        if (addr <= X720_VRAMSTART + 32*16) {
+            if (addr != trAddr) {
+                printf("X720 VRAM [%04Xh->%04Xh] -> %02Xh\n", addr, trAddr, value);
+            } else {
+                printf("X720 VRAM [%04Xh] -> %02Xh\n", addr, value);
+            }
+        }
 #endif
     }
 
