@@ -1409,6 +1409,41 @@ static void (*DebugCallback)(void *) = NULL;
 
 #define DEBUG_X720 1
 
+uint16_t translateX720Addr(uint16_t addr) {
+    if (X07.X720.page) {
+        return addr;
+    }
+
+    if (addr >= X720_VRAMSTART && addr < X720_VRAMSTART + 0x400) {
+        return addr + 0xC00;
+    }
+
+    if (addr >= X720_VRAMSTART + 0x400 && addr < X720_VRAMSTART + 0x1000) {
+        return addr - 0x400;
+    }
+
+/*
+    if (addr >= X720_VRAMSTART && addr < X720_VRAMSTART + 0xC00) {
+        return addr + 0x400;
+    }
+
+    if (addr >= X720_VRAMSTART + 0xC00 && addr < X720_VRAMSTART + 0x1000) {
+        return addr - 0xC00;
+    }
+*/
+    
+    if (addr >= X720_VRAMSTART + 0x1000 && addr < X720_VRAMSTART + 0x1400) {
+        return addr + 0x400;
+    }
+
+    if (addr >= X720_VRAMSTART + 0x1400 && addr < X720_VRAMSTART + 0x1800) {
+        return addr - 0x400;
+    }
+
+    return addr;
+}
+
+
 /** RdZ80()/WrZ80() **/
 /** These functions are called when access to RAM occurs.   **/
 /** They allow to control memory access.                    **/
@@ -1419,7 +1454,7 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         
         // X-720 extension VRAM
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
-            X07.NSC800.Mem[addr] = value;
+            X07.NSC800.Mem[translateX720Addr(addr)] = value;
 
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] <- %02Xh\n", addr, value);
@@ -1433,7 +1468,7 @@ uint8_t RdZ80(register uint16_t addr){
 
     // X-720 extension VRAM
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND ) {
-        value = X07.NSC800.Mem[addr];
+        value = X07.NSC800.Mem[translateX720Addr(addr)];
         
 #ifdef DEBUG_X720
         printf("X720 VRAM [%04Xh] -> %02Xh\n", addr, value);

@@ -249,6 +249,7 @@ void Strig1Key(int);
 void SendFuncKey(int n);
 
 void GrphMode(void);
+uint16_t translateX720Addr(uint16_t addr);
 
 int LoadState(char *);
 int SaveState(char *);
