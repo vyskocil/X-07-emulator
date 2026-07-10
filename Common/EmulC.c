@@ -1407,8 +1407,6 @@ static void (*OutZ80Callback)(uint16_t, uint8_t, char *, void *) = NULL;
 static void (*InZ80Callback)(uint16_t, uint8_t, void *) = NULL;
 static void (*DebugCallback)(void *) = NULL;
 
-#define DEBUG_X720 1
-
 uint16_t translateX720Addr(uint16_t addr) {
     if (X07.X720.page) {
         return addr;
@@ -1447,15 +1445,19 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         uint16_t trAddr = translateX720Addr(addr);
         X07.NSC800.Mem[trAddr] = value;
 
-#ifdef DEBUG_X720
+#ifdef DEBUG_X720_VRAM
+#ifndef DEBUG_X720_FULL_VRAM
         // Only log for text area
         if (addr <= X720_VRAMSTART + 32*16) {
+#endif
             if (addr != trAddr) {
                 printf("X720 VRAM [%04Xh->%04Xh] <- %02Xh\n", addr, trAddr, value);
             } else {
                 printf("X720 VRAM [%04Xh] <- %02Xh\n", addr, value);
             }
+#ifndef DEBUG_X720_FULL_VRAM
         }
+#endif
 #endif
         (*refreshX720Screen)(trAddr);
     }
@@ -1469,15 +1471,19 @@ uint8_t RdZ80(register uint16_t addr){
         uint16_t trAddr = translateX720Addr(addr);
         value = X07.NSC800.Mem[translateX720Addr(addr)];
         
-#ifdef DEBUG_X720
+#ifdef DEBUG_X720_VRAM
+#ifndef DEBUG_X720_FULL_VRAM
         // Only log for text area
         if (addr <= X720_VRAMSTART + 32*16) {
+#endif
             if (addr != trAddr) {
                 printf("X720 VRAM [%04Xh->%04Xh] -> %02Xh\n", addr, trAddr, value);
             } else {
                 printf("X720 VRAM [%04Xh] -> %02Xh\n", addr, value);
             }
+#ifndef DEBUG_X720_FULL_VRAM
         }
+#endif
 #endif
     }
 
@@ -1521,12 +1527,16 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             if (!X07.X720.isWindowOpen) {
                 X07.X720.isWindowOpen = 1;
+#ifdef DEBUG_X720
                 printf("Open X720 window\n");
+#endif
                 (*OpenX720WindowCallback)();
             }
             
             if ((Value  & 0x7F) != (prev90 & 0x7F)) {
+#ifdef DEBUG_X720
                 printf("Set X720 (0x90)=%02x graph: %d grMode: %d palette: %d page: %d FSR: %d CSS0: %d\n", Value, X07.X720.graph, X07.X720.grMode, X07.X720.palette, X07.X720.page, X07.X720.FSR, X07.X720.CSS0);
+#endif
             }
             prev90 = Value;
             break;

@@ -16,6 +16,8 @@ extern "C"
 
 #define DEBUG_IO 1
 //#define DEBUG_X720 1
+//#define DEBUG_X720_VRAM 1
+//#define DEBUG_X720_FULL_VRAM 1
 
 #define CURSOR_BLINK_SPEED 1200
 
