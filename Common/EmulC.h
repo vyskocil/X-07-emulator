@@ -17,6 +17,10 @@ extern "C"
 #define DEBUG_IO 1
 //#define DEBUG_X720 1
 
+#define X07_CPU_HZ 1574800UL
+#define SYNC_HZ    200
+#define SLICE_NS   (1000000000ULL / SYNC_HZ)
+
 #define CURSOR_BLINK_SPEED 1200
 
 #define NSC800_MEMSIZE 0xFFFF

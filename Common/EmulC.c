@@ -23,6 +23,8 @@
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
 
+static uint64_t next_sync_ns = 0;
+
 static void T6834Default(void);
 static void T6834Dummy(void);
 static void T6834Locate(void);
@@ -1409,6 +1411,39 @@ static void (*DebugCallback)(void *) = NULL;
 
 #define DEBUG_X720 1
 
+static uint64_t nowNS(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ((uint64_t)ts.tv_sec * 1000000000ULL) + ts.tv_nsec;
+}
+
+static void syncEmulation(void) {
+    uint64_t n = nowNS();
+
+    if (next_sync_ns == 0) {
+        next_sync_ns = n + SLICE_NS;
+        return;
+    }
+
+    if (n < next_sync_ns) {
+        uint64_t delay_ns = next_sync_ns - n;
+
+        struct timespec req;
+        req.tv_sec  = delay_ns / 1000000000ULL;
+        req.tv_nsec = delay_ns % 1000000000ULL;
+        nanosleep(&req, NULL);
+    }
+
+    next_sync_ns += SLICE_NS;
+    
+    // Protection against emulator being late
+    n = nowNS();
+    if (next_sync_ns < n - SLICE_NS) {
+        next_sync_ns = n + SLICE_NS;
+    }
+}
+
+
 uint16_t translateX720Addr(uint16_t addr) {
     if (X07.X720.page) {
         return addr;
@@ -1825,9 +1860,14 @@ uint16_t LoopZ80(register Z80 *R){
     //    X07.NSC800.isHalted = 1;
     //}
     
+    //syncEmulation();
+    //while (X07.NSC800.isHalted) {
+    //    usleep(500);
+    //}
     do {
-        usleep(500);
+        usleep(1000);
     } while (X07.NSC800.isHalted);
+    
     
     IntVect = X07.NSC800.IntVect;
     // Only reset interrupt request if interrupt aren't masked
@@ -2271,7 +2311,7 @@ void ResetX07(void) {
     // ROM entry point
     X07.NSC800.Regs.PC.W = 0xC3C3;
     // Check interrupt every 1000 cycles
-    X07.NSC800.Regs.IPeriod = 1000;
+    X07.NSC800.Regs.IPeriod = 1000;   //X07_CPU_HZ / SYNC_HZ
     X07.NSC800.Regs.Trace = 0;
     X07.NSC800.IntVect = INT_NONE;
 }
