@@ -8,6 +8,11 @@
 
 #import "AppDelegateOSX.h"
 
+@interface AppDelegateOSX ()
+@property (retain) NSString *fileName;
+
+@end
+
 @implementation AppDelegateOSX
 
 @synthesize window;
@@ -18,6 +23,7 @@
     // cache from several threads at once, which crashes on Intel Macs
     // (CGColorTransformBaseCacheAcquire/Release).
     self.window.allowsConcurrentViewDrawing = NO;
+    self.fileName = @"basic.cas";
 	[emulator start];
 }
 
@@ -54,18 +60,18 @@
                 
             } else if ([ext isEqualToString:@"lst"]) {
                 // Load a basic listing file
-                NSString *filename = url.path;
-                [self->emulator loadListing:filename];
+                self.fileName = url.path;
+                [self->emulator loadListing:self.fileName];
                 
             }  else if ([ext isEqualToString:@"cas"]) {
                 // Load a cas file
-                NSString *filename = url.path;
-                [self->emulator loadCasFile:filename];
+                self.fileName = url.path;
+                [self->emulator loadCasFile:self.fileName];
                 
             }  else if ([ext isEqualToString:@"bin"]) {
                 // Load a cas file
-                NSString *filename = url.path;
-                [self->emulator loadBinFile:filename];
+                self.fileName = url.path;
+                [self->emulator loadBinFile:self.fileName];
             }
         }
     }];
@@ -77,7 +83,7 @@
     panel.showsTagField = YES;
     panel.allowsOtherFileTypes = NO;
     panel.allowedFileTypes = @[@"cas"];
-    panel.nameFieldStringValue = @"basic.cas"; // Default file name
+    panel.nameFieldStringValue = [[[self.fileName lastPathComponent] stringByDeletingPathExtension] stringByAppendingPathExtension:@"cas"];
 
     [panel beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse result) {
         if (result == NSModalResponseOK) {
