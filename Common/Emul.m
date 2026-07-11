@@ -420,8 +420,12 @@ void outZ80Cb(uint16_t port, uint8_t value, char *debugStr, void *data){
 #endif
 
 -(void) onPressed {
-    playClic();
+    T6834 *p=&State()->T6834;
+    
     if (emul.lcd.lcdOn) {
+        if (p->clickOn) {
+            playClic();
+        }
         SystemCmd(0x05);
     } else {
         lcdOn();

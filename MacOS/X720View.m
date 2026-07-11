@@ -484,12 +484,15 @@ const float palette_color2[4][3] = {
     redrawAll = 1;
 }
 
+/*
+ * Return 1 for text mode (mode 1 or mode 2)
+ * otherwise return the number of the graphic mode
+ */
 -(int) mode {
     if (state->X720.graph) {
         return state->X720.grMode - 1;
     } else {
-        int txtMode = state->NSC800.Mem[0xD1] == 1 ? 2 : 1;
-        return txtMode;
+        return 1;
     }
 }
 
@@ -505,7 +508,6 @@ const float palette_color2[4][3] = {
     
     switch(mode) {
         case 1:
-        case 2:
             borderColor = [self getColor:0 palette: palette_mono];
             backgroundColor = state->X720.palette ? [self getColor:2 palette:palette_mode0] : [self getColor:0 palette:palette_mode0];
             break;
@@ -551,7 +553,7 @@ const float palette_color2[4][3] = {
     NSColor *color2;
 
 
-    if (mode == 1 || mode == 2) {
+    if (mode == 1) {
         
         uint8_t grChar[12];
         uint8_t grMode;
@@ -562,7 +564,7 @@ const float palette_color2[4][3] = {
             uint16_t it = translateX720Addr(i);
             uint16_t it2 = translateX720Addr(i+0x1000);
             uint8_t a = state->NSC800.Mem[it2];
-            grMode = (mode == 2) && (a & 0x04);
+            grMode = a & 0x04;
             uint8_t b = grMode ? state->NSC800.Mem[it] : state->NSC800.Mem[it] - 0x20;
             uint8_t inv = a & 0x01;
             uint8_t palette = (a & 0x02) >> 1;
@@ -571,7 +573,7 @@ const float palette_color2[4][3] = {
                 [self setAddrClean:it];
                 [self setAddrClean:it2];
 
-                if (mode == 1 || !grMode) {
+                if (grMode == 0) {
                     nColor1 = palette ? (inv ? 2 : 3) : (inv ? 0 : 1);
                     nColor2 = palette ? (inv ? 3 : 2) : (inv ? 1 : 0);
                     color1 = [self getColor:nColor1  palette:palette_mode0];
