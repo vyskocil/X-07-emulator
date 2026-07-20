@@ -1,0 +1,470 @@
+//
+//  Emul.swift
+//  X-07
+//
+//  Created by Vladimir Vyskocil on 12/02/11.
+//
+
+import Foundation
+#if os(iOS)
+import UIKit
+#else
+import Cocoa
+#endif
+
+// MARK: - Global state shared with the C emulator core
+//
+// The emulator core (EmulC.c) drives the UI through plain C function pointers,
+// which cannot capture Swift context. The callbacks below therefore reach the
+// running emulator through this global reference instead of `self`.
+private var gEmul: Emul?
+
+// InitX07() keeps the path pointer (`rscPath`) and dereferences it long after
+// the call returns, so the backing storage must live for the whole app run —
+// mirroring the original file-scope static buffer.
+private var gResourcePath: UnsafeMutablePointer<CChar>?
+
+// The Swift wrapper methods below share their names with these C core
+// functions. Bind the C ones here at file scope — where the instance methods
+// are not visible — so the wrappers can call through without the name clashing.
+private let cLoadListing = loadListing
+private let cLoadCasFile = loadCasFile
+private let cSaveCasFile = saveCasFile
+private let cLoadBinFile = loadBinFile
+
+// MARK: - Emul
+
+@objc(Emul)
+final class Emul: NSObject {
+
+    @IBOutlet private(set) weak var lcd: LcdView!
+#if !os(iOS)
+    @IBOutlet private(set) weak var x720Screen: X720View!
+    @IBOutlet private(set) var x720Window: NSWindow!
+#endif
+
+    fileprivate var keyStatus = Set<Int32>()
+    fileprivate let wavePlayer = SquareWavePlayer()
+
+    override init() {
+        super.init()
+        gEmul = self
+
+        setPsetCallback(psetCallback)
+        setPresetCallback(presetCallback)
+        setPointCallback(pointCallback)
+        setScrollExetCallback(scrollExetCallback)
+        setLcdOnCallback(lcdOnCallback)
+        setLcdOffCallback(lcdOffCallback)
+        setUpdateLcdCallback(updateLcdCallback)
+        setLineClearCallback(lineClearCallback)
+        setLineCallback(lineCallback)
+        setCircleCallback(circleCallback)
+        setDrawByteCallback(drawByteCallback)
+        setTestKeyCallback(testKeyCallback)
+
+        setPlaySoundCallback(playSoundCallback)
+        setStopSoundCallback(stopSoundCallback)
+        setPlayClicCallback(playClicCallback)
+#if !os(iOS)
+        setOpenX720WindowCallback(openX720WindowCallback)
+        setRefreshX720ScreenCallback(refreshX720ScreenCallback)
+#endif
+        setOutZ80Callback(outZ80Callback, nil)
+
+        let bundlePath = Bundle.main.bundlePath
+#if os(iOS)
+        let resourcePath = bundlePath
+#else
+        let resourcePath = bundlePath + "/Contents/Resources"
+#endif
+        gResourcePath = strdup(resourcePath)
+        InitX07(gResourcePath)
+    }
+
+    // MARK: - Emulation lifecycle
+
+    @objc func start() {
+        Thread.detachNewThread { [weak self] in
+#if !os(iOS)
+            self?.captureKeyEvents()
+#endif
+            RunX07()
+        }
+    }
+
+    // MARK: - Key handling
+
+#if !os(iOS)
+
+    private func decodeKey(_ keyCode: UInt16, chars: String, isDown: Bool) -> Int32 {
+        let keyMode = State().pointee.T6834.keyMode
+        let down: Int32 = isDown ? 1 : 0
+        var c: Int32 = -1
+
+        switch Int32(keyCode) {
+        case leftArrowKeyCode:
+            c = leftArrowX07Code
+            StickKey(c, down)
+        case rightArrowKeyCode:
+            c = rightArrowX07Code
+            StickKey(c, down)
+        case upArrowKeyCode:
+            c = upArrowX07Code
+            StickKey(c, down)
+        case downArrowKeyCode:
+            c = downArrowX07Code
+            StickKey(c, down)
+        case backspaceKeyCode:
+            c = 8
+        case spaceKeyCode:
+            Strig1Key(down)
+            c = 32
+        case circKeyCode:
+            c = 94
+            if keyMode == 2 { c = keyTblGraphValue(Int(c)) }
+        default:
+            if chars.count == 1, let byte = chars.utf8.first {
+                var ch = Int32(byte)
+                if ch >= 97 && ch <= 122 {        // a-z -> A-Z
+                    ch += (65 - 97)
+                } else if ch >= 65 && ch <= 90 {  // A-Z -> a-z
+                    ch += (97 - 65)
+                }
+                if keyMode == 2 { ch = keyTblGraphValue(Int(ch)) }
+                c = ch
+            }
+        }
+        return c
+    }
+
+    private func keyCode(from event: NSEvent, pushed: Bool) -> Int32 {
+        decodeKey(event.keyCode, chars: event.characters ?? "", isDown: pushed)
+    }
+
+    @objc func keyUp(_ event: NSEvent) {
+        let c = keyCode(from: event, pushed: false)
+        keyStatus.remove(c)
+        print("Key up event c=\(c)")
+    }
+
+    @objc func keyDown(_ event: NSEvent) {
+        let repeatKeys = State().pointee.T6834.repeatKeys
+        let c = keyCode(from: event, pushed: true)
+        if c >= 0 && (repeatKeys != 0 || !keyStatus.contains(c)) {
+            print("Key down event c=\(c)")
+            keyStatus.insert(c)
+            KeyPressed(c)
+        }
+    }
+
+    @objc func keyDownFromCode(_ keyCode: UInt16) {
+        let c = decodeKey(keyCode, chars: "", isDown: true)
+        if c >= 0 { KeyPressed(c) }
+    }
+
+    @objc func keyUpFromCode(_ keyCode: UInt16) {
+        _ = decodeKey(keyCode, chars: "", isDown: false)
+    }
+
+    private func captureKeyEvents() {
+        NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown, .keyUp]) { [weak self] event in
+            if event.type == .flagsChanged {
+                // Shift key (left = 56, right = 60)
+                if event.keyCode == 56 || event.keyCode == 60 {
+                    ShiftState(event.modifierFlags.contains(.shift) ? 1 : 0)
+                }
+                return event
+            }
+
+            // Route key events to the emulator when the X720 window is in front:
+            // unlike the main ContentView, it has no responder feeding
+            // -keyDown:/-keyUp:, so without this the keyboard would be dead there.
+            // Consume the event (return nil) to avoid the system alert beep.
+            guard let self = self else { return event }
+            if self.x720Window?.isKeyWindow == true {
+                if event.type == .keyDown {
+                    self.keyDown(event)
+                } else if event.type == .keyUp {
+                    self.keyUp(event)
+                }
+                return nil
+            }
+            return event
+        }
+    }
+
+#else
+
+    @objc func keyUp(_ event: UIEvent) {}
+    @objc func keyDown(_ event: UIEvent) {}
+
+#endif
+
+    // MARK: - Buttons / actions
+
+    @objc func onPressed() {
+        let clickOn = State().pointee.T6834.clickOn
+        if let lcd = lcd, lcd.lcdOn != 0 {
+            if clickOn != 0 { playClicCallback() }
+            SystemCmd(0x05)
+        } else {
+            lcdOnCallback()
+            ResumeFromSleep()
+        }
+    }
+
+    @objc func offPressed() {
+        playLongClic()
+        SystemCmd(0x04)
+    }
+
+    @objc func sendKey(_ keyCode: Int32) {
+        KeyPressed(keyCode)
+    }
+
+    @objc func sendFuncKey(_ n: Int32) {
+        SendFuncKey(n)
+    }
+
+    @objc func isShiftPressed() -> Int32 {
+        Int32(State().pointee.T6834.shift)
+    }
+
+    @objc func setShiftState(_ state: Int32) {
+        ShiftState(state)
+    }
+
+    // MARK: - RAM & file I/O
+
+    @objc func dumpRam() -> Data {
+        Data(bytes: Memory() + Int(kNSC800RamStart),
+             count: Int(kNSC800RamEnd - kNSC800RamStart + 1))
+    }
+
+    @objc func restoreRam(_ data: Data) {
+        HaltX07()
+        let ram = Memory()! + Int(kNSC800RamStart)
+        data.copyBytes(to: ram, count: Int(kNSC800RamEnd - kNSC800RamStart + 1))
+        SoftResetX07()
+        clearLcd()
+        ResumeX07()
+    }
+
+    @objc func loadListing(_ filename: String) {
+        print("Load listing: \(filename)")
+        filename.withCString { cLoadListing($0) }
+    }
+
+    @objc func loadCasFile(_ filename: String) {
+        print("Load CAS file: \(filename)")
+        filename.withCString { cLoadCasFile($0) }
+    }
+
+    @objc func saveCasFile(_ filename: String) {
+        print("Save BASIC to CAS file: \(filename)")
+        filename.withCString { cSaveCasFile($0) }
+    }
+
+    @objc func loadBinFile(_ filename: String) {
+        print("Load bin file: \(filename)")
+        filename.withCString { cLoadBinFile($0) }
+    }
+}
+
+// MARK: - Emulator-core callbacks (plain C function pointers)
+//
+// These are file-private free functions so they carry no captured context and
+// can be handed to the C core as `@convention(c)` pointers. They reach the LCD
+// and audio through the `gEmul` global.
+
+private func psetCallback(_ x: Int32, _ y: Int32) {
+    guard let lcd = gEmul?.lcd else { return }
+    if x >= 0, y >= 0, x < LCD_PIXELS_WIDTH, y < LCD_PIXELS_HEIGHT {
+        lcd.pixels[Int(x) + Int(y) * Int(LCD_PIXELS_WIDTH)] = 1
+    }
+}
+
+private func presetCallback(_ x: Int32, _ y: Int32) {
+    guard let lcd = gEmul?.lcd else { return }
+    if x >= 0, y >= 0, x < LCD_PIXELS_WIDTH, y < LCD_PIXELS_HEIGHT {
+        lcd.pixels[Int(x) + Int(y) * Int(LCD_PIXELS_WIDTH)] = 0
+    }
+}
+
+private func pointCallback(_ x: Int32, _ y: Int32) -> Int32 {
+    guard let lcd = gEmul?.lcd else { return 0xFF }
+    if x >= 0, y >= 0, x < LCD_PIXELS_WIDTH, y < LCD_PIXELS_HEIGHT {
+        return lcd.pixels[Int(x) + Int(y) * Int(LCD_PIXELS_WIDTH)] != 0 ? 0xFF : 0x00
+    }
+    return 0xFF
+}
+
+private func lineCallback(_ x1: Int32, _ y1: Int32, _ x2: Int32, _ y2: Int32, _ c: Int32) {
+    var x1 = x1, y1 = y1, x2 = x2, y2 = y2
+    let m = abs(x2 - x1)
+    let n = abs(y2 - y1)
+    if m > n {
+        if x2 < x1 { swap(&x1, &x2); swap(&y1, &y2) }
+        if y2 > y1 {
+            for i in 0...m { psetCallback(x1 + i, y1 + n * i / m) }
+        } else {
+            for i in 0...m { psetCallback(x1 + i, y1 - n * i / m) }
+        }
+    } else {
+        if y2 < y1 { swap(&x1, &x2); swap(&y1, &y2) }
+        if x2 > x1 {
+            for i in 0...n { psetCallback(x1 + m * i / n, y1 + i) }
+        } else {
+            for i in 0...n { psetCallback(x1 - m * i / n, y1 + i) }
+        }
+    }
+}
+
+private func circleCallback(_ x: Int32, _ y: Int32, _ r: Int32) {
+    let xlim = (Double(r * r) / 2).squareRoot()
+    var cy = r
+    var cx: Int32 = 0
+    while Double(cx) <= xlim {
+        let d1 = Double(cx * cx + cy * cy - r * r)
+        let d2 = Double(cx * cx + (cy - 1) * (cy - 1) - r * r)
+        if abs(d1) > abs(d2) { cy -= 1 }
+        psetCallback(cx + x, cy + y)
+        psetCallback(cx + x, -cy + y)
+        psetCallback(-cx + x, cy + y)
+        psetCallback(-cx + x, -cy + y)
+        psetCallback(cy + x, cx + y)
+        psetCallback(cy + x, -cx + y)
+        psetCallback(-cy + x, cx + y)
+        psetCallback(-cy + x, -cx + y)
+        cx += 1
+    }
+}
+
+private func lineClearCallback(_ n: Int32) {
+    let d = Int(n) * 8
+    let f = d + 8
+    for j in d..<f {
+        for i in 0..<Int(LCD_PIXELS_WIDTH) {
+            presetCallback(Int32(i), Int32(j))
+        }
+    }
+}
+
+// Draw a byte b (8 px horizontal line) at column c (x=8*c) and line y
+private func drawByteCallback(_ c: Int32, _ y: Int32, _ b: UInt8) {
+    var b = b
+    let x = Int(c) << 3
+    for i in 0..<8 {
+        if b & 0x80 != 0 {
+            psetCallback(Int32(x + i), y)
+        } else {
+            presetCallback(Int32(x + i), y)
+        }
+        b <<= 1
+    }
+}
+
+private func clearLcd() {
+    for j in 0..<Int(LCD_PIXELS_HEIGHT) {
+        for i in 0..<Int(LCD_PIXELS_WIDTH) {
+            presetCallback(Int32(i), Int32(j))
+        }
+    }
+}
+
+private func updateLcdCallback() {
+    DispatchQueue.main.async {
+        guard let lcd = gEmul?.lcd else { return }
+#if os(iOS)
+        lcd.setNeedsDisplay()
+#else
+        lcd.needsDisplay = true
+#endif
+    }
+}
+
+private func lcdOnCallback() {
+    gEmul?.lcd?.lcdOn = 1
+    updateLcdCallback()
+}
+
+private func lcdOffCallback() {
+    gEmul?.lcd?.lcdOn = 0
+    updateLcdCallback()
+}
+
+private func scrollExetCallback(_ l1: Int32, _ l2: Int32) {
+    guard let lcd = gEmul?.lcd, l1 >= 0, l1 < 4, l2 >= 0, l2 < 4, l1 <= l2 else { return }
+    let w = Int(LCD_PIXELS_WIDTH)
+    for y in (Int(l1) * 8)..<(Int(l2) * 8) {
+        for x in 0..<w {
+            lcd.pixels[x + y * w] = lcd.pixels[x + (y + 8) * w]
+        }
+    }
+    lineClearCallback(l2)
+    updateLcdCallback()
+}
+
+private func testKeyCallback(_ code: Int32) -> Int32 {
+    (gEmul?.keyStatus.contains(code) ?? false) ? 1 : 0
+}
+
+private func playSoundCallback(_ freq: Int32) {
+    gEmul?.wavePlayer.playFrequency(Double(freq))
+}
+
+private func stopSoundCallback() {
+    gEmul?.wavePlayer.stop()
+}
+
+private func playClicCallback() {
+    gEmul?.wavePlayer.playFrequency(1200, forDuration: 0.01)
+}
+
+private func playLongClic() {
+    gEmul?.wavePlayer.playFrequency(1200, forDuration: 0.06)
+}
+
+#if !os(iOS)
+
+private func openX720WindowCallback() {
+    DispatchQueue.main.async {
+        guard let emul = gEmul else { return }
+        emul.x720Screen?.setState(State())
+        emul.x720Window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+private func refreshX720ScreenCallback(_ addr: UInt16) {
+    DispatchQueue.main.async {
+        guard let screen = gEmul?.x720Screen else { return }
+        if addr != 0 {
+            screen.setAddrDirty(addr)
+        } else {
+            screen.setRedrawAll()
+        }
+        screen.needsDisplay = true
+    }
+}
+
+#endif
+
+private func outZ80Callback(_ port: UInt16,
+                            _ value: UInt8,
+                            _ debugStr: UnsafeMutablePointer<CChar>?,
+                            _ data: UnsafeMutableRawPointer?) {
+    if let s = debugStr, strlen(s) > 0 {
+        NSLog("%@", String(cString: s))
+    }
+}
+
+// MARK: - keyTblGraph accessor
+//
+// The C table is imported as a fixed-size tuple; read it by offset.
+
+private func keyTblGraphValue(_ index: Int) -> Int32 {
+    withUnsafeBytes(of: keyTblGraph) { raw in
+        raw.load(fromByteOffset: index * MemoryLayout<Int32>.stride, as: Int32.self)
+    }
+}

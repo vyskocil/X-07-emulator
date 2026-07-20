@@ -7,18 +7,19 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		021791E62FDB415200EC9460 /* X720View.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E52FDB415200EC9460 /* X720View.m */; };
+		02E100000000000000000101 /* X720View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E100000000000000000001 /* X720View.swift */; };
+		02E100000000000000000102 /* X720Fonts.c in Sources */ = {isa = PBXBuildFile; fileRef = 02E100000000000000000002 /* X720Fonts.c */; };
 		02A100000000000000000003 /* AppDelegateOSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A100000000000000000004 /* AppDelegateOSX.swift */; };
-		021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
-		021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
+		02C100000000000000000203 /* SquareWavePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000003 /* SquareWavePlayer.swift */; };
+		02C100000000000000000103 /* SquareWavePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000003 /* SquareWavePlayer.swift */; };
 		021791F62FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
-		021791F72FDB455800EC9460 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791F22FDB455800EC9460 /* Emul.m */; };
+		02C100000000000000000101 /* Emul.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000001 /* Emul.swift */; };
 		021791F92FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
-		021791FA2FDB455800EC9460 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791F22FDB455800EC9460 /* Emul.m */; };
-		021791FD2FDB45B600EC9460 /* ContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791FC2FDB45B600EC9460 /* ContentView.m */; };
+		02C100000000000000000201 /* Emul.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000001 /* Emul.swift */; };
+		02D100000000000000000101 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02D100000000000000000001 /* ContentView.swift */; };
 		02A100000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A100000000000000000002 /* main.swift */; };
-		021792032FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
-		021792042FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
+		02C100000000000000000102 /* LcdView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000002 /* LcdView.swift */; };
+		02C100000000000000000202 /* LcdView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02C100000000000000000002 /* LcdView.swift */; };
 		021792062FDB492600EC9460 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 021792052FDB492600EC9460 /* Media.xcassets */; };
 		02348DAE2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02348DAF2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
@@ -57,22 +58,18 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		021791E42FDB415200EC9460 /* X720View.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720View.h; sourceTree = "<group>"; };
-		021791E52FDB415200EC9460 /* X720View.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = X720View.m; sourceTree = "<group>"; };
+		02E100000000000000000001 /* X720View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = X720View.swift; sourceTree = "<group>"; };
+		02E100000000000000000002 /* X720Fonts.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = X720Fonts.c; sourceTree = "<group>"; };
 		02A100000000000000000004 /* AppDelegateOSX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegateOSX.swift; sourceTree = "<group>"; };
 		02A100000000000000000005 /* X-07-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "X-07-Bridging-Header.h"; sourceTree = "<group>"; };
-		021791EA2FDB44BA00EC9460 /* SquareWavePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SquareWavePlayer.h; sourceTree = "<group>"; };
-		021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SquareWavePlayer.m; sourceTree = "<group>"; };
+		02C100000000000000000003 /* SquareWavePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SquareWavePlayer.swift; sourceTree = "<group>"; };
 		021791F02FDB455800EC9460 /* defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = defines.h; sourceTree = "<group>"; };
-		021791F12FDB455800EC9460 /* Emul.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Emul.h; sourceTree = "<group>"; };
-		021791F22FDB455800EC9460 /* Emul.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Emul.m; sourceTree = "<group>"; };
+		02C100000000000000000001 /* Emul.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Emul.swift; sourceTree = "<group>"; };
 		021791F32FDB455800EC9460 /* EmulC.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EmulC.h; sourceTree = "<group>"; };
 		021791F42FDB455800EC9460 /* EmulC.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = EmulC.c; sourceTree = "<group>"; };
-		021791FB2FDB45B600EC9460 /* ContentView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContentView.h; sourceTree = "<group>"; };
-		021791FC2FDB45B600EC9460 /* ContentView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContentView.m; sourceTree = "<group>"; };
+		02D100000000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		02A100000000000000000002 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
-		021792002FDB46E700EC9460 /* LcdView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LcdView.h; sourceTree = "<group>"; };
-		021792012FDB46E700EC9460 /* LcdView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LcdView.m; sourceTree = "<group>"; };
+		02C100000000000000000002 /* LcdView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LcdView.swift; sourceTree = "<group>"; };
 		021792022FDB46E700EC9460 /* X07.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X07.h; sourceTree = "<group>"; };
 		021792052FDB492600EC9460 /* Media.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Media.xcassets; sourceTree = "<group>"; };
 		021792072FDB4C6B00EC9460 /* X_07_Prefix.pch */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = X_07_Prefix.pch; path = ../X_07_Prefix.pch; sourceTree = "<group>"; };
@@ -158,11 +155,10 @@
 		02A7AEF12F2565D700203941 /* MacOS */ = {
 			isa = PBXGroup;
 			children = (
-				021791FB2FDB45B600EC9460 /* ContentView.h */,
-				021791FC2FDB45B600EC9460 /* ContentView.m */,
-				021791E42FDB415200EC9460 /* X720View.h */,
-				021791E52FDB415200EC9460 /* X720View.m */,
+				02D100000000000000000001 /* ContentView.swift */,
+				02E100000000000000000001 /* X720View.swift */,
 				02D55CE02FFC62BC00E93CE6 /* X720Fonts.h */,
+				02E100000000000000000002 /* X720Fonts.c */,
 				02A100000000000000000004 /* AppDelegateOSX.swift */,
 				02A100000000000000000005 /* X-07-Bridging-Header.h */,
 				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
@@ -180,14 +176,11 @@
 			children = (
 				021792022FDB46E700EC9460 /* X07.h */,
 				021791F02FDB455800EC9460 /* defines.h */,
-				021791F12FDB455800EC9460 /* Emul.h */,
-				021791F22FDB455800EC9460 /* Emul.m */,
+				02C100000000000000000001 /* Emul.swift */,
 				021791F32FDB455800EC9460 /* EmulC.h */,
 				021791F42FDB455800EC9460 /* EmulC.c */,
-				021792002FDB46E700EC9460 /* LcdView.h */,
-				021792012FDB46E700EC9460 /* LcdView.m */,
-				021791EA2FDB44BA00EC9460 /* SquareWavePlayer.h */,
-				021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */,
+				02C100000000000000000002 /* LcdView.swift */,
+				02C100000000000000000003 /* SquareWavePlayer.swift */,
 				F5D60CD513068BEC0058C9B5 /* Z80 */,
 			);
 			path = Common;
@@ -403,15 +396,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				021791F62FDB455800EC9460 /* EmulC.c in Sources */,
-				021791F72FDB455800EC9460 /* Emul.m in Sources */,
-				021792032FDB46E700EC9460 /* LcdView.m in Sources */,
-				021791FD2FDB45B600EC9460 /* ContentView.m in Sources */,
+				02C100000000000000000101 /* Emul.swift in Sources */,
+				02C100000000000000000102 /* LcdView.swift in Sources */,
+				02D100000000000000000101 /* ContentView.swift in Sources */,
 				02A100000000000000000003 /* AppDelegateOSX.swift in Sources */,
 				F5D60CE113068C030058C9B5 /* Debug.c in Sources */,
 				F5D60CE313068C030058C9B5 /* Z80.c in Sources */,
-				021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
+				02C100000000000000000103 /* SquareWavePlayer.swift in Sources */,
 				02A100000000000000000001 /* main.swift in Sources */,
-				021791E62FDB415200EC9460 /* X720View.m in Sources */,
+				02E100000000000000000101 /* X720View.swift in Sources */,
+				02E100000000000000000102 /* X720Fonts.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -421,12 +415,12 @@
 			files = (
 				E5429E741F1B9FCA00839A60 /* Z80.c in Sources */,
 				02B100000000000000000003 /* ViewController.swift in Sources */,
-				021792042FDB46E700EC9460 /* LcdView.m in Sources */,
+				02C100000000000000000202 /* LcdView.swift in Sources */,
 				02B100000000000000000001 /* AppDelegate.swift in Sources */,
 				02B100000000000000000005 /* SceneDelegate.swift in Sources */,
-				021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
+				02C100000000000000000203 /* SquareWavePlayer.swift in Sources */,
 				021791F92FDB455800EC9460 /* EmulC.c in Sources */,
-				021791FA2FDB455800EC9460 /* Emul.m in Sources */,
+				02C100000000000000000201 /* Emul.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
