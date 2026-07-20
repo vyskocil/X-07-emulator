@@ -8,7 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		021791E62FDB415200EC9460 /* X720View.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E52FDB415200EC9460 /* X720View.m */; };
-		021791E92FDB41EB00EC9460 /* AppDelegateOSX.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */; };
+		02A100000000000000000003 /* AppDelegateOSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A100000000000000000004 /* AppDelegateOSX.swift */; };
 		021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
 		021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */; };
 		021791F62FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
@@ -16,7 +16,7 @@
 		021791F92FDB455800EC9460 /* EmulC.c in Sources */ = {isa = PBXBuildFile; fileRef = 021791F42FDB455800EC9460 /* EmulC.c */; };
 		021791FA2FDB455800EC9460 /* Emul.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791F22FDB455800EC9460 /* Emul.m */; };
 		021791FD2FDB45B600EC9460 /* ContentView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791FC2FDB45B600EC9460 /* ContentView.m */; };
-		021791FF2FDB466300EC9460 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 021791FE2FDB466300EC9460 /* main.m */; };
+		02A100000000000000000001 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A100000000000000000002 /* main.swift */; };
 		021792032FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
 		021792042FDB46E700EC9460 /* LcdView.m in Sources */ = {isa = PBXBuildFile; fileRef = 021792012FDB46E700EC9460 /* LcdView.m */; };
 		021792062FDB492600EC9460 /* Media.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 021792052FDB492600EC9460 /* Media.xcassets */; };
@@ -36,9 +36,9 @@
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
 		E51A89182A69E1BF0049FDFC /* DuckRoger.lst in Resources */ = {isa = PBXBuildFile; fileRef = E5429E7C1F1BCB2A00839A60 /* DuckRoger.lst */; };
-		E5429E5B1F1B992A00839A60 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E5A1F1B992A00839A60 /* main.m */; };
-		E5429E5E1F1B992A00839A60 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E5D1F1B992A00839A60 /* AppDelegate.m */; };
-		E5429E611F1B992A00839A60 /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E5429E601F1B992A00839A60 /* ViewController.m */; };
+		02B100000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000002 /* AppDelegate.swift */; };
+		02B100000000000000000003 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000004 /* ViewController.swift */; };
+		02B100000000000000000005 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000006 /* SceneDelegate.swift */; };
 		E5429E641F1B992A00839A60 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E621F1B992A00839A60 /* Main.storyboard */; };
 		E5429E661F1B992A00839A60 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E5429E651F1B992A00839A60 /* Assets.xcassets */; };
 		E5429E691F1B992A00839A60 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E671F1B992A00839A60 /* LaunchScreen.storyboard */; };
@@ -59,8 +59,8 @@
 /* Begin PBXFileReference section */
 		021791E42FDB415200EC9460 /* X720View.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720View.h; sourceTree = "<group>"; };
 		021791E52FDB415200EC9460 /* X720View.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = X720View.m; sourceTree = "<group>"; };
-		021791E72FDB41EB00EC9460 /* AppDelegateOSX.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegateOSX.h; sourceTree = "<group>"; };
-		021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegateOSX.m; sourceTree = "<group>"; };
+		02A100000000000000000004 /* AppDelegateOSX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegateOSX.swift; sourceTree = "<group>"; };
+		02A100000000000000000005 /* X-07-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "X-07-Bridging-Header.h"; sourceTree = "<group>"; };
 		021791EA2FDB44BA00EC9460 /* SquareWavePlayer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = SquareWavePlayer.h; sourceTree = "<group>"; };
 		021791EB2FDB44BA00EC9460 /* SquareWavePlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = SquareWavePlayer.m; sourceTree = "<group>"; };
 		021791F02FDB455800EC9460 /* defines.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = defines.h; sourceTree = "<group>"; };
@@ -70,7 +70,7 @@
 		021791F42FDB455800EC9460 /* EmulC.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = EmulC.c; sourceTree = "<group>"; };
 		021791FB2FDB45B600EC9460 /* ContentView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ContentView.h; sourceTree = "<group>"; };
 		021791FC2FDB45B600EC9460 /* ContentView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ContentView.m; sourceTree = "<group>"; };
-		021791FE2FDB466300EC9460 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		02A100000000000000000002 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		021792002FDB46E700EC9460 /* LcdView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = LcdView.h; sourceTree = "<group>"; };
 		021792012FDB46E700EC9460 /* LcdView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LcdView.m; sourceTree = "<group>"; };
 		021792022FDB46E700EC9460 /* X07.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X07.h; sourceTree = "<group>"; };
@@ -91,11 +91,10 @@
 		8D1107310486CEB800E47090 /* X_07-Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = "X_07-Info.plist"; path = "../X_07-Info.plist"; sourceTree = "<group>"; };
 		8D1107320486CEB800E47090 /* X-07.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		E5429E571F1B992900839A60 /* X-07 iOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "X-07 iOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		E5429E5A1F1B992A00839A60 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
-		E5429E5C1F1B992A00839A60 /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
-		E5429E5D1F1B992A00839A60 /* AppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AppDelegate.m; sourceTree = "<group>"; };
-		E5429E5F1F1B992A00839A60 /* ViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ViewController.h; sourceTree = "<group>"; };
-		E5429E601F1B992A00839A60 /* ViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ViewController.m; sourceTree = "<group>"; };
+		02B100000000000000000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		02B100000000000000000004 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		02B100000000000000000006 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		02B100000000000000000007 /* X-07-iOS-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "X-07-iOS-Bridging-Header.h"; sourceTree = "<group>"; };
 		E5429E631F1B992A00839A60 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		E5429E651F1B992A00839A60 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E5429E681F1B992A00839A60 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -164,10 +163,10 @@
 				021791E42FDB415200EC9460 /* X720View.h */,
 				021791E52FDB415200EC9460 /* X720View.m */,
 				02D55CE02FFC62BC00E93CE6 /* X720Fonts.h */,
-				021791E72FDB41EB00EC9460 /* AppDelegateOSX.h */,
-				021791E82FDB41EB00EC9460 /* AppDelegateOSX.m */,
+				02A100000000000000000004 /* AppDelegateOSX.swift */,
+				02A100000000000000000005 /* X-07-Bridging-Header.h */,
 				1DDD58140DA1D0A300B32029 /* MainMenu.xib */,
-				021791FE2FDB466300EC9460 /* main.m */,
+				02A100000000000000000002 /* main.swift */,
 				021792072FDB4C6B00EC9460 /* X_07_Prefix.pch */,
 				089C165CFE840E0CC02AAC07 /* InfoPlist.strings */,
 				021792052FDB492600EC9460 /* Media.xcassets */,
@@ -247,11 +246,10 @@
 		E5429E581F1B992A00839A60 /* X-07 iOS */ = {
 			isa = PBXGroup;
 			children = (
-				E5429E5C1F1B992A00839A60 /* AppDelegate.h */,
-				E5429E5D1F1B992A00839A60 /* AppDelegate.m */,
-				E5429E5F1F1B992A00839A60 /* ViewController.h */,
-				E5429E601F1B992A00839A60 /* ViewController.m */,
-				E5429E5A1F1B992A00839A60 /* main.m */,
+				02B100000000000000000002 /* AppDelegate.swift */,
+				02B100000000000000000006 /* SceneDelegate.swift */,
+				02B100000000000000000004 /* ViewController.swift */,
+				02B100000000000000000007 /* X-07-iOS-Bridging-Header.h */,
 				E5429E621F1B992A00839A60 /* Main.storyboard */,
 				E5429E651F1B992A00839A60 /* Assets.xcassets */,
 				E5429E671F1B992A00839A60 /* LaunchScreen.storyboard */,
@@ -408,11 +406,11 @@
 				021791F72FDB455800EC9460 /* Emul.m in Sources */,
 				021792032FDB46E700EC9460 /* LcdView.m in Sources */,
 				021791FD2FDB45B600EC9460 /* ContentView.m in Sources */,
-				021791E92FDB41EB00EC9460 /* AppDelegateOSX.m in Sources */,
+				02A100000000000000000003 /* AppDelegateOSX.swift in Sources */,
 				F5D60CE113068C030058C9B5 /* Debug.c in Sources */,
 				F5D60CE313068C030058C9B5 /* Z80.c in Sources */,
 				021791ED2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
-				021791FF2FDB466300EC9460 /* main.m in Sources */,
+				02A100000000000000000001 /* main.swift in Sources */,
 				021791E62FDB415200EC9460 /* X720View.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -422,13 +420,13 @@
 			buildActionMask = 2147483647;
 			files = (
 				E5429E741F1B9FCA00839A60 /* Z80.c in Sources */,
-				E5429E611F1B992A00839A60 /* ViewController.m in Sources */,
+				02B100000000000000000003 /* ViewController.swift in Sources */,
 				021792042FDB46E700EC9460 /* LcdView.m in Sources */,
-				E5429E5E1F1B992A00839A60 /* AppDelegate.m in Sources */,
+				02B100000000000000000001 /* AppDelegate.swift in Sources */,
+				02B100000000000000000005 /* SceneDelegate.swift in Sources */,
 				021791EC2FDB44BA00EC9460 /* SquareWavePlayer.m in Sources */,
 				021791F92FDB455800EC9460 /* EmulC.c in Sources */,
 				021791FA2FDB455800EC9460 /* Emul.m in Sources */,
-				E5429E5B1F1B992A00839A60 /* main.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -476,12 +474,17 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
 				COMBINE_HIDPI_IMAGES = YES;
 				COPY_PHASE_STRIP = NO;
 				DEAD_CODE_STRIPPING = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "MacOS/X-07-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_MODEL_TUNING = G5;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -503,6 +506,8 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = NO;
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
+				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_IDENTITY = "-";
@@ -510,6 +515,9 @@
 				COMBINE_HIDPI_IMAGES = YES;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_OBJC_BRIDGING_HEADER = "MacOS/X-07-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
 				GCC_MODEL_TUNING = G5;
 				GCC_PRECOMPILE_PREFIX_HEADER = YES;
 				GCC_PREFIX_HEADER = X_07_Prefix.pch;
@@ -630,11 +638,15 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = TE75LNDCJS;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_DYNAMIC_NO_PIC = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "X-07 iOS/X-07-iOS-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"DEBUG=1",
@@ -683,11 +695,15 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
+				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = NO;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = TE75LNDCJS;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "X-07 iOS/X-07-iOS-Bridging-Header.h";
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
