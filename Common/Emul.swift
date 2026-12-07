@@ -31,6 +31,9 @@ private let cLoadListing = loadListing
 private let cLoadCasFile = loadCasFile
 private let cSaveCasFile = saveCasFile
 private let cLoadBinFile = loadBinFile
+private let cInsertTape = insertTape
+private let cRewindTape = rewindTape
+private let cEjectTape = ejectTape
 
 // MARK: - Emul
 
@@ -269,6 +272,24 @@ final class Emul: NSObject {
     @objc func loadBinFile(_ filename: String) {
         print("Load bin file: \(filename)")
         filename.withCString { cLoadBinFile($0) }
+    }
+
+    // MARK: - Cassette (K7)
+
+    /// Inserts a .cas file in the emulated tape recorder. With `forWriting`
+    /// a blank tape is created (an existing file is overwritten) for
+    /// SAVE/CSAVE, otherwise the tape is read by LOAD/CLOAD from its start.
+    @objc func insertTape(_ filename: String, forWriting: Bool) -> Bool {
+        filename.withCString { cInsertTape($0, forWriting ? 1 : 0) } == 0
+    }
+
+    /// Rewinds the tape; a recorded tape is then played back.
+    @objc func rewindTape() {
+        cRewindTape()
+    }
+
+    @objc func ejectTape() {
+        cEjectTape()
     }
 }
 

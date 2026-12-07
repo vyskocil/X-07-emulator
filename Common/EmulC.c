@@ -15,6 +15,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <pthread.h>
 #include "Z80.h"
 #include "EmulC.h"
 #include "defines.h"
@@ -24,6 +25,24 @@
 static X07State X07;
 
 static uint64_t next_sync_ns = 0;
+
+// Emulated cassette (K7). A .cas file is the raw stream of bytes sent to or
+// received from the T6834 UART while it is in tape mode.
+typedef struct _Tape {
+    FILE *file;
+    char *fileName;
+    int forWriting;     // 1 = blank tape for SAVE/CSAVE, 0 = tape to LOAD/CLOAD
+    int endReported;    // the end of the tape was already logged
+} Tape;
+static Tape TapeDeck;
+static pthread_mutex_t TapeLock = PTHREAD_MUTEX_INITIALIZER;
+
+// Minimum free room in the ROM serial ring buffer to deliver a byte
+#define TAPE_RX_MIN_FREE 2
+
+static int tapeReceiveByte(void);
+static int tapeIsRunning(void);
+static void tapeSendByte(uint8_t data);
 
 static void T6834Default(void);
 static void T6834Dummy(void);
@@ -1604,13 +1623,19 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
 
             p->cmtMode = (Value & 0xc) == 8;
             p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
-            if (tapeMotor == 1 && p->tapeMotor == 0) {
-                printf("Tape motor off\n");
-                closeTape();
-            }
-            if (p->cmtMode && (p->InF5 & 0x04)) {
-                printf("Start tape\n");
-                p->tapeOn = 1;
+            if (tapeMotor != p->tapeMotor) {
+                printf("Tape motor %s\n", p->tapeMotor ? "on" : "off");
+                // The tape keeps its position when the motor stops, so
+                // several programs can be saved or loaded one after another
+                if (p->tapeMotor) {
+                    TapeDeck.endReported = 0;
+                } else {
+                    pthread_mutex_lock(&TapeLock);
+                    if (TapeDeck.file && TapeDeck.forWriting) {
+                        fflush(TapeDeck.file);
+                    }
+                    pthread_mutex_unlock(&TapeLock);
+                }
             }
             
             if ((Value & 0x0E) == 0x0E) {
@@ -1632,17 +1657,23 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 DebugBuffer[0] = 0;
             }
             
-            //if (Value & 0x04) {
-            //    ReceiveFromTape();
-            //}
+            // The CPU has read the byte received by the UART (port 0xF7)
+            if (Value & 0x04) {
+                p->OutF6 &= ~0x02;  // RX buffer empty
+            }
             
+            // The CPU asks the UART to transmit the byte written to port 0xF7
             if (Value & 0x08) {
-                SendToTape();
+                tapeSendByte(p->InF7);
             }
 
             break;
         case 0xF6:
+            // UART control: 0x01 = TX enable, 0x04 = RX enable, 0x10 = reset errors
             p->InF6=Value;
+            if (Value & 0x10) {
+                p->OutF6 &= ~0x38;  // Clear parity, overrun and framing errors
+            }
             break;
         case 0xF7:
             p->InF7=Value;
@@ -1765,7 +1796,9 @@ uint8_t InZ80(register uint16_t Port){
             retval = p->OutF3;
             break;
         case 0xF4:
-            retval = p->OutF4;
+            // The ROM does read-modify-write on this port: bits 0-6 read back
+            // the last value written (tape motor, mode, buzzer, baud counter)
+            retval = (p->InF4 & 0x7F) | (p->OutF4 & 0x80);
             break;
         case 0xF5:
             retval = p->OutF5;
@@ -1874,7 +1907,10 @@ uint16_t LoopZ80(register Z80 *R){
     //    usleep(500);
     //}
     do {
-        usleep(1000);
+        // No throttling while a tape is playing: loading and saving are faster
+        if (!tapeIsRunning() || X07.NSC800.isHalted) {
+            usleep(1000);
+        }
     } while (X07.NSC800.isHalted);
     
     
@@ -1957,14 +1993,16 @@ void T6834Update(void) {
     
     // RST B
     
+    // A byte was read from the tape: the UART raises a RX interrupt
+    if (tapeReceiveByte()) {
+        X07.NSC800.IntVect = NSC800_RSTB;
+        return;
+    }
+    
     // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B interrupts
-    if (p->InF0 & 0x20 || p->tapeOn) {
-        printf("*** RST B ***\n");
+    if (p->InF0 & 0x20) {
         X07.NSC800.IntVect = NSC800_RSTB;
         p->OutF2 |= 0x04;      // signaling baud generator is running
-        if (p->tapeOn) {
-            ReceiveFromTape();
-        }
         return;
     }
     
@@ -2055,106 +2093,142 @@ void startOrUpdateSound(void) {
     }
 }
     
-void closeTape(void) {
-    if (X07.tapeFile) {
-        printf("Close tape\n");
-        fflush(X07.tapeFile);
-        fclose(X07.tapeFile);
-        X07.tapeOpenForWriting = 0;
-        X07.tapeFile = 0;
-        X07.T6834.tapeOn = 0;
-    }
-    
+// Free room in the ROM ring buffer #1, where the RST B handler stores the
+// bytes received by the UART. The table of ring buffer descriptors is pointed
+// by (0006h), each one is 6 bytes long: [0] write index, [1] read index,
+// [3] index mask, [4-5] buffer address.
+// A real tape doesn't wait for the CPU, but the emulated CPU isn't cycle
+// exact, so a byte is only delivered when the ROM has room to store it.
+static int romSerialBufferFree(void) {
+    uint8_t *m = X07.NSC800.Mem;
+    uint16_t d = (uint16_t)((m[0x0006] | m[0x0007] << 8) + 6);
+    return (m[(uint16_t)(d+1)] - m[d] - 1) & m[(uint16_t)(d+3)];
 }
+
+// Called by T6834Update(): deliver the next byte of the tape to the UART
+// when the tape motor is on and the UART is receiving.
+// Return 1 when a byte is available in port 0xF7.
+static int tapeReceiveByte(void) {
+    T6834 *p=&X07.T6834;
+    int data = EOF;
     
-long openTapeForReading(char *fileName) {
-    long len = 0;
-    if (X07.tapeFile) {
-        if (X07.tapeOpenForWriting) {
-            printf("Tape was already open for writing\n");
-        } else {
-            printf("Tape was already open for reading\n");
-        }
-        closeTape();
+    if (!p->tapeMotor || !(p->InF6 & 0x04) || (p->OutF6 & 0x02)) {
+        return 0;
     }
-    if (!X07.tapeFile) {
-        X07.tapeFile = fopen(fileName, "r");
-        if (X07.tapeFile) {
-            X07.tapeOpenForWriting = 0;
-            fseek(X07.tapeFile, 0, SEEK_END);
-            len = ftell(X07.tapeFile);
-            fseek(X07.tapeFile, 0, SEEK_SET);
-            printf("Open tape for reading %ld bytes from %s\n", len, fileName);
-        }
+    if (romSerialBufferFree() < TAPE_RX_MIN_FREE) {
+        return 0;
     }
-    return len;
+    
+    pthread_mutex_lock(&TapeLock);
+    if (TapeDeck.file && !TapeDeck.forWriting) {
+        data = fgetc(TapeDeck.file);
+    }
+    pthread_mutex_unlock(&TapeLock);
+    
+    if (data == EOF) {
+        if (!TapeDeck.endReported) {
+            printf(TapeDeck.file ? "End of tape\n" : "No tape to read\n");
+            TapeDeck.endReported = 1;
+        }
+        return 0;
+    }
+    
+    p->OutF7 = (uint8_t)data;
+    p->OutF6 |= 0x02;   // RX ready
+#ifdef DEBUG_TAPE
+    printf("Tape read: %02X\n", data);
+#endif
+    return 1;
 }
-    
-void openTapeForWriting(char *fileName) {
-    if (X07.tapeFile) {
-        if (X07.tapeOpenForWriting) {
-            printf("Tape was already open for writing\n");
-        } else {
-            printf("Tape was already open for reading\n");
-        }
-        closeTape();
-    }
-    
-    if (!X07.tapeFile) {
-        X07.tapeFile = fopen(fileName, "wb");
-        if (X07.tapeFile) {
-            printf("Open tape for writing to %s\n", fileName);
-            X07.tapeOpenForWriting = 1;
-        }
-    }
-}
-    
-void ReceiveFromTape(void) {
+
+// Called when the CPU asks the UART to transmit a byte
+static void tapeSendByte(uint8_t data) {
     T6834 *p=&X07.T6834;
     
     if (p->tapeMotor) {
-        if (!X07.tapeFile) {
-            openTapeForReading("/Users/vladimirvyskocil/Dev/X-07/Listings/test2.cas");
+        pthread_mutex_lock(&TapeLock);
+        if (TapeDeck.file && TapeDeck.forWriting) {
+            fputc(data, TapeDeck.file);
+        } else if (!TapeDeck.endReported) {
+            printf("No blank tape to write to\n");
+            TapeDeck.endReported = 1;
         }
-        p->OutF2 |= 4;
-        p->OutF6 &= ~1;
-        if (X07.tapeFile) {
-            int data = fgetc(X07.tapeFile);
-            if (data >= 0) {
-                p->OutF7 = data;
-                printf ("Receive from tape: %02X\n",p->OutF7);
-            } else {
-                printf("End of file on tape\n");
-                p->tapeOn = 0;
-            }
-        }
-        
-    } else {
-        p->OutF6 &= ~2;
-    }
-}
-    
-void SendToTape(void) {
-    T6834 *p=&X07.T6834;
-    
-    if (!X07.tapeFile) {
-        openTapeForWriting("/Users/vladimirvyskocil/Dev/X-07/Listings/save.cas");
-    }
-    
-    p->OutF6 &= ~1;
-    p->tapeRead = p->InF7;
-    if(X07.tapeFile){
-        fputc(p->tapeRead, X07.tapeFile);
-    }
+        pthread_mutex_unlock(&TapeLock);
 #ifdef DEBUG_TAPE
-    if (p->tapeRead >= 32 && p->tapeRead < 127) {
-        printf("Tape write: %c (%02X)\n", p->tapeRead, p->tapeRead);
-    } else {
-        printf("Tape write: %02X\n", p->tapeRead);
-    }
+        if (data >= 32 && data < 127) {
+            printf("Tape write: %c (%02X)\n", data, data);
+        } else {
+            printf("Tape write: %02X\n", data);
+        }
 #endif
-}
+    }
     
+    // The byte is sent at once: TX buffer and shift register are empty
+    p->OutF6 |= 0x05;
+}
+
+// The tape motor is on and the tape is not at its end
+static int tapeIsRunning(void) {
+    return X07.T6834.tapeMotor && TapeDeck.file && !TapeDeck.endReported;
+}
+
+static void closeTapeLocked(void) {
+    if (TapeDeck.file) {
+        fclose(TapeDeck.file);
+        TapeDeck.file = NULL;
+    }
+    free(TapeDeck.fileName);
+    TapeDeck.fileName = NULL;
+    TapeDeck.forWriting = 0;
+    TapeDeck.endReported = 0;
+}
+
+int insertTape(const char *fileName, int forWriting) {
+    pthread_mutex_lock(&TapeLock);
+    closeTapeLocked();
+    TapeDeck.file = fopen(fileName, forWriting ? "wb" : "rb");
+    TapeDeck.forWriting = forWriting ? 1 : 0;
+    int ok = TapeDeck.file != NULL;
+    if (ok) {
+        TapeDeck.fileName = strdup(fileName);
+    }
+    pthread_mutex_unlock(&TapeLock);
+    
+    if (ok) {
+        printf("Tape inserted for %s: %s\n", forWriting ? "writing" : "reading", fileName);
+    } else {
+        printf("Can't open tape %s\n", fileName);
+    }
+    return ok ? 0 : 1;
+}
+
+// Go back to the start of the tape. A recorded tape is then played back,
+// so what was saved can be loaded again.
+void rewindTape(void) {
+    pthread_mutex_lock(&TapeLock);
+    if (TapeDeck.file && TapeDeck.forWriting) {
+        FILE *f = freopen(TapeDeck.fileName, "rb", TapeDeck.file);
+        TapeDeck.file = f;
+        TapeDeck.forWriting = 0;
+        if (!f) {
+            closeTapeLocked();
+        }
+    } else if (TapeDeck.file) {
+        rewind(TapeDeck.file);
+    }
+    TapeDeck.endReported = 0;
+    pthread_mutex_unlock(&TapeLock);
+}
+
+void ejectTape(void) {
+    pthread_mutex_lock(&TapeLock);
+    if (TapeDeck.file) {
+        printf("Tape ejected\n");
+    }
+    closeTapeLocked();
+    pthread_mutex_unlock(&TapeLock);
+}
+
 /* */
     
 int LoadROM(char *fileName, word base, word len){
@@ -2244,7 +2318,6 @@ void ResetT6834(T6834 *cpu) {
     cpu->repeatKeys = 1; // Key autorepeat on
     cpu->clickOn = 1;    // Clic on key press on
     cpu->tapeMotor = 0;  // Tape motor off
-    cpu->tapeCpt = 0;
     cpu->cmtMode = 0;
     cpu->lcdOn = 0;     // LCD is off
 }

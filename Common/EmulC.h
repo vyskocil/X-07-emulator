@@ -123,10 +123,7 @@ typedef struct _T6834 {
     uint8_t clickOn;    // 1=keyboard emit click sound
     uint8_t keyMode;    // 0=normal 1=kana 2=graph 3=num
     uint8_t shift;      // 1=SHIFT key is pressed
-    uint8_t tapeMotor;
-    uint8_t tapeRead;
-    uint8_t tapeCpt;
-    uint8_t tapeOn;
+    uint8_t tapeMotor;  // 1=tape motor is on
     uint8_t cmtMode;
     uint16_t soundFreq; // current sound frequency (registers $F2/$F3)
     uint8_t soundOn;    // 1=sound is playing
@@ -157,8 +154,6 @@ typedef struct _X07State {
     X720 X720;
 
     uint8_t useXP140;
-    FILE *tapeFile;
-    int tapeOpenForWriting;
 } X07State, *pX07State;
 
 typedef struct _T6834Op {
@@ -193,9 +188,11 @@ uint16_t T6834DataRead(void);
 char *T6834DataSend(void);
 void T6834LogOutputs(void);
 
-void ReceiveFromTape(void);
-void SendToTape(void);
-void closeTape(void);
+// Cassette (K7): forWriting=1 creates a blank tape, 0 inserts a tape to read
+int insertTape(const char *fileName, int forWriting);
+// Rewind the tape; a recorded tape is switched to playback
+void rewindTape(void);
+void ejectTape(void);
 
 void loadListing(const char *filename);
 void loadCasFile(const char *filename);

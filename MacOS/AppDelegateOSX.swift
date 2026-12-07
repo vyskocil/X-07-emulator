@@ -9,7 +9,7 @@ import Cocoa
 import UniformTypeIdentifiers
 
 @objc(AppDelegateOSX)
-final class AppDelegateOSX: NSObject, NSApplicationDelegate {
+final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @IBOutlet weak var window: NSWindow!
     @IBOutlet var emulator: Emul!
@@ -23,6 +23,7 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate {
         // (CGColorTransformBaseCacheAcquire/Release).
         window.allowsConcurrentViewDrawing = false
         fileName = "basic.cas"
+        installTapeMenu()
         emulator.start()
     }
 
@@ -108,6 +109,103 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate {
         }
     }
 
+    // MARK: - Cassette (K7)
+
+    /// File of the tape in the emulated recorder, nil when there is none.
+    private var tapeURL: URL?
+    private var tapeIsBlank = false
+
+    private func installTapeMenu() {
+        let menu = NSMenu(title: "Tape")
+        menu.addItem(withTitle: "Insert Tape…",
+                     action: #selector(insertTape(_:)), keyEquivalent: "t")
+        let blankItem = menu.addItem(withTitle: "Insert Blank Tape…",
+                                     action: #selector(insertBlankTape(_:)), keyEquivalent: "t")
+        blankItem.keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Rewind Tape",
+                     action: #selector(rewindTape(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: "Eject Tape",
+                     action: #selector(ejectTape(_:)), keyEquivalent: "e")
+        menu.items.forEach { $0.target = self }
+
+        let tapeItem = NSMenuItem(title: "Tape", action: nil, keyEquivalent: "")
+        tapeItem.submenu = menu
+        // Put the Tape menu right after the File menu
+        let mainMenu = NSApp.mainMenu
+        let index = mainMenu?.items.firstIndex { $0.submenu?.title == "File" }
+        mainMenu?.insertItem(tapeItem, at: (index ?? 0) + 1)
+    }
+
+    /// A tape to read with LOAD"CASI:name" or CLOAD"name"
+    @objc func insertTape(_ sender: NSMenuItem) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        if let casType = UTType(filenameExtension: "cas") {
+            panel.allowedContentTypes = [casType]
+        }
+        panel.prompt = "Insert"
+
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard result == .OK, let self, let url = panel.url else { return }
+            self.mountTape(url, forWriting: false)
+        }
+    }
+
+    /// A blank tape to write with SAVE"CASO:name" or CSAVE"name"
+    @objc func insertBlankTape(_ sender: NSMenuItem) {
+        let panel = NSSavePanel()
+        panel.canCreateDirectories = true
+        panel.allowsOtherFileTypes = false
+        if let casType = UTType(filenameExtension: "cas") {
+            panel.allowedContentTypes = [casType]
+        }
+        panel.nameFieldStringValue = "tape.cas"
+        panel.prompt = "Insert"
+
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard result == .OK, let self, let url = panel.url else { return }
+            self.mountTape(url, forWriting: true)
+        }
+    }
+
+    /// A recorded tape is played back once rewound
+    @objc func rewindTape(_ sender: NSMenuItem) {
+        emulator.rewindTape()
+        tapeIsBlank = false
+        updateTapeStatus()
+    }
+
+    @objc func ejectTape(_ sender: NSMenuItem) {
+        emulator.ejectTape()
+        tapeURL = nil
+        updateTapeStatus()
+    }
+
+    private func mountTape(_ url: URL, forWriting: Bool) {
+        if emulator.insertTape(url.path, forWriting: forWriting) {
+            tapeURL = url
+            tapeIsBlank = forWriting
+        } else {
+            emulator.ejectTape()
+            tapeURL = nil
+            presentError(title: "Unable to insert the tape",
+                         message: "\(url.lastPathComponent) can't be opened.")
+        }
+        updateTapeStatus()
+    }
+
+    private func updateTapeStatus() {
+        if let tapeURL {
+            let mode = tapeIsBlank ? "recording" : "playing"
+            window.subtitle = "Tape: \(tapeURL.lastPathComponent) (\(mode))"
+        } else {
+            window.subtitle = ""
+        }
+    }
+
     // MARK: - Helpers
 
     private func presentError(title: String, message: String) {
@@ -116,6 +214,17 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate {
         alert.messageText = title
         alert.informativeText = message
         alert.beginSheetModal(for: window, completionHandler: nil)
+    }
+}
+
+extension AppDelegateOSX {
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(rewindTape(_:)), #selector(ejectTape(_:)):
+            return tapeURL != nil
+        default:
+            return true
+        }
     }
 }
 
