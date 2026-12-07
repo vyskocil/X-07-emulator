@@ -182,6 +182,12 @@ void ResetX07(void);
 void SoftResetX07(void);
 void ResumeFromSleep(void);
 
+// X-720 TV interface: setX720Enabled() before InitX07(), ReconfigureX07()
+// once running plugs or unplugs it and resets the X-07
+void setX720Enabled(int enabled);
+int isX720Enabled(void);
+void ReconfigureX07(int useX720);
+
 void T6834Update(void);
 void T6834Read(void);
 uint16_t T6834DataRead(void);

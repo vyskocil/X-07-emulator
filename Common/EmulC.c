@@ -31,6 +31,16 @@ static uint64_t next_sync_ns = 0;
 static volatile int PowerOnRequest = 0;
 static void PowerOnCPU(void);
 
+// X-720 TV interface wanted by the user, applied by InitX07() or by the
+// reset ReconfigureX07() asks the emulation thread to do in LoopZ80()
+#if TARGET_OS_IPHONE
+static int X720Wanted = 0;
+#else
+static int X720Wanted = 1;
+#endif
+static volatile int ReconfigureRequest = 0;
+static void applyX720Config(void);
+
 // Emulated cassette (K7). A .cas file is the raw stream of bytes sent to or
 // received from the T6834 UART while it is in tape mode.
 typedef struct _Tape {
@@ -1540,7 +1550,7 @@ void WrZ80(register uint16_t addr,register uint8_t value){
         X07.NSC800.Mem[addr] = value;
         
     // X-720 extension VRAM
-    } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND) {
+    } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
         X07.NSC800.Mem[trAddr] = value;
 
@@ -1566,7 +1576,7 @@ uint8_t RdZ80(register uint16_t addr){
     uint8_t value = X07.NSC800.Mem[addr];
 
     // X-720 extension VRAM
-    if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND ) {
+    if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
         value = X07.NSC800.Mem[translateX720Addr(addr)];
         
@@ -1609,10 +1619,12 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
         // X-720
         case 0x80:
+            if (!X07.X720.useX720) break;
             X07.X720.port80 = Value;
             break;
             
         case 0x90:
+            if (!X07.X720.useX720) break;
             X07.X720.FSR = (Value & 0x80) >> 7;
             X07.X720.graph = (Value & 0x40) >> 6;
             uint8_t page = (Value & 0x20) >> 5;
@@ -1775,7 +1787,10 @@ uint8_t InZ80(register uint16_t Port){
     uint8_t retval = 0;
     T6834 *p=&X07.T6834;
     
-    switch(Port) {
+    // Without the X-720 interface nothing answers on its ports
+    int x720Port = Port >= 0x80 && Port <= 0x90;
+    
+    switch(x720Port && !X07.X720.useX720 ? 0xFFFF : Port) {
 #if !TARGET_OS_IPHONE
         // X-720
         case 0x80:
@@ -1912,6 +1927,16 @@ uint16_t LoopZ80(register Z80 *R){
 #else
     static int sampleProg = 0;
 #endif
+    
+    // The configuration has changed: reset the X-07 to apply it
+    if (ReconfigureRequest) {
+        ReconfigureRequest = 0;
+        PowerOnRequest = 0;
+        applyX720Config();
+        (*LcdOffCallback)();
+        ResetX07();
+        return INT_NONE;
+    }
     
     // The ON key was pressed while the CPU was powered off
     if (PowerOnRequest) {
@@ -2401,10 +2426,8 @@ int InitX07(const char *path){
     
 #if TARGET_OS_IPHONE
     X07.useXP140 = 0;
-    X07.X720.useX720 = 0;
 #else
     X07.useXP140 = 1;
-    X07.X720.useX720 = 1;
 #endif
     
     memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
@@ -2425,12 +2448,7 @@ int InitX07(const char *path){
         X07.useXP140 = 0;
     }
     
-    if (X07.X720.useX720 && loadX720ROM(rscPath)) {
-        printf("X-720 initialized\n");
-    } else {
-        X07.X720.useX720 = 0;
-        X07.X720.rstcCount = 20;
-    }
+    applyX720Config();
     
     listingBuffer = 0;
     listingBufferLen = 0;
@@ -2498,6 +2516,42 @@ void ResumeFromSleep(void) {
         SystemCmd(0x05);
     }
     X07.NSC800.isHalted = 0;
+}
+
+// Choose whether the X-720 TV interface is plugged, before InitX07()
+void setX720Enabled(int enabled) {
+    X720Wanted = enabled ? 1 : 0;
+}
+
+int isX720Enabled(void) {
+    return X07.X720.useX720;
+}
+
+// Plug or unplug the X-720 TV interface and reset the X-07 (the RAM is
+// cleared by the ROM cold start)
+void ReconfigureX07(int useX720) {
+    X720Wanted = useX720 ? 1 : 0;
+    ReconfigureRequest = 1;
+    X07.NSC800.isHalted = 0;
+}
+
+// Load the X-720 ROM when the interface is wanted, otherwise remove it so
+// that the X-07 ROM doesn't find its "love" signature at A000h
+static void applyX720Config(void) {
+    memset(&X07.X720, 0, sizeof(X07.X720));
+    memset(X07.NSC800.Mem + X720_ROMSTART, 0, X720_ROMEND - X720_ROMSTART + 1);
+    memset(X07.NSC800.Mem + X720_VRAMSTART, 0, X720_VRAMEND - X720_VRAMSTART + 1);
+    
+    if (X720Wanted && loadX720ROM(rscPath)) {
+        X07.X720.useX720 = 1;
+        printf("X-720 initialized\n");
+    } else {
+        X07.X720.useX720 = 0;
+        X07.X720.rstcCount = 20;
+        if (X720Wanted) {
+            printf("X-720 ROM not found\n");
+        }
+    }
 }
 
 // Restart the CPU at the ROM entry point, keeping the RAM and the T6834

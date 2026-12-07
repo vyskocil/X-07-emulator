@@ -82,8 +82,35 @@ final class Emul: NSObject {
         let resourcePath = bundlePath + "/Contents/Resources"
 #endif
         gResourcePath = strdup(resourcePath)
+#if !os(iOS)
+        UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true])
+        setX720Enabled(Emul.x720InterfaceSetting ? 1 : 0)
+#endif
         InitX07(gResourcePath)
     }
+
+#if !os(iOS)
+    // MARK: - X-720 TV interface
+
+    /// Preference key, saved in the app's standard defaults
+    static let x720InterfaceKey = "X720Interface"
+
+    /// Whether the user wants the X-720 interface plugged in
+    @objc static var x720InterfaceSetting: Bool {
+        UserDefaults.standard.bool(forKey: x720InterfaceKey)
+    }
+
+    /// Plugs or unplugs the X-720 interface, saves the choice and resets
+    /// the X-07: the ROM cold start clears the program in memory.
+    @objc func setX720Interface(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Emul.x720InterfaceKey)
+        if !enabled {
+            // Once enabled, the X-720 ROM opens its window again at reset
+            x720Window?.orderOut(nil)
+        }
+        ReconfigureX07(enabled ? 1 : 0)
+    }
+#endif
 
     // MARK: - Emulation lifecycle
 

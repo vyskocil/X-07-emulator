@@ -24,6 +24,7 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         window.allowsConcurrentViewDrawing = false
         fileName = "basic.cas"
         installTapeMenu()
+        installSetupMenu()
         emulator.start()
     }
 
@@ -206,6 +207,42 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         }
     }
 
+    // MARK: - Setup
+
+    private func installSetupMenu() {
+        let menu = NSMenu(title: "Setup")
+        menu.addItem(withTitle: "X-720 interface",
+                     action: #selector(toggleX720Interface(_:)), keyEquivalent: "")
+            .target = self
+
+        let setupItem = NSMenuItem(title: "Setup", action: nil, keyEquivalent: "")
+        setupItem.submenu = menu
+        // Put the Setup menu right after the Tape menu
+        let mainMenu = NSApp.mainMenu
+        let index = mainMenu?.items.firstIndex { $0.submenu?.title == "Tape" }
+        mainMenu?.insertItem(setupItem, at: (index ?? 0) + 1)
+    }
+
+    /// Plugging or unplugging the X-720 TV interface resets the X-07,
+    /// so ask first
+    @objc func toggleX720Interface(_ sender: NSMenuItem) {
+        let enable = !Emul.x720InterfaceSetting
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = enable ? "Enable the X-720 interface?"
+                                   : "Disable the X-720 interface?"
+        alert.informativeText = "If you click OK, the X-07 will be reset to "
+            + (enable ? "enable" : "disable")
+            + " the X-720 TV interface. The program in memory will be lost."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            self.emulator.setX720Interface(enable)
+        }
+    }
+
     // MARK: - Helpers
 
     private func presentError(title: String, message: String) {
@@ -222,6 +259,9 @@ extension AppDelegateOSX {
         switch menuItem.action {
         case #selector(rewindTape(_:)), #selector(ejectTape(_:)):
             return tapeURL != nil
+        case #selector(toggleX720Interface(_:)):
+            menuItem.state = Emul.x720InterfaceSetting ? .on : .off
+            return true
         default:
             return true
         }
