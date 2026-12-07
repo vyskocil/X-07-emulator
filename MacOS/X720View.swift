@@ -192,6 +192,10 @@ final class X720View: NSView {
                                  bytesPerRow: 0, // let CoreGraphics choose
                                  space: space,
                                  bitmapInfo: info)
+        // The new buffer is empty (transparent) while text mode only redraws
+        // the dirty chars: redraw everything, otherwise the window turns white
+        // when it moves to a screen with another color space or is resized.
+        redrawAll = 1
     }
 
     // Composite through the layer (GPU), never blitting into the AppKit context,
