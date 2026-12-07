@@ -26,6 +26,11 @@ static X07State X07;
 
 static uint64_t next_sync_ns = 0;
 
+// Set by ResumeFromSleep() when the ON key powers the CPU on again,
+// handled by the emulation thread in LoopZ80()
+static volatile int PowerOnRequest = 0;
+static void PowerOnCPU(void);
+
 // Emulated cassette (K7). A .cas file is the raw stream of bytes sent to or
 // received from the T6834 UART while it is in tape mode.
 typedef struct _Tape {
@@ -680,11 +685,18 @@ __inline static void DrawChrFnt(uint8_t font[8], int x, int y){
 // Where the cursor glyph is displayed, CursorShown=0 when it isn't
 static int CursorShown = 0, CursorShownX = -1, CursorShownY = -1;
 
+// At power on the LCD lights up when the ROM displays its banner
+static int LcdOnAtNextChr = 0;
+
 __inline static void DrawChr(int x, int y, uint8_t c){
 	uint8_t *Mem=X07.T6834.Mem;
 	uint16_t c16 = c;
 	// Char 0 is transparent
 	if(c){
+		if (LcdOnAtNextChr) {
+			LcdOnAtNextChr = 0;
+			(*LcdOnCallback)();
+		}
 		// A char drawn over the displayed cursor replaces it
 		if (x == CursorShownX && y == CursorShownY) {
 			CursorShown = 0;
@@ -847,10 +859,19 @@ static void T6834LcdOff(void){
 
 static void T6834OnState(void){
 	T6834 *p=&X07.T6834;
-	// Positionne le flag ONSTATE a 0
-    uint8_t value = (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) & 0xFE);
-	T6834Poke(T6834ONOFFSLEEPFLAGS, value);
-	(*LcdOnCallback)();
+	// Renvoie les flags avant de positionner le flag ONSTATE a 0 : la ROM
+	// conserve la RAM si le bit 0 est a 1 (le X-07 avait ete eteint par OFF)
+	// et reprend le programme si le bit 6 (SLEEP) est a 1
+    uint8_t value = T6834Peek(T6834ONOFFSLEEPFLAGS);
+	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(value & 0xFE));
+	if (value & 0x40) {
+		// Resuming after SLEEP: the screen comes back as it was
+		(*LcdOnCallback)();
+	} else {
+		// The ROM clears the screen then displays its banner: like on the
+		// real X-07 the LCD lights up with the banner, not before
+		LcdOnAtNextChr = 1;
+	}
     p->BufOut[0] = value;
 	sprintf(DebugBuffer, "T6834 Command : %s (%02X) -> %02X\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], value);
@@ -858,8 +879,9 @@ static void T6834OnState(void){
 
 static void T6834OffRequest(void){
 	T6834 *p=&X07.T6834;
-	// Positionne le flag ONSTATE a 1
-	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)(T6834Peek(T6834ONOFFSLEEPFLAGS) | 0x01));
+	// Positionne le flag ONSTATE a 1 et le flag SLEEP a 0 : au prochain ON
+	// la ROM redemarre au lieu de reprendre un programme mis en SLEEP
+	T6834Poke(T6834ONOFFSLEEPFLAGS, (uint8_t)((T6834Peek(T6834ONOFFSLEEPFLAGS) & ~0x40) | 0x01));
 	T6834Poke(T6834CURSORONOFF, 0);
 	p->CursorBlinkCpt = 0;
 	(*LcdOffCallback)();
@@ -1891,6 +1913,13 @@ uint16_t LoopZ80(register Z80 *R){
     static int sampleProg = 0;
 #endif
     
+    // The ON key was pressed while the CPU was powered off
+    if (PowerOnRequest) {
+        PowerOnRequest = 0;
+        PowerOnCPU();
+        return INT_NONE;
+    }
+    
     // "type" basic listing
     if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
         T6834PutKeyInBuf(listingBuffer[listingIndex++]);
@@ -2456,9 +2485,38 @@ void ResumeX07(void) {
     X07.NSC800.isHalted = 0;
 }
 
+// ON key pressed while the LCD is off: power the X-07 on again or BREAK
 void ResumeFromSleep(void) {
-    SystemCmd(0x05);
+    if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
+        // After OFF or SLEEP the T6834 has powered the CPU off (the ROM
+        // loops at C5F8h waiting for it): power the CPU on again
+        // The LCD stays off until the ROM displays its banner
+        PowerOnRequest = 1;
+    } else {
+        // ON acts as BREAK
+        (*LcdOnCallback)();
+        SystemCmd(0x05);
+    }
     X07.NSC800.isHalted = 0;
+}
+
+// Restart the CPU at the ROM entry point, keeping the RAM and the T6834
+// state. The ROM asks the T6834 its ON state: after SLEEP it resumes the
+// program, otherwise it does a warm start.
+static void PowerOnCPU(void) {
+    T6834 *p=&X07.T6834;
+    
+    printf("Power on\n");
+    ResetZ80(&X07.NSC800.Regs);
+    X07.NSC800.Regs.PC.W = 0xC3C3;
+    X07.NSC800.IntVect = INT_NONE;
+    
+    // Forget the command or response the T6834 was exchanging with the CPU
+    p->BufInPtr = 0;
+    p->BufOutPtr = 0;
+    p->NbOutputs = 0;
+    p->OutF2 &= ~0x01;
+    p->SystemCmd = 0;
 }
     
 void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){

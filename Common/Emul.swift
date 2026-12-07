@@ -208,11 +208,12 @@ final class Emul: NSObject {
 
     @objc func onPressed() {
         let clickOn = State().pointee.T6834.clickOn
+        // The ON key clicks, whether it breaks or powers the X-07 on again
+        if clickOn != 0 { playClicCallback() }
         if let lcd = lcd, lcd.lcdOn != 0 {
-            if clickOn != 0 { playClicCallback() }
             SystemCmd(0x05)
         } else {
-            lcdOnCallback()
+            // The emulator core lights the LCD up when the X-07 is on again
             ResumeFromSleep()
         }
     }
