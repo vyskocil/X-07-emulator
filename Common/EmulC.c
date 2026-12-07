@@ -677,11 +677,18 @@ __inline static void DrawChrFnt(uint8_t font[8], int x, int y){
 	
 }
 
+// Where the cursor glyph is displayed, CursorShown=0 when it isn't
+static int CursorShown = 0, CursorShownX = -1, CursorShownY = -1;
+
 __inline static void DrawChr(int x, int y, uint8_t c){
 	uint8_t *Mem=X07.T6834.Mem;
 	uint16_t c16 = c;
 	// Char 0 is transparent
 	if(c){
+		// A char drawn over the displayed cursor replaces it
+		if (x == CursorShownX && y == CursorShownY) {
+			CursorShown = 0;
+		}
 		if(c16>=0x80 && c16<=0x9F){
 			DrawChrFnt(&Mem[T6834UDC1+(c-0x80)*8-T6834_RAMSTART], x, y);
 		} else if (c16>=0xE0u && c16<=0xFF) {
@@ -712,20 +719,37 @@ __inline static void SaveChr(uint8_t *font, int x, int y){
 	}
 }
 
+// Is the cursor glyph still displayed at (x,y), i.e. nothing was drawn over it
+// since DrawCursor() displayed it
+__inline static int CursorIsDisplayedAt(int x, int y){
+	uint8_t cell[8];
+	if (!CursorShown || x != CursorShownX || y != CursorShownY) {
+		return 0;
+	}
+	SaveChr(cell, x, y);
+	return memcmp(cell, Cursor[1], sizeof(cell)) == 0;
+}
+
 __inline static void DrawCursor(int x, int y, int onoff){
-	static int oldX=-1, oldY=-1;
+	int displayed = CursorIsDisplayedAt(x, y);
 	if(onoff){
-		if(oldX != x || oldY != y){
+		// Save what is under the cursor, unless the cursor already hides it
+		if (!displayed) {
 			SaveChr(Cursor[2], x, y);
 		}
 		// Display the cursor
 		DrawChrFnt(&Cursor[1][0], x, y);
+		CursorShown = 1;
+		CursorShownX = x;
+		CursorShownY = y;
 	} else {
-		// Display the saved background
-		DrawChrFnt(&Cursor[2][0], x, y);
+		// Display the saved background, unless something was drawn over
+		// the cursor meanwhile (e.g. INS writes a space under the cursor)
+		if (displayed) {
+			DrawChrFnt(&Cursor[2][0], x, y);
+		}
+		CursorShown = 0;
 	}
-	oldX = x;
-	oldY = y;
 	UpdateLcd();
 }
 
