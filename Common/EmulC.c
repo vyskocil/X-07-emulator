@@ -7,7 +7,9 @@
  *
  */
 
-#include <ConditionalMacros.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 
 #include <stdio.h>
 #include <stdint.h>
@@ -20,6 +22,13 @@
 #include "EmulC.h"
 #include "defines.h"
 #include "X720Fonts.h"
+
+#ifdef _WIN32
+// The Windows sleep granularity (~15.6 ms) would slow the emulation down a
+// lot: the Windows front end provides an accurate sleep
+void X07SleepMicroseconds(unsigned int us);
+#define usleep(us) X07SleepMicroseconds(us)
+#endif
 
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;

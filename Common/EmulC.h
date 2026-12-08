@@ -14,7 +14,9 @@ extern "C"
 {
 #endif
 
+#ifndef X07_NO_DEBUG_IO
 #define DEBUG_IO 1
+#endif
 //#define DEBUG_X720 1
 //#define DEBUG_X720_VRAM 1
 //#define DEBUG_X720_FULL_VRAM 1

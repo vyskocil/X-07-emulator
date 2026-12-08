@@ -4,3 +4,6 @@ build/
 # Xcode per-user state
 xcuserdata/
 *.xcuserstate
+
+# SDL front end builds (see SDL/README.md)
+build-*/
