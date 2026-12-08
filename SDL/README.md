@@ -76,3 +76,11 @@ The menus (Windows) and their shortcuts:
 - **Setup**: plug or unplug the X-720 TV interface. The X-07 is reset and
   the choice is saved in `%APPDATA%\bleuazur\X-07\X-07.ini`.
 - **Machine**: ON, OFF and show the X-720 screen again after closing it.
+
+## Credits
+
+- The Z80 CPU emulation (`Z80/`) is the portable Z80 emulator by Marat
+  Fayzullin, Copyright (C) 1994-1997. It may not be distributed
+  commercially. It was changed for the NSC800 interrupts of the X-07 and
+  to count the CPU cycles of every instruction.
+- [SDL3](https://www.libsdl.org) is distributed under the zlib license.
