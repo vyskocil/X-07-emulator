@@ -519,7 +519,7 @@ static void SDLCALL DialogCallback(void *userdata, const char * const *files, in
 }
 
 static const SDL_DialogFileFilter openFilters[] = {
-    { "X-07 files (cas, lst, bin, dump)", "cas;lst;bin;dump" },
+    { "X-07 files (cas, bin, dump)", "cas;bin;dump" },
     { "All files", "*" },
 };
 static const SDL_DialogFileFilter casFilter[] = { { "Tapes (cas)", "cas" } };
@@ -654,8 +654,6 @@ static void FileChosen(int command, const char *path) {
         case CMD_OPEN:
             if (HasExtension(path, "cas")) {
                 loadCasFile(path);
-            } else if (HasExtension(path, "lst")) {
-                loadListing(path);
             } else if (HasExtension(path, "bin")) {
                 loadBinFile(path);
             } else if (HasExtension(path, "dump")) {

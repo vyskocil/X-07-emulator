@@ -33,8 +33,8 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        // Allow only .dump, .lst, .cas and .bin files
-        panel.allowedContentTypes = ["dump", "lst", "cas", "bin"].compactMap {
+        // Allow only .dump, .cas and .bin files
+        panel.allowedContentTypes = ["dump", "cas", "bin"].compactMap {
             UTType(filenameExtension: $0)
         }
         panel.prompt = "Ouvrir"
@@ -52,10 +52,6 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
                     self.presentError(title: "Échec de l'ouverture",
                                       message: error.localizedDescription)
                 }
-            case "lst":
-                // Load a basic listing file
-                self.fileName = url.path
-                self.emulator.loadListing(self.fileName)
             case "cas":
                 // Load a cas file
                 self.fileName = url.path

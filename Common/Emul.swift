@@ -27,7 +27,6 @@ private var gResourcePath: UnsafeMutablePointer<CChar>?
 // The Swift wrapper methods below share their names with these C core
 // functions. Bind the C ones here at file scope — where the instance methods
 // are not visible — so the wrappers can call through without the name clashing.
-private let cLoadListing = loadListing
 private let cLoadCasFile = loadCasFile
 private let cSaveCasFile = saveCasFile
 private let cLoadBinFile = loadBinFile
@@ -280,11 +279,6 @@ final class Emul: NSObject {
         SoftResetX07()
         clearLcd()
         ResumeX07()
-    }
-
-    @objc func loadListing(_ filename: String) {
-        print("Load listing: \(filename)")
-        filename.withCString { cLoadListing($0) }
     }
 
     @objc func loadCasFile(_ filename: String) {

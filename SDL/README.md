@@ -68,8 +68,8 @@ letters are typed upper case by default, and lower case with Shift.
 
 The menus (Windows) and their shortcuts:
 
-- **File**: Open a `.cas`, `.lst`, `.bin` or RAM `.dump` file (Ctrl+O), save
-  the BASIC program as `.cas` (Ctrl+S), dump the RAM.
+- **File**: Open a `.cas`, `.bin` (loaded at 2000h) or RAM `.dump` file
+  (Ctrl+O), save the BASIC program as `.cas` (Ctrl+S), dump the RAM.
 - **Tape**: insert a tape to read with `CLOAD` or `LOAD"CASI:name"` (Ctrl+T),
   a blank tape to write with `CSAVE` or `SAVE"CASO:name"` (Ctrl+Shift+T),
   rewind it (Ctrl+R, a recorded tape is then played back) or eject it (Ctrl+E).

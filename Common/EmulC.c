@@ -495,8 +495,6 @@ char *rscPath = NULL;
 
 static char DebugBuffer[100];
 
-static uint8_t *listingBuffer;
-static size_t listingBufferLen;
  
 // Callbacks to C++
 
@@ -1834,9 +1832,11 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             break;
     }
     
+    // The debug string is only valid during the call
     if (OutZ80Callback) {
         (*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
     }
+    free(DebugStr);
 }
 
 // Send a command and its arguments to the T6834
@@ -2014,7 +2014,11 @@ void runSampleProg(char *path, char *fileName) {
     char pathBuf[512];
     snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path, fileName);
     loadCasFile(pathBuf);
-    typeRun();
+    // Type RUN
+    T6834PutKeyInBuf('R');
+    T6834PutKeyInBuf('U');
+    T6834PutKeyInBuf('N');
+    T6834PutKeyInBuf('\r');
 }
 
 // Number of CPU cycles between two ticks of the baud rate generator
@@ -2040,7 +2044,6 @@ uint16_t LoopZ80(register Z80 *R){
     T6834 *p=&X07.T6834;
     int IntVect = INT_NONE;
     
-    static size_t listingIndex = 0;
     static int skipLoop = SLICES_FOR_MS(2600);
 #if TARGET_OS_IPHONE
     static int sampleProg = 1;
@@ -2065,21 +2068,9 @@ uint16_t LoopZ80(register Z80 *R){
         return INT_NONE;
     }
     
-    // "type" basic listing
-    if (listingBuffer && listingIndex < listingBufferLen && skipLoop-- < 1) {
-        T6834PutKeyInBuf(listingBuffer[listingIndex++]);
-        if (listingIndex >= listingBufferLen) {
-            free(listingBuffer);
-            listingBuffer = 0;
-            listingIndex = 0;
-        }
-        skipLoop = SLICES_FOR_MS(26);
-    }
-    
     if (sampleProg == 1 && skipLoop-- < 1) {
         runSampleProg(rscPath, "Aventurier.cas");
         sampleProg = 0;
-        skipLoop = SLICES_FOR_MS(26);
     }
     
     if (T6834Peek(T6834CURSORONOFF)) {
@@ -2617,9 +2608,6 @@ int InitX07(const char *path){
     
     applyX720Config();
     
-    listingBuffer = 0;
-    listingBufferLen = 0;
-    
     ResetX07();
     
     return 0;
@@ -2862,33 +2850,6 @@ void GrphMode(void){
     }
 }
     
-void loadListing(const char *filename) {
-    listingBuffer = 0;
-    listingBufferLen = 0;
-    FILE *fp;
-    fp = fopen(filename, "r");
-    if (fp != NULL){
-        fseek(fp, 0L, SEEK_END);
-        listingBufferLen = ftell(fp);
-        rewind(fp);
-        listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
-        fread(listingBuffer, 1, listingBufferLen, fp);
-        for(int i=0;i<listingBufferLen;i++) {
-            if (listingBuffer[i] == '\n') {
-                listingBuffer[i] = '\r';
-            }
-        }
-    }
-}
-
-void typeRun(void) {
-    static uint8_t runCmd[] = "RUN ";
-    runCmd[3] = '\r';
-    listingBufferLen = sizeof(runCmd);
-    listingBuffer = (uint8_t *)calloc(listingBufferLen, 1);
-    memcpy(listingBuffer, runCmd, listingBufferLen);
-}
-    
 void loadCasFile(const char *filename) {
     uint8_t *buffer;
     size_t bufferLen;
@@ -2959,27 +2920,17 @@ void saveCasFile(const char *filename) {
     }
 }
 
+// Load a binary file in the RAM at 2000h. The part of the file that goes
+// beyond the end of the RAM is ignored.
 void loadBinFile(const char *filename) {
-    uint8_t *buffer;
-    size_t bufferLen;
-    size_t headerLen = 0;
+    const size_t org = 0x2000; // load address
     
-    size_t org = 0x2000; // load address
-    
-    FILE *fp;
-    fp = fopen(filename, "r");
+    FILE *fp = fopen(filename, "rb");
     if (fp != NULL){
         HaltX07();
-        fseek(fp, 0L, SEEK_END);
-        bufferLen = ftell(fp);
-        rewind(fp);
-        size_t progLen = bufferLen-headerLen;
-        buffer = (uint8_t *)calloc(progLen, 1);
-        fread(buffer, 1, progLen, fp);
-        for(size_t i=0;i<progLen;i++) {
-            X07.NSC800.Mem[org+i] = buffer[headerLen+i];
-        }
+        size_t len = fread(X07.NSC800.Mem + org, 1, NSC800_RAMEND + 1 - org, fp);
+        fclose(fp);
         ResumeX07();
-        printf("Loaded: %s\n", filename);
+        printf("Loaded: %s, %zu bytes\n", filename, len);
     }
 }
