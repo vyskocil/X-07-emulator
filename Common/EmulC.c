@@ -951,6 +951,35 @@ static void T6834ScrollSet(void){
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
 }
 
+// BEL (character 07): beep for BEL_DURATION_MS at BEL_FREQUENCY Hz, unless
+// a BEEP is already playing. The sound is stopped by T6834Update().
+#define BEL_FREQUENCY       1000
+#define BEL_DURATION_MS     100
+static uint64_t BelEndMs = 0;
+
+static uint64_t monotonicMs(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec*1000 + ts.tv_nsec/1000000;
+}
+
+static void T6834Bell(void) {
+    if (!X07.T6834.soundOn && PlaySoundCallback) {
+        (*PlaySoundCallback)(BEL_FREQUENCY);
+        BelEndMs = monotonicMs() + BEL_DURATION_MS;
+    }
+    sprintf(DebugBuffer, "T6834 Command : Bell\n");
+}
+
+static void T6834BellUpdate(void) {
+    if (BelEndMs && monotonicMs() >= BelEndMs) {
+        BelEndMs = 0;
+        if (!X07.T6834.soundOn && StopSoundCallback) {
+            (*StopSoundCallback)();
+        }
+    }
+}
+
 static void T6834ScrollExet(void){
 	T6834 *p=&X07.T6834;
 	(*ScrollExetCallback)(T6834Peek(T6834SCROLLSTART), 
@@ -1718,7 +1747,11 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             // The CPU is sending data to the T6834 through the 0xF1 port
             if (Value & 0x02) {
-                DebugStr = strdup(T6834DataSend());
+                // NULL when the byte is not a valid command: it is ignored
+                char *debug = T6834DataSend();
+                if (debug) {
+                    DebugStr = strdup(debug);
+                }
                 DebugBuffer[0] = 0;
             }
             
@@ -1759,6 +1792,13 @@ char *T6834DataSend(void) {
     // Is it a command ?
     if (p->BufInPtr == 0) {
         opcode = p->InF1 & 0x7F;
+        // The ROM sets bit 7 of port F0 before the first byte of every
+        // command, except when it prints the BEL character: it then sends
+        // 07 alone, which must not be taken for Scroll Set (07 l1 l2).
+        if (opcode == 0x07 && !(p->InF0 & 0x80)) {
+            T6834Bell();
+            return DebugBuffer;
+        }
         // Valid T6834 commands have opcode >=0 et <0x47
         if(opcode<0x47) {
             p->BufIn[0] = opcode;
@@ -1767,11 +1807,16 @@ char *T6834DataSend(void) {
             p->NbOutputs = T6834Ops[opcode].nbOutputs;
             p->BufOutPtr = 0;
         } else {
+            printf("T6834: invalid command %02X ignored\n", p->InF1);
             return NULL;
         }
         
     } else {
-        // This a parameter byte
+        // This a parameter byte. A command of variable length ends with a
+        // zero byte: keep the last bytes in the buffer if it is longer.
+        if (p->BufInPtr >= (int)sizeof(p->BufIn)) {
+            p->BufInPtr = sizeof(p->BufIn)-1;
+        }
         p->BufIn[p->BufInPtr++] = p->InF1;
     }
     
@@ -2013,6 +2058,8 @@ uint16_t LoopZ80(register Z80 *R){
     
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
+
+    T6834BellUpdate();
     
     if (X07.X720.FSR) {
         if (X07.X720.rstcCount) {
@@ -2746,12 +2793,21 @@ void loadCasFile(const char *filename) {
         fseek(fp, 0L, SEEK_END);
         bufferLen = ftell(fp);
         rewind(fp);
-        size_t progLen = bufferLen-headerLen+6;
-        buffer = (uint8_t *)calloc(progLen, 1);
-        fread(buffer, 1, progLen, fp);
-        for(size_t i=0;i<progLen;i++) {
-            X07.NSC800.Mem[txttab+i] = buffer[headerLen+i];
+        // The program follows the 16-byte header (10 x D3 and the name). Six
+        // zero bytes are added after it, as the BASIC interpreter expects.
+        size_t dataLen = bufferLen > headerLen ? bufferLen-headerLen : 0;
+        if (txttab+dataLen+8 > 0x8000) {
+            dataLen = 0x8000-txttab-8;
         }
+        size_t progLen = dataLen+6;
+        buffer = (uint8_t *)calloc(progLen, 1);
+        fseek(fp, headerLen, SEEK_SET);
+        dataLen = fread(buffer, 1, dataLen, fp);
+        fclose(fp);
+        for(size_t i=0;i<progLen;i++) {
+            X07.NSC800.Mem[txttab+i] = buffer[i];
+        }
+        free(buffer);
         X07.NSC800.Mem[vartab] = (txttab+progLen+2) % 256;
         X07.NSC800.Mem[vartab+1] = (txttab+progLen+2) / 256;
         
