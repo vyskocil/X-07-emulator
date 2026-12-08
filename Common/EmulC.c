@@ -1626,6 +1626,13 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0x90:
             if (!X07.X720.useX720) break;
             X07.X720.FSR = (Value & 0x80) >> 7;
+            // FSR=0 disables and acknowledges the frame interrupt: a RST C
+            // the CPU hasn't taken yet (interrupts disabled) is cancelled.
+            // Otherwise it blinks the cursor once more after LSETCUR has
+            // hidden it, leaving an inverted cell when the cursor moves.
+            if (!X07.X720.FSR && X07.NSC800.IntVect == NSC800_RSTC) {
+                X07.NSC800.IntVect = INT_NONE;
+            }
             X07.X720.graph = (Value & 0x40) >> 6;
             uint8_t page = (Value & 0x20) >> 5;
             if (page != X07.X720.page) {
