@@ -72,7 +72,7 @@ typedef struct
 
   int IPeriod,ICount; /* Set IPeriod to number of CPU cycles */
                       /* between calls to LoopZ80()          */
-  int Cycles;         /* Number of cycles from start         */
+  unsigned int Cycles; /* Number of cycles from start, wraps  */
   int IBackup;        /* Private, don't touch                */
   word IRequest;      /* Set to address of pending IRQ       */
   void *User;         /* Arbitrary user data (ID,RAM*,etc.)  */

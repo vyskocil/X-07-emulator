@@ -216,7 +216,7 @@ case CPL:  R->AF.B.h=~R->AF.B.h;S(N_FLAG|H_FLAG);break;
 case NOP:  break;
 case OUTA: OutZ80(RdZ80(R->PC.W++),R->AF.B.h);break;
 case INA:  R->AF.B.h=InZ80(RdZ80(R->PC.W++));break;
-case HALT: R->PC.W--;R->IFF|=0x80;R->ICount=0;break;
+case HALT: R->PC.W--;R->IFF|=0x80;if(R->ICount>0) R->Cycles+=R->ICount;R->ICount=0;break;
 
 case DI:
   R->IFF&=0xFE;

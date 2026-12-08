@@ -19,11 +19,20 @@ extern "C"
 //#define DEBUG_X720_VRAM 1
 //#define DEBUG_X720_FULL_VRAM 1
 
-#define X07_CPU_HZ 1574800UL
-#define SYNC_HZ    200
-#define SLICE_NS   (1000000000ULL / SYNC_HZ)
+// Effective speed of the CPU: FOR I=1 TO 1000:NEXT runs 4.32 million
+// cycles, and lasts 3 s on a real X-07
+#define X07_CPU_HZ 1440000UL
+// The baud rate generator divides 384 kHz by the value written in ports F2
+// and F3. When BIE is set it raises RST B at that rate, and the buzzer plays
+// half of it (BEEP counts duration x 19200/divisor RST B: 50 ms per unit).
+#define X07_BRG_HZ 384000UL
+// The CPU runs in slices of X07_SLICE_CYCLES, then LoopZ80() is called
+#define X07_SLICE_CYCLES 1000
+// Number of slices that last ms milliseconds
+#define SLICES_FOR_MS(ms) ((int)((uint64_t)X07_CPU_HZ * (ms) / X07_SLICE_CYCLES / 1000))
 
-#define CURSOR_BLINK_SPEED 1200
+// Period of the LCD cursor blink, in slices
+#define CURSOR_BLINK_SPEED SLICES_FOR_MS(1600)
 
 #define NSC800_MEMSIZE 0xFFFF
 #define NSC800_RAMSTART 0x0000
@@ -114,6 +123,8 @@ typedef struct _T6834 {
     uint8_t OutF6;
     uint8_t OutF7;
     int SystemCmd;
+    int replyPending;       // 1 = a byte for RST A waits for OUT (F5),01
+    uint32_t replyCycles;   // CPU cycle counter when it was sent
     int CursorX, CursorY, CursorBlinkCpt;
     time_t BootTime;
     struct tm RefTime;
@@ -145,7 +156,7 @@ typedef struct _X720 {
     
     uint8_t port80;
     
-    int rstcCount;
+    uint32_t rstcFrame;  // X-720 frame of the last RST C
 } X720;
 
 typedef struct _X07State {

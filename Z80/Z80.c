@@ -311,6 +311,7 @@ static void CodesCB(register Z80 *R)
 
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesCB[I];
+  R->Cycles+=CyclesCB[I];
   switch(I)
   {
 #include "CodesCB.h"
@@ -333,6 +334,7 @@ static void CodesDDCB(register Z80 *R)
   J.W=R->XX.W+(offset)RdZ80(R->PC.W++);
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesXXCB[I];
+  R->Cycles+=CyclesXXCB[I];
   switch(I)
   {
 #include "CodesXCB.h"
@@ -356,6 +358,7 @@ static void CodesFDCB(register Z80 *R)
   J.W=R->XX.W+(offset)RdZ80(R->PC.W++);
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesXXCB[I];
+  R->Cycles+=CyclesXXCB[I];
   switch(I)
   {
 #include "CodesXCB.h"
@@ -377,6 +380,7 @@ static void CodesED(register Z80 *R)
 
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesED[I];
+  R->Cycles+=CyclesED[I];
   switch(I)
   {
 #include "CodesED.h"
@@ -400,6 +404,7 @@ static void CodesDD(register Z80 *R)
 #define XX IX
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesXX[I];
+  R->Cycles+=CyclesXX[I];
   switch(I)
   {
 #include "CodesXX.h"
@@ -409,7 +414,7 @@ static void CodesDD(register Z80 *R)
     case PFX_CB:
       CodesDDCB(R);break;
     case HALT:
-      R->PC.W--;R->IFF|=0x80;R->ICount=0;break;
+      R->PC.W--;R->IFF|=0x80;if(R->ICount>0) R->Cycles+=R->ICount;R->ICount=0;break;
     default:
       if(R->TrapBadOps)
         printf
@@ -429,6 +434,7 @@ static void CodesFD(register Z80 *R)
 #define XX IY
   I=RdZ80(R->PC.W++);
   R->ICount-=CyclesXX[I];
+  R->Cycles+=CyclesXX[I];
   switch(I)
   {
 #include "CodesXX.h"
@@ -438,7 +444,7 @@ static void CodesFD(register Z80 *R)
     case PFX_CB:
       CodesFDCB(R);break;
     case HALT:
-      R->PC.W--;R->IFF|=0x80;R->ICount=0;break;
+      R->PC.W--;R->IFF|=0x80;if(R->ICount>0) R->Cycles+=R->ICount;R->ICount=0;break;
     default:
         printf
         (

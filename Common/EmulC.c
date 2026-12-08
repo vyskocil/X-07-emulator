@@ -24,8 +24,6 @@
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
 
-static uint64_t next_sync_ns = 0;
-
 // Set by ResumeFromSleep() when the ON key powers the CPU on again,
 // handled by the emulation thread in LoopZ80()
 static volatile int PowerOnRequest = 0;
@@ -963,6 +961,44 @@ static uint64_t monotonicMs(void) {
     return (uint64_t)ts.tv_sec*1000 + ts.tv_nsec/1000000;
 }
 
+// X-720 video frame, made by its MC6847 (NTSC): 262 lines of 228 clocks at
+// 3.579545 MHz = 16688 us. The field sync FS is low during 32 lines (2038 us)
+// of vertical blanking and retrace: bit 7 of IN(90h) reads FS, and its
+// falling edge raises RST C when FSR is set. The ROM and the games write the
+// VRAM while FS is low.
+// The frame is counted in CPU cycles, so that the CPU does as much work per
+// frame as the real one, whatever the speed of the emulation.
+#define X720_FRAME_US           16688
+#define X720_BLANKING_US        2038
+#define X720_FRAME_CYCLES       ((uint32_t)((uint64_t)X07_CPU_HZ * X720_FRAME_US / 1000000))
+#define X720_BLANKING_CYCLES    ((uint32_t)((uint64_t)X07_CPU_HZ * X720_BLANKING_US / 1000000))
+
+static struct {
+    uint32_t frameStart;    // CPU cycle counter at the last falling edge of FS
+    uint32_t frameCount;    // number of frames since then
+} X720Sync;
+
+// Move to the current frame. The cycle counter is reset with the CPU: the
+// frames start again from there.
+static void x720FrameUpdate(void) {
+    uint32_t elapsed = X07.NSC800.Regs.Cycles - X720Sync.frameStart;
+    if (elapsed >= X720_FRAME_CYCLES) {
+        if (elapsed >= 16*X720_FRAME_CYCLES) {
+            X720Sync.frameStart = X07.NSC800.Regs.Cycles;
+        } else {
+            X720Sync.frameStart += elapsed / X720_FRAME_CYCLES * X720_FRAME_CYCLES;
+        }
+        X720Sync.frameCount++;
+    }
+}
+
+// FS: 0 during the vertical blanking, at the start of the frame, then 1
+// during the active display
+static int x720FieldSync(void) {
+    x720FrameUpdate();
+    return X07.NSC800.Regs.Cycles - X720Sync.frameStart >= X720_BLANKING_CYCLES;
+}
+
 static void T6834Bell(void) {
     if (!X07.T6834.soundOn && PlaySoundCallback) {
         (*PlaySoundCallback)(BEL_FREQUENCY);
@@ -1519,29 +1555,39 @@ static uint64_t nowNS(void) {
     return ((uint64_t)ts.tv_sec * 1000000000ULL) + ts.tv_nsec;
 }
 
-static void syncEmulation(void) {
-    uint64_t n = nowNS();
+// Run the CPU at X07_CPU_HZ in real time: compare the cycles run since
+// a reference point with the time elapsed, and sleep when the emulation is
+// ahead by at least 1 ms. When it is late by more than 100 ms (the host was
+// busy, the emulation was halted or the CPU was reset), it doesn't try to
+// catch up: the reference point moves to now.
+static struct {
+    uint64_t ns;        // time of the reference point
+    uint32_t cycles;    // CPU cycle counter at the reference point
+} Pace;
 
-    if (next_sync_ns == 0) {
-        next_sync_ns = n + SLICE_NS;
+static void paceRestart(void) {
+    Pace.ns = nowNS();
+    Pace.cycles = X07.NSC800.Regs.Cycles;
+}
+
+static void paceEmulation(void) {
+    uint32_t cycles = X07.NSC800.Regs.Cycles - Pace.cycles;
+    if (Pace.ns == 0 || cycles > 10*X07_CPU_HZ) {
+        paceRestart();
         return;
     }
-
-    if (n < next_sync_ns) {
-        uint64_t delay_ns = next_sync_ns - n;
-
-        struct timespec req;
-        req.tv_sec  = delay_ns / 1000000000ULL;
-        req.tv_nsec = delay_ns % 1000000000ULL;
-        nanosleep(&req, NULL);
+    uint64_t target = Pace.ns + (uint64_t)cycles * 1000000000ULL / X07_CPU_HZ;
+    uint64_t now = nowNS();
+    if (target > now + 1000000ULL) {
+        usleep((unsigned int)((target - now) / 1000));
+    } else if (now > target + 100000000ULL) {
+        paceRestart();
+        return;
     }
-
-    next_sync_ns += SLICE_NS;
-    
-    // Protection against emulator being late
-    n = nowNS();
-    if (next_sync_ns < n - SLICE_NS) {
-        next_sync_ns = n + SLICE_NS;
+    // Move the reference point every second: the cycle counter wraps
+    if (cycles >= X07_CPU_HZ) {
+        Pace.ns += 1000000000ULL;
+        Pace.cycles += X07_CPU_HZ;
     }
 }
 
@@ -1740,9 +1786,10 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0xF5:
             p->InF5=Value;
             
-            // The CPU is receiving data from the T6834
+            // The CPU has read the byte sent by the T6834 with RST A: the
+            // next one can be sent (by T6834Update())
             if (Value & 0x01) {
-                //T6834DataRead(); // This is done in T6834Update()
+                p->replyPending = 0;
             }
             
             // The CPU is sending data to the T6834 through the 0xF1 port
@@ -1883,8 +1930,7 @@ uint8_t InZ80(register uint16_t Port){
             break;
             
         case 0x90:
-            p->Out90 ^= 0x80;
-            retval = p->Out90;
+            retval = (p->Out90 & 0x7F) | (x720FieldSync() ? 0x80 : 0x00);
             break;
 #endif
             
@@ -1962,6 +2008,19 @@ void runSampleProg(char *path, char *fileName) {
     typeRun();
 }
 
+// Number of CPU cycles between two ticks of the baud rate generator
+static uint32_t baudPeriodCycles(void) {
+    T6834 *p=&X07.T6834;
+    uint32_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
+    if (div == 0) {
+        div = 0x1000;
+    }
+    return (uint32_t)((uint64_t)div * X07_CPU_HZ / X07_BRG_HZ);
+}
+
+// CPU cycle counter at the last RST B raised by the baud rate generator
+static uint32_t BaudTickCycles = 0;
+
 /** LoopZ80() **/
 /** Z80 emulation calls this function periodically to check **/
 /** if the system hardware requires any interrupts. This    **/
@@ -1973,7 +2032,7 @@ uint16_t LoopZ80(register Z80 *R){
     int IntVect = INT_NONE;
     
     static size_t listingIndex = 0;
-    static int skipLoop = 2000;
+    static int skipLoop = SLICES_FOR_MS(2600);
 #if TARGET_OS_IPHONE
     static int sampleProg = 1;
 #else
@@ -2005,13 +2064,13 @@ uint16_t LoopZ80(register Z80 *R){
             listingBuffer = 0;
             listingIndex = 0;
         }
-        skipLoop = 20;
+        skipLoop = SLICES_FOR_MS(26);
     }
     
     if (sampleProg == 1 && skipLoop-- < 1) {
         runSampleProg(rscPath, "Aventurier.cas");
         sampleProg = 0;
-        skipLoop = 20;
+        skipLoop = SLICES_FOR_MS(26);
     }
     
     if (T6834Peek(T6834CURSORONOFF)) {
@@ -2032,16 +2091,17 @@ uint16_t LoopZ80(register Z80 *R){
     //    X07.NSC800.isHalted = 1;
     //}
     
-    //syncEmulation();
-    //while (X07.NSC800.isHalted) {
-    //    usleep(500);
-    //}
-    do {
-        // No throttling while a tape is playing: loading and saving are faster
-        if (!tapeIsRunning() || X07.NSC800.isHalted) {
+    // No throttling while a tape is playing: loading and saving are faster
+    if (X07.NSC800.isHalted) {
+        do {
             usleep(1000);
-        }
-    } while (X07.NSC800.isHalted);
+        } while (X07.NSC800.isHalted);
+        paceRestart();
+    } else if (tapeIsRunning()) {
+        paceRestart();
+    } else {
+        paceEmulation();
+    }
     
     
     IntVect = X07.NSC800.IntVect;
@@ -2052,21 +2112,38 @@ uint16_t LoopZ80(register Z80 *R){
     if (IntVect == INT_NONE) {
         T6834Update();
     }
+    
+    // The baud rate generator can tick faster than the slices: the next
+    // slice ends at its next tick
+    uint32_t slice = X07_SLICE_CYCLES;
+    if (p->InF0 & 0x20) {
+        uint32_t period = baudPeriodCycles();
+        uint32_t elapsed = X07.NSC800.Regs.Cycles - BaudTickCycles;
+        uint32_t next = elapsed < period ? period - elapsed : 1;
+        if (next < slice) {
+            slice = next < 50 ? 50 : next;
+        }
+    }
+    X07.NSC800.Regs.IPeriod = slice;
 
     return IntVect;
 }
     
 void T6834Update(void) {
     T6834 *p=&X07.T6834;
+    
+    // The baud rate generator counts from the moment BIE is set
+    if (!(p->InF0 & 0x20)) {
+        BaudTickCycles = X07.NSC800.Regs.Cycles;
+    }
 
     T6834BellUpdate();
     
-    if (X07.X720.FSR) {
-        if (X07.X720.rstcCount) {
-            X07.X720.rstcCount--;
-        }
-    } else {
-        X07.X720.rstcCount = 20;
+    // RST C is raised once per frame, at the falling edge of FS, only while
+    // FSR is set: the frames that start while it is clear are skipped
+    x720FrameUpdate();
+    if (!X07.X720.FSR) {
+        X07.X720.rstcFrame = X720Sync.frameCount;
     }
     
     if (p->soundOn && (p->InF4 & 0x0E) == 0) {
@@ -2085,6 +2162,16 @@ void T6834Update(void) {
     
     // RST A
     
+    // The T6834 sends a byte (key, system command or response) only when
+    // the CPU has read the previous one, which it tells with OUT (F5),01 at
+    // the end of its RST A handler. After 10 ms without it, it goes on.
+    if (p->replyPending) {
+        if (X07.NSC800.Regs.Cycles - p->replyCycles < X07_CPU_HZ / 100) {
+            goto rstb;
+        }
+        p->replyPending = 0;
+    }
+    
     // If a key was pressed and keyboard is not locked
     if (T6834NbKeyInBuf() && !p->lockKeys) {
         // Read the next key in the buffer
@@ -2097,6 +2184,8 @@ void T6834Update(void) {
             // The key
             p->OutF1 = (uint8_t)key;
             X07.NSC800.IntVect = NSC800_RSTA;
+            p->replyPending = 1;
+            p->replyCycles = X07.NSC800.Regs.Cycles;
             return;
         }
     }
@@ -2112,6 +2201,8 @@ void T6834Update(void) {
         p->OutF1 = (uint8_t)p->SystemCmd;
         p->SystemCmd = 0;
         X07.NSC800.IntVect = NSC800_RSTA;
+        p->replyPending = 1;
+        p->replyCycles = X07.NSC800.Regs.Cycles;
         return;
     }
     
@@ -2119,11 +2210,14 @@ void T6834Update(void) {
     if (p->OutF2 & 0x01) {
         X07.NSC800.IntVect = T6834DataRead();
         if (X07.NSC800.IntVect != INT_NONE) {
+            p->replyPending = 1;
+            p->replyCycles = X07.NSC800.Regs.Cycles;
             return;
         }
     }
     
     // RST B
+rstb:
     
     // A byte was read from the tape: the UART raises a RX interrupt
     if (tapeReceiveByte()) {
@@ -2131,19 +2225,29 @@ void T6834Update(void) {
         return;
     }
     
-    // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B interrupts
+    // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B
+    // interrupts, at each of its ticks. A tick that comes while another
+    // interrupt is pending is delayed, not lost.
     if (p->InF0 & 0x20) {
-        X07.NSC800.IntVect = NSC800_RSTB;
-        p->OutF2 |= 0x04;      // signaling baud generator is running
-        return;
+        uint32_t period = baudPeriodCycles();
+        uint32_t elapsed = X07.NSC800.Regs.Cycles - BaudTickCycles;
+        if (elapsed >= period) {
+            if (elapsed >= 16*period) {
+                BaudTickCycles = X07.NSC800.Regs.Cycles;
+            } else {
+                BaudTickCycles += period;
+            }
+            X07.NSC800.IntVect = NSC800_RSTB;
+            p->OutF2 |= 0x04;      // signaling baud generator is running
+            return;
+        }
     }
     
     // RST C
 
-    if (X07.X720.FSR && X07.X720.rstcCount == 0) {
-        printf("*** RST C ***\n");
+    if (X07.X720.FSR && X720Sync.frameCount != X07.X720.rstcFrame) {
         X07.NSC800.IntVect = NSC800_RSTC;
-        X07.X720.rstcCount = 20;
+        X07.X720.rstcFrame = X720Sync.frameCount;
     }
 }
     
@@ -2205,7 +2309,7 @@ void startOrUpdateSound(void) {
     T6834 *p=&X07.T6834;
     
     uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
-    uint16_t freq = div == 0 ? 0 : 192000 / div;
+    uint16_t freq = div == 0 ? 0 : X07_BRG_HZ / 2 / div;
     
     if (p->soundOn) {
         // If sound is already playing and a new frequency is set, update it
@@ -2517,8 +2621,8 @@ void ResetX07(void) {
     ResetT6834(&X07.T6834);
     // ROM entry point
     X07.NSC800.Regs.PC.W = 0xC3C3;
-    // Check interrupt every 1000 cycles
-    X07.NSC800.Regs.IPeriod = 1000;   //X07_CPU_HZ / SYNC_HZ
+    // Check interrupts at the end of every slice
+    X07.NSC800.Regs.IPeriod = X07_SLICE_CYCLES;
     X07.NSC800.Regs.Trace = 0;
     X07.NSC800.IntVect = INT_NONE;
 }
@@ -2601,7 +2705,6 @@ static void applyX720Config(void) {
         printf("X-720 initialized\n");
     } else {
         X07.X720.useX720 = 0;
-        X07.X720.rstcCount = 20;
         if (X720Wanted) {
             printf("X-720 ROM not found\n");
         }
@@ -2625,6 +2728,7 @@ static void PowerOnCPU(void) {
     p->NbOutputs = 0;
     p->OutF2 &= ~0x01;
     p->SystemCmd = 0;
+    p->replyPending = 0;
 }
     
 void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){
