@@ -82,45 +82,54 @@ final class ContentView: NSView {
     }
 
     // MARK: - Actions
+    //
+    // The keys are NSUpDownButtons: their action is sent when they are
+    // pressed and again when they are released. A key is held for the Test
+    // Key command of the T6834 until it is released, and repeats meanwhile.
 
     @IBAction func onBtnPushed(_ sender: Any) {
-        emul.onPressed()
+        if holdMatrixKey(X07_KEY_ON, sender) { emul.onPressed() }
     }
 
     @IBAction func offBtnPushed(_ sender: Any) {
-        emul.offPressed()
+        if holdMatrixKey(X07_KEY_OFF, sender) { emul.offPressed() }
     }
 
     @IBAction func shiftBtnPushed(_ sender: Any) {
-        if let button = sender as? NSUpDownButton {
-            emul.setShiftState(button.isDown ? 1 : 0)
-        }
+        let down = holdMatrixKey(X07_KEY_SHIFT, sender)
+        emul.setShiftState(down ? 1 : 0)
+    }
+
+    @IBAction func ctrlBtnPushed(_ sender: Any) {
+        holdMatrixKey(X07_KEY_CTRL, sender)
+    }
+
+    @IBAction func numBtnPushed(_ sender: Any) {
+        holdMatrixKey(X07_KEY_NUM, sender)
     }
 
     @IBAction func f1BtnPushed(_ sender: Any) {
-        emul.sendFuncKey(emul.isShiftPressed() != 0 ? 7 : 1)
+        functionKey(1, sender)
     }
 
     @IBAction func f2BtnPushed(_ sender: Any) {
-        emul.sendFuncKey(emul.isShiftPressed() != 0 ? 8 : 2)
+        functionKey(2, sender)
     }
 
     @IBAction func f3BtnPushed(_ sender: Any) {
-        emul.sendFuncKey(emul.isShiftPressed() != 0 ? 9 : 3)
+        functionKey(3, sender)
     }
 
     @IBAction func f4BtnPushed(_ sender: Any) {
-        emul.sendFuncKey(emul.isShiftPressed() != 0 ? 10 : 4)
+        functionKey(4, sender)
     }
 
     @IBAction func f5BtnPushed(_ sender: Any) {
-        emul.sendFuncKey(emul.isShiftPressed() != 0 ? 11 : 5)
+        functionKey(5, sender)
     }
 
     @IBAction func f6BtnPushed(_ sender: Any) {
-        if let button = sender as? NSUpDownButton {
-            StrigKey(button.isDown ? 1 : 0)
-        }
+        StrigKey(isDown(sender) ? 1 : 0)
     }
 
     @IBAction func upBtnPushed(_ sender: Any) {
@@ -140,35 +149,73 @@ final class ContentView: NSView {
     }
 
     @IBAction func grphBtnPushed(_ sender: Any) {
-        GrphMode()
+        if holdMatrixKey(X07_KEY_GRPH, sender) { GrphMode() }
     }
 
     @IBAction func insButtonPushed(_ sender: Any) {
-        emul.sendKey(18)
+        charKey(18, sender)
     }
 
     @IBAction func delButtonPushed(_ sender: Any) {
-        emul.sendKey(22)
+        charKey(22, sender)
     }
 
     @IBAction func homeClrButtonPushed(_ sender: Any) {
-        emul.sendKey(emul.isShiftPressed() != 0 ? 12 : 11)
+        charKey(11, typing: emul.isShiftPressed() != 0 ? 12 : 11, sender)
     }
 
     @IBAction func otherButtonPushed(_ sender: Any) {
         if let button = sender as? NSButton, button.tag != 0 {
-            emul.sendKey(Int32(button.tag))
+            charKey(Int32(button.tag), sender)
         }
     }
 
     // MARK: - Helpers
 
+    /// Whether the action was sent by the key being pressed (else released)
+    private func isDown(_ sender: Any) -> Bool {
+        (sender as? NSUpDownButton)?.isDown ?? true
+    }
+
+    /// Holds or releases a key that types no character, returns whether it
+    /// was pressed
+    @discardableResult
+    private func holdMatrixKey(_ key: Int, _ sender: Any) -> Bool {
+        let down = isDown(sender)
+        HoldKey(Int32(key), down ? 1 : 0)
+        return down
+    }
+
+    /// F1-F5, F6-F10 with SHIFT
+    private func functionKey(_ n: Int32, _ sender: Any) {
+        if holdMatrixKey(X07_KEY_F1 + Int(n) - 1, sender) {
+            emul.sendFuncKey(emul.isShiftPressed() != 0 ? n + 6 : n)
+        }
+    }
+
+    /// A key that types `typed` (`code` by default) when it is pressed, and
+    /// repeats it while it is held
+    private func charKey(_ code: Int32, typing typed: Int32? = nil, _ sender: Any) {
+        let down = isDown(sender)
+        emul.holdKey(code, down: down)
+        let key = sender as AnyObject
+        if down {
+            let c = typed ?? code
+            emul.sendKey(c)
+            emul.startKeyRepeat(key) { [weak emul] in emul?.sendKey(c) }
+        } else {
+            emul.stopKeyRepeat(key)
+        }
+    }
+
     private func sendArrow(_ keyCode: UInt16, sender: Any) {
         guard let button = sender as? NSUpDownButton else { return }
         if button.isDown {
             emul.keyDownFromCode(keyCode)
+            emul.startKeyRepeat(button) { [weak emul] in emul?.keyDownFromCode(keyCode) }
         } else {
             emul.keyUpFromCode(keyCode)
+            emul.stopKeyRepeat(button)
         }
     }
 }

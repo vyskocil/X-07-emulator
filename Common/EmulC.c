@@ -1601,8 +1601,32 @@ static void T6834UnlockKeys(void) {
 // lines S1-S8, BZ and A1 are selected by the bits 0-9 of the Test Key
 // command, the columns K1-K8 are the bits 0-7 of its reply. Each key is
 // given by the codes the front ends put in the key status (the character
-// typed with and without SHIFT). The keys without a code (F1-F6, GRPH, NUM,
-// OFF, ON, SHIFT, CTRL...) are never seen pressed.
+// typed with and without SHIFT). The keys without a code (F1-F6, KANA, GRPH,
+// NUM, OFF, ON, SHIFT, CTRL) are held with HoldKey, in heldMatrix.
+static const struct { uint8_t line, column; } KeyMatrixPosition[] = {
+    [X07_KEY_F1] = {5, 0}, [X07_KEY_F2] = {5, 1}, [X07_KEY_F3] = {5, 2},
+    [X07_KEY_F4] = {5, 3}, [X07_KEY_F5] = {5, 4}, [X07_KEY_F6] = {5, 5},
+    [X07_KEY_KANA] = {8, 1}, [X07_KEY_GRPH] = {8, 2}, [X07_KEY_NUM] = {8, 3},
+    [X07_KEY_OFF] = {8, 4}, [X07_KEY_ON] = {8, 7},
+    [X07_KEY_SHIFT] = {9, 0}, [X07_KEY_CTRL] = {9, 1},
+};
+
+// Columns of the keys without a code that are held, for each line. Changed
+// by the front ends, read by the emulation thread.
+static volatile uint8_t heldMatrix[10];
+
+void HoldKey(int key, int isDown) {
+    if (key < 0 || key >= (int)(sizeof KeyMatrixPosition / sizeof KeyMatrixPosition[0])) {
+        return;
+    }
+    uint8_t bit = 1 << KeyMatrixPosition[key].column;
+    if (isDown) {
+        heldMatrix[KeyMatrixPosition[key].line] |= bit;
+    } else {
+        heldMatrix[KeyMatrixPosition[key].line] &= ~bit;
+    }
+}
+
 static const char *const KeyMatrix[10][8] = {
     // S1: INS, DEL, right, left, up, down, SPC
     { "\x12", "\x16\x08", "\x1c", "\x1d", "\x1e", "\x1f", " ", "" },
@@ -1641,6 +1665,7 @@ static void T6834TestKey(void) {
         if (!(lines & (1 << line))) {
             continue;
         }
+        pressed |= heldMatrix[line];
         for (int column = 0; column < 8; column++) {
             for (const char *c = KeyMatrix[line][column]; *c; c++) {
                 if ((*TestKeyCallback)((uint8_t)*c)) {
@@ -3020,13 +3045,15 @@ void ShiftState(int pressed){
     }
 }
     
-// STRIG (F6) is read by the Strig command, not typed in the key buffer:
-// it clicks when it is pressed, as the keys that are typed
+// STRIG (F6) is read by the Strig command and the Test Key command, it is
+// not typed in the key buffer: it clicks when it is pressed, as the keys
+// that are typed
 void StrigKey(int isDown) {
     if (isDown && strigKeyValue != 0x00 && X07.T6834.clickOn && PlayClicCallback) {
         (*PlayClicCallback)();
     }
     strigKeyValue = isDown ? 0x00 : 0xFF;
+    HoldKey(X07_KEY_F6, isDown);
 }
     
 void Strig1Key(int isDown) {

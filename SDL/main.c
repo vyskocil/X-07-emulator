@@ -777,6 +777,12 @@ static void HandleKeyDown(const SDL_KeyboardEvent *key) {
     bool shift = (key->mod & SDL_KMOD_SHIFT) != 0;
     lastScancode = key->scancode;
 
+    // CTRL is held for the Test Key command; with CTRL, the keys are the
+    // shortcuts of the menus
+    if (key->key == SDLK_LCTRL || key->key == SDLK_RCTRL) {
+        HoldKey(X07_KEY_CTRL, 1);
+        return;
+    }
     if (HandleShortcut(key)) {
         return;
     }
@@ -784,6 +790,7 @@ static void HandleKeyDown(const SDL_KeyboardEvent *key) {
     switch (key->key) {
         case SDLK_LSHIFT: case SDLK_RSHIFT:
             ShiftState(1);
+            HoldKey(X07_KEY_SHIFT, 1);
             break;
         case SDLK_LEFT:
             StickKey(leftArrowX07Code, 1);
@@ -821,12 +828,15 @@ static void HandleKeyDown(const SDL_KeyboardEvent *key) {
             PressX07Key(shift ? 12 : 11, key->scancode, key->repeat);
             break;
         case SDLK_ESCAPE: case SDLK_F11:
+            HoldKey(X07_KEY_ON, 1);
             if (!key->repeat) OnPressed();
             break;
         case SDLK_F12:
+            HoldKey(X07_KEY_OFF, 1);
             if (!key->repeat) OffPressed();
             break;
         case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4: case SDLK_F5:
+            HoldKey(X07_KEY_F1 + (int)(key->key - SDLK_F1), 1);
             if (!key->repeat) {
                 int n = (int)(key->key - SDLK_F1) + 1;
                 SendFuncKey(State()->T6834.shift ? n + 6 : n);
@@ -836,6 +846,7 @@ static void HandleKeyDown(const SDL_KeyboardEvent *key) {
             if (!key->repeat) StrigKey(1);
             break;
         case SDLK_F7:
+            HoldKey(X07_KEY_GRPH, 1);
             if (!key->repeat) GrphMode();
             break;
         default:
@@ -845,9 +856,21 @@ static void HandleKeyDown(const SDL_KeyboardEvent *key) {
 
 static void HandleKeyUp(const SDL_KeyboardEvent *key) {
     switch (key->key) {
-        case SDLK_LSHIFT: case SDLK_RSHIFT:
-            ShiftState((SDL_GetModState() & SDL_KMOD_SHIFT) ? 1 : 0);
+        case SDLK_LSHIFT: case SDLK_RSHIFT: {
+            int shift = (SDL_GetModState() & SDL_KMOD_SHIFT) ? 1 : 0;
+            ShiftState(shift);
+            HoldKey(X07_KEY_SHIFT, shift);
             break;
+        }
+        case SDLK_LCTRL: case SDLK_RCTRL:
+            HoldKey(X07_KEY_CTRL, (SDL_GetModState() & SDL_KMOD_CTRL) ? 1 : 0);
+            break;
+        case SDLK_ESCAPE: case SDLK_F11: HoldKey(X07_KEY_ON, 0); break;
+        case SDLK_F12: HoldKey(X07_KEY_OFF, 0); break;
+        case SDLK_F1: case SDLK_F2: case SDLK_F3: case SDLK_F4: case SDLK_F5:
+            HoldKey(X07_KEY_F1 + (int)(key->key - SDLK_F1), 0);
+            break;
+        case SDLK_F7: HoldKey(X07_KEY_GRPH, 0); break;
         case SDLK_LEFT: StickKey(leftArrowX07Code, 0); break;
         case SDLK_RIGHT: StickKey(rightArrowX07Code, 0); break;
         case SDLK_UP: StickKey(upArrowX07Code, 0); break;

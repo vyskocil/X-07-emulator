@@ -122,7 +122,7 @@
                         <rect key="frame" x="20" y="332" width="480" height="128"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                     </customView>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="540">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="540" customClass="NSUpDownButton">
                         <rect key="frame" x="693" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="541">
@@ -133,7 +133,7 @@
                             <action selector="onBtnPushed:" target="372" id="547"/>
                         </connections>
                     </button>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="548">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="548" customClass="NSUpDownButton">
                         <rect key="frame" x="636" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="549">
@@ -162,7 +162,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="557">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="557" customClass="NSUpDownButton">
                         <rect key="frame" x="89" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="558">
@@ -182,7 +182,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="562">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="562" customClass="NSUpDownButton">
                         <rect key="frame" x="149" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="565">
@@ -202,7 +202,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="566">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="566" customClass="NSUpDownButton">
                         <rect key="frame" x="209" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="569">
@@ -222,7 +222,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="570">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="570" customClass="NSUpDownButton">
                         <rect key="frame" x="268" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="581">
@@ -242,7 +242,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="572">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="572" customClass="NSUpDownButton">
                         <rect key="frame" x="328" y="270" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="579">
@@ -262,7 +262,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aCI-5P-e3J">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aCI-5P-e3J" customClass="NSUpDownButton">
                         <rect key="frame" x="444" y="271" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="sXZ-yU-NVp">
@@ -282,7 +282,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zcl-Oe-Pe3">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zcl-Oe-Pe3" customClass="NSUpDownButton">
                         <rect key="frame" x="502" y="271" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="rdd-Jn-0Rl">
@@ -357,7 +357,7 @@
                             <action selector="downBtnPushed:" target="372" id="5ap-UB-v2Y"/>
                         </connections>
                     </button>
-                    <button tag="49" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="eHk-N3-kXm">
+                    <button tag="49" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="eHk-N3-kXm" customClass="NSUpDownButton">
                         <rect key="frame" x="45" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="1" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="azo-Ow-r9Z">
@@ -368,7 +368,7 @@
                             <action selector="otherButtonPushed:" target="372" id="XAo-vC-8AL"/>
                         </connections>
                     </button>
-                    <button tag="50" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="i5E-fS-pps">
+                    <button tag="50" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="i5E-fS-pps" customClass="NSUpDownButton">
                         <rect key="frame" x="100" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="2" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="PbJ-3j-pU5">
@@ -379,7 +379,7 @@
                             <action selector="otherButtonPushed:" target="372" id="EsS-Ry-Ix5"/>
                         </connections>
                     </button>
-                    <button tag="51" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="41o-vL-vES">
+                    <button tag="51" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="41o-vL-vES" customClass="NSUpDownButton">
                         <rect key="frame" x="155" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="3" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Cpn-Oq-MuU">
@@ -390,7 +390,7 @@
                             <action selector="otherButtonPushed:" target="372" id="IIB-eN-hpr"/>
                         </connections>
                     </button>
-                    <button tag="52" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="mcS-U6-OgF">
+                    <button tag="52" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="mcS-U6-OgF" customClass="NSUpDownButton">
                         <rect key="frame" x="210" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="4" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="kiE-Xd-vrc">
@@ -401,7 +401,7 @@
                             <action selector="otherButtonPushed:" target="372" id="W6H-dv-hsS"/>
                         </connections>
                     </button>
-                    <button tag="53" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IgC-TW-YWz">
+                    <button tag="53" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IgC-TW-YWz" customClass="NSUpDownButton">
                         <rect key="frame" x="265" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="5" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="dO9-0K-P5U">
@@ -412,7 +412,7 @@
                             <action selector="otherButtonPushed:" target="372" id="ohA-Tj-GZq"/>
                         </connections>
                     </button>
-                    <button tag="54" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="4ze-ot-TRW">
+                    <button tag="54" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="4ze-ot-TRW" customClass="NSUpDownButton">
                         <rect key="frame" x="320" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="6" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="N2o-Oq-OPR">
@@ -423,7 +423,7 @@
                             <action selector="otherButtonPushed:" target="372" id="dKl-sj-tIP"/>
                         </connections>
                     </button>
-                    <button tag="55" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="tFW-Xe-mFz">
+                    <button tag="55" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="tFW-Xe-mFz" customClass="NSUpDownButton">
                         <rect key="frame" x="375" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="7" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="i4M-4H-4ZZ">
@@ -434,7 +434,7 @@
                             <action selector="otherButtonPushed:" target="372" id="BJI-dB-7J2"/>
                         </connections>
                     </button>
-                    <button tag="56" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CeT-FS-hqk">
+                    <button tag="56" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="CeT-FS-hqk" customClass="NSUpDownButton">
                         <rect key="frame" x="430" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="8" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="obh-r9-n6s">
@@ -445,7 +445,7 @@
                             <action selector="otherButtonPushed:" target="372" id="vvU-o9-NxT"/>
                         </connections>
                     </button>
-                    <button tag="57" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="abv-ye-xGB">
+                    <button tag="57" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="abv-ye-xGB" customClass="NSUpDownButton">
                         <rect key="frame" x="485" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="9" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Szh-bk-lsn">
@@ -456,7 +456,7 @@
                             <action selector="otherButtonPushed:" target="372" id="GWc-de-zLF"/>
                         </connections>
                     </button>
-                    <button tag="48" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Iiu-LS-x65">
+                    <button tag="48" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Iiu-LS-x65" customClass="NSUpDownButton">
                         <rect key="frame" x="540" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="0" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="pkr-Vl-E2H">
@@ -467,7 +467,7 @@
                             <action selector="otherButtonPushed:" target="372" id="kEP-tE-q7U"/>
                         </connections>
                     </button>
-                    <button tag="45" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fGw-oL-Mi6">
+                    <button tag="45" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fGw-oL-Mi6" customClass="NSUpDownButton">
                         <rect key="frame" x="595" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="-" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="3ks-av-IXt">
@@ -478,7 +478,7 @@
                             <action selector="otherButtonPushed:" target="372" id="jLr-BB-ZO3"/>
                         </connections>
                     </button>
-                    <button tag="94" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aMB-zs-ODt">
+                    <button tag="94" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="aMB-zs-ODt" customClass="NSUpDownButton">
                         <rect key="frame" x="650" y="223" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="^" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="MPw-K8-RPg">
@@ -489,7 +489,7 @@
                             <action selector="otherButtonPushed:" target="372" id="aMC-aA-1Jk"/>
                         </connections>
                     </button>
-                    <button tag="81" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zCz-KO-3SZ">
+                    <button tag="81" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="zCz-KO-3SZ" customClass="NSUpDownButton">
                         <rect key="frame" x="69" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="Q" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="dl4-Dw-6QZ">
@@ -500,7 +500,7 @@
                             <action selector="otherButtonPushed:" target="372" id="77X-bo-Lic"/>
                         </connections>
                     </button>
-                    <button tag="87" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="xFV-3O-u4a">
+                    <button tag="87" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="xFV-3O-u4a" customClass="NSUpDownButton">
                         <rect key="frame" x="124" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="W" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="vT0-v7-aY8">
@@ -511,7 +511,7 @@
                             <action selector="otherButtonPushed:" target="372" id="yfg-Ul-7Hy"/>
                         </connections>
                     </button>
-                    <button tag="69" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fiO-9q-XhL">
+                    <button tag="69" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fiO-9q-XhL" customClass="NSUpDownButton">
                         <rect key="frame" x="179" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="E" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="h4V-W5-173">
@@ -522,7 +522,7 @@
                             <action selector="otherButtonPushed:" target="372" id="aSa-Fb-beG"/>
                         </connections>
                     </button>
-                    <button tag="82" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="mbh-nA-vcr">
+                    <button tag="82" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="mbh-nA-vcr" customClass="NSUpDownButton">
                         <rect key="frame" x="234" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="R" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="ClC-sh-5fm">
@@ -533,7 +533,7 @@
                             <action selector="otherButtonPushed:" target="372" id="QDo-XT-gkB"/>
                         </connections>
                     </button>
-                    <button tag="84" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="p3I-qm-upP">
+                    <button tag="84" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="p3I-qm-upP" customClass="NSUpDownButton">
                         <rect key="frame" x="289" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="T" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="HOj-1I-7Fx">
@@ -544,7 +544,7 @@
                             <action selector="otherButtonPushed:" target="372" id="u3I-cb-GNM"/>
                         </connections>
                     </button>
-                    <button tag="89" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="hBl-m3-l7F">
+                    <button tag="89" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="hBl-m3-l7F" customClass="NSUpDownButton">
                         <rect key="frame" x="344" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="Y" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="y63-9Y-ltV">
@@ -555,7 +555,7 @@
                             <action selector="otherButtonPushed:" target="372" id="GTC-Fl-hBB"/>
                         </connections>
                     </button>
-                    <button tag="85" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="gs8-os-lqC">
+                    <button tag="85" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="gs8-os-lqC" customClass="NSUpDownButton">
                         <rect key="frame" x="399" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="U" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="MRQ-Gm-DO7">
@@ -566,7 +566,7 @@
                             <action selector="otherButtonPushed:" target="372" id="Q8g-2j-tBz"/>
                         </connections>
                     </button>
-                    <button tag="73" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1Co-RI-aTf">
+                    <button tag="73" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="1Co-RI-aTf" customClass="NSUpDownButton">
                         <rect key="frame" x="454" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="I" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="bQR-Ad-DfT">
@@ -577,7 +577,7 @@
                             <action selector="otherButtonPushed:" target="372" id="BAf-dk-idD"/>
                         </connections>
                     </button>
-                    <button tag="79" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Hxd-eJ-5Wa">
+                    <button tag="79" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Hxd-eJ-5Wa" customClass="NSUpDownButton">
                         <rect key="frame" x="509" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="O" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="L5E-7x-wdQ">
@@ -588,7 +588,7 @@
                             <action selector="otherButtonPushed:" target="372" id="lfg-Hy-kpA"/>
                         </connections>
                     </button>
-                    <button tag="80" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Okb-6H-Y0O">
+                    <button tag="80" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Okb-6H-Y0O" customClass="NSUpDownButton">
                         <rect key="frame" x="564" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="P" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="pio-in-lME">
@@ -599,7 +599,7 @@
                             <action selector="otherButtonPushed:" target="372" id="78M-0s-Ree"/>
                         </connections>
                     </button>
-                    <button tag="64" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="5u1-OL-rGe">
+                    <button tag="64" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="5u1-OL-rGe" customClass="NSUpDownButton">
                         <rect key="frame" x="619" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="@" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="vib-bu-ncD">
@@ -610,7 +610,7 @@
                             <action selector="otherButtonPushed:" target="372" id="t78-XA-sBK"/>
                         </connections>
                     </button>
-                    <button tag="91" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="e9r-0W-LIP">
+                    <button tag="91" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="e9r-0W-LIP" customClass="NSUpDownButton">
                         <rect key="frame" x="674" y="178" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="[" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="0mk-Tr-Z4u">
@@ -621,7 +621,7 @@
                             <action selector="otherButtonPushed:" target="372" id="9Ga-Le-5n6"/>
                         </connections>
                     </button>
-                    <button tag="65" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ceo-py-Icn">
+                    <button tag="65" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Ceo-py-Icn" customClass="NSUpDownButton">
                         <rect key="frame" x="89" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="A" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="v7r-5c-gwc">
@@ -632,15 +632,18 @@
                             <action selector="otherButtonPushed:" target="372" id="NyV-fd-d4b"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2TP-CX-kKg">
+                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2TP-CX-kKg" customClass="NSUpDownButton">
                         <rect key="frame" x="34" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="CTRL" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="iSz-1R-F8e">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system" size="10"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="ctrlBtnPushed:" target="372" id="cTl-Up-Dn1"/>
+                        </connections>
                     </button>
-                    <button tag="83" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="hIj-iD-Fyw">
+                    <button tag="83" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="hIj-iD-Fyw" customClass="NSUpDownButton">
                         <rect key="frame" x="144" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="S" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Gfv-jC-Fm6">
@@ -651,7 +654,7 @@
                             <action selector="otherButtonPushed:" target="372" id="any-wa-5Zv"/>
                         </connections>
                     </button>
-                    <button tag="68" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="gYX-wY-qTD">
+                    <button tag="68" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="gYX-wY-qTD" customClass="NSUpDownButton">
                         <rect key="frame" x="199" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="D" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="QPN-7l-fl2">
@@ -662,7 +665,7 @@
                             <action selector="otherButtonPushed:" target="372" id="4tA-Mf-p9l"/>
                         </connections>
                     </button>
-                    <button tag="70" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="9k9-B2-By4">
+                    <button tag="70" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="9k9-B2-By4" customClass="NSUpDownButton">
                         <rect key="frame" x="254" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="F" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="DRZ-84-IZR">
@@ -673,7 +676,7 @@
                             <action selector="otherButtonPushed:" target="372" id="FhF-6E-7jM"/>
                         </connections>
                     </button>
-                    <button tag="71" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="YJ8-dR-1TI">
+                    <button tag="71" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="YJ8-dR-1TI" customClass="NSUpDownButton">
                         <rect key="frame" x="309" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="G" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="WfR-ze-fKs">
@@ -684,7 +687,7 @@
                             <action selector="otherButtonPushed:" target="372" id="oq0-xC-Kft"/>
                         </connections>
                     </button>
-                    <button tag="72" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="okF-ih-JVr">
+                    <button tag="72" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="okF-ih-JVr" customClass="NSUpDownButton">
                         <rect key="frame" x="364" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="H" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Sdj-0e-11v">
@@ -695,7 +698,7 @@
                             <action selector="otherButtonPushed:" target="372" id="cI0-T7-GZA"/>
                         </connections>
                     </button>
-                    <button tag="74" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="6cV-cA-vIF">
+                    <button tag="74" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="6cV-cA-vIF" customClass="NSUpDownButton">
                         <rect key="frame" x="419" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="J" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="LT5-Hn-AX4">
@@ -706,7 +709,7 @@
                             <action selector="otherButtonPushed:" target="372" id="t9s-0L-Jhh"/>
                         </connections>
                     </button>
-                    <button tag="75" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="xWk-oS-F91">
+                    <button tag="75" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="xWk-oS-F91" customClass="NSUpDownButton">
                         <rect key="frame" x="474" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="K" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="cIb-3A-YoD">
@@ -717,7 +720,7 @@
                             <action selector="otherButtonPushed:" target="372" id="S9T-gN-EJG"/>
                         </connections>
                     </button>
-                    <button tag="76" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="uTH-fk-0PZ">
+                    <button tag="76" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="uTH-fk-0PZ" customClass="NSUpDownButton">
                         <rect key="frame" x="529" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="L" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="aBa-HU-suq">
@@ -728,7 +731,7 @@
                             <action selector="otherButtonPushed:" target="372" id="0l0-Fc-unq"/>
                         </connections>
                     </button>
-                    <button tag="59" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Oxt-TD-JaR">
+                    <button tag="59" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Oxt-TD-JaR" customClass="NSUpDownButton">
                         <rect key="frame" x="584" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title=";" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="2oX-Dz-23K">
@@ -739,7 +742,7 @@
                             <action selector="otherButtonPushed:" target="372" id="ORI-T6-eAs"/>
                         </connections>
                     </button>
-                    <button tag="58" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="nHr-nQ-2Zc">
+                    <button tag="58" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="nHr-nQ-2Zc" customClass="NSUpDownButton">
                         <rect key="frame" x="639" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title=":" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="aGc-Hv-bNk">
@@ -750,7 +753,7 @@
                             <action selector="otherButtonPushed:" target="372" id="L6q-hD-7OR"/>
                         </connections>
                     </button>
-                    <button tag="93" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2FP-yg-iOY">
+                    <button tag="93" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="2FP-yg-iOY" customClass="NSUpDownButton">
                         <rect key="frame" x="694" y="133" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="]" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="HlA-gl-6lj">
@@ -761,7 +764,7 @@
                             <action selector="otherButtonPushed:" target="372" id="Yfo-Qb-UI7"/>
                         </connections>
                     </button>
-                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="3bf-zQ-03O">
+                    <button imageHugsTitle="YES" verticalHuggingPriority="750" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="3bf-zQ-03O" customClass="NSUpDownButton">
                         <rect key="frame" x="560" y="271" width="30" height="42"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" imagePosition="overlaps" alignment="center" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="bvF-gl-iRS">
@@ -781,7 +784,7 @@
                             <color key="backgroundColor" name="controlColor" catalog="System" colorSpace="catalog"/>
                         </textFieldCell>
                     </textField>
-                    <button tag="90" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RzA-mW-5Y3">
+                    <button tag="90" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="RzA-mW-5Y3" customClass="NSUpDownButton">
                         <rect key="frame" x="109" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="Z" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Rqx-le-Lvt">
@@ -792,7 +795,7 @@
                             <action selector="otherButtonPushed:" target="372" id="mwf-cH-ynM"/>
                         </connections>
                     </button>
-                    <button tag="88" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Xyv-cV-p7N">
+                    <button tag="88" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="Xyv-cV-p7N" customClass="NSUpDownButton">
                         <rect key="frame" x="164" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="X" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="c5w-G8-XW3">
@@ -803,7 +806,7 @@
                             <action selector="otherButtonPushed:" target="372" id="BSL-TH-TPh"/>
                         </connections>
                     </button>
-                    <button tag="67" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="OPi-Dv-Mfl">
+                    <button tag="67" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="OPi-Dv-Mfl" customClass="NSUpDownButton">
                         <rect key="frame" x="219" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="C" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="xvZ-Ft-9mX">
@@ -814,13 +817,16 @@
                             <action selector="otherButtonPushed:" target="372" id="OGJ-LK-9YV"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="o6B-1f-Yks">
+                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="o6B-1f-Yks" customClass="NSUpDownButton">
                         <rect key="frame" x="178" y="43" width="43" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="NUM" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="tzV-WI-Q7q">
                             <behavior key="behavior" pushIn="YES" lightByBackground="YES" lightByGray="YES"/>
                             <font key="font" metaFont="system" size="10"/>
                         </buttonCell>
+                        <connections>
+                            <action selector="numBtnPushed:" target="372" id="nUm-Up-Dn1"/>
+                        </connections>
                     </button>
                     <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="EC1-9n-sVz" customClass="NSUpDownButton">
                         <rect key="frame" x="32" y="43" width="120" height="40"/>
@@ -833,7 +839,7 @@
                             <action selector="shiftBtnPushed:" target="372" id="Uey-8b-Xo2"/>
                         </connections>
                     </button>
-                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="K9x-f7-U7a">
+                    <button fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="K9x-f7-U7a" customClass="NSUpDownButton">
                         <rect key="frame" x="233" y="43" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="GRPH" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="JTa-9F-aRl">
@@ -844,7 +850,7 @@
                             <action selector="grphBtnPushed:" target="-1" id="KV1-jI-Boq"/>
                         </connections>
                     </button>
-                    <button tag="86" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fEw-1t-Px4">
+                    <button tag="86" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="fEw-1t-Px4" customClass="NSUpDownButton">
                         <rect key="frame" x="274" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="V" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="a7g-qG-e09">
@@ -855,7 +861,7 @@
                             <action selector="otherButtonPushed:" target="372" id="c0F-RY-Q28"/>
                         </connections>
                     </button>
-                    <button tag="66" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="bgg-0I-6ZW">
+                    <button tag="66" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="bgg-0I-6ZW" customClass="NSUpDownButton">
                         <rect key="frame" x="329" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="B" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="lVz-lI-mbE">
@@ -866,7 +872,7 @@
                             <action selector="otherButtonPushed:" target="372" id="9tQ-cF-M49"/>
                         </connections>
                     </button>
-                    <button tag="78" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="v1X-3Y-smU">
+                    <button tag="78" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="v1X-3Y-smU" customClass="NSUpDownButton">
                         <rect key="frame" x="384" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="N" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="Rpv-eW-MNV">
@@ -877,7 +883,7 @@
                             <action selector="otherButtonPushed:" target="372" id="fNs-P6-sYk"/>
                         </connections>
                     </button>
-                    <button tag="77" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jSC-8q-OV4">
+                    <button tag="77" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jSC-8q-OV4" customClass="NSUpDownButton">
                         <rect key="frame" x="439" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="M" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="HF8-40-xfQ">
@@ -888,7 +894,7 @@
                             <action selector="otherButtonPushed:" target="372" id="Y1Y-N2-a4c"/>
                         </connections>
                     </button>
-                    <button tag="44" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="co4-IE-nYu">
+                    <button tag="44" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="co4-IE-nYu" customClass="NSUpDownButton">
                         <rect key="frame" x="494" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="," bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="CCE-zr-KFw">
@@ -899,7 +905,7 @@
                             <action selector="otherButtonPushed:" target="372" id="7LX-JD-ytF"/>
                         </connections>
                     </button>
-                    <button tag="46" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IVW-gt-9mg">
+                    <button tag="46" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="IVW-gt-9mg" customClass="NSUpDownButton">
                         <rect key="frame" x="549" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="." bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="aMU-8x-Zmr">
@@ -910,7 +916,7 @@
                             <action selector="otherButtonPushed:" target="372" id="SRg-uK-NVJ"/>
                         </connections>
                     </button>
-                    <button tag="47" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jY4-9g-GEl">
+                    <button tag="47" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="jY4-9g-GEl" customClass="NSUpDownButton">
                         <rect key="frame" x="604" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="/" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="brf-Lu-ax7">
@@ -921,7 +927,7 @@
                             <action selector="otherButtonPushed:" target="372" id="2Gt-Wl-sAH"/>
                         </connections>
                     </button>
-                    <button tag="63" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="wTj-uz-ZJ5">
+                    <button tag="63" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="wTj-uz-ZJ5" customClass="NSUpDownButton">
                         <rect key="frame" x="659" y="88" width="40" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="?" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="M5A-QI-kXQ">
@@ -932,7 +938,7 @@
                             <action selector="otherButtonPushed:" target="372" id="ggO-xk-jGc"/>
                         </connections>
                     </button>
-                    <button tag="32" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="uqb-P5-rJo">
+                    <button tag="32" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="uqb-P5-rJo" customClass="NSUpDownButton">
                         <rect key="frame" x="288" y="43" width="160" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="obE-pm-koN">
@@ -943,7 +949,7 @@
                             <action selector="otherButtonPushed:" target="372" id="XIe-Pk-wCY"/>
                         </connections>
                     </button>
-                    <button tag="13" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="V0v-4s-ezE">
+                    <button tag="13" fixedFrame="YES" translatesAutoresizingMaskIntoConstraints="NO" id="V0v-4s-ezE" customClass="NSUpDownButton">
                         <rect key="frame" x="614" y="43" width="120" height="40"/>
                         <autoresizingMask key="autoresizingMask" flexibleMaxX="YES" flexibleMinY="YES"/>
                         <buttonCell key="cell" type="squareTextured" title="RETURN" bezelStyle="texturedSquare" alignment="center" lineBreakMode="truncatingTail" state="on" borderStyle="border" imageScaling="proportionallyDown" inset="2" id="JKG-Ll-85T">

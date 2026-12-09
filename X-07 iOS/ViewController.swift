@@ -54,6 +54,11 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
 
         keyboard.emul = emul
         view.addSubview(keyboard)
+        // Several keys can be held at once (SHIFT and a key, a direction
+        // and F6): a view that is not multiple touch ignores a new touch
+        // while one of its subviews is touched
+        view.isMultipleTouchEnabled = true
+        keyboard.isMultipleTouchEnabled = true
         setUpSideMenu()
         emul.start()
     }
@@ -161,12 +166,17 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
     }
 
     @objc private func arrowDown(_ sender: UIButton) {
-        StickKey(Int32(sender.tag), 1)
-        emul.sendKey(Int32(sender.tag))
+        let code = Int32(sender.tag)
+        StickKey(code, 1)
+        emul.holdKey(code, down: true)
+        emul.sendKey(code)
+        emul.startKeyRepeat(sender) { [weak emul] in emul?.sendKey(code) }
     }
 
     @objc private func arrowUp(_ sender: UIButton) {
         StickKey(Int32(sender.tag), 0)
+        emul.holdKey(Int32(sender.tag), down: false)
+        emul.stopKeyRepeat(sender)
     }
 
     @objc private func strigDown(_ sender: UIButton) {
@@ -185,8 +195,9 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
 /// The colors are those of the X-07: blue function keys, an orange ON/BREAK
 /// key and cream keys.
 ///
-/// SHIFT and CTRL apply to the next key (they can't be held while another key
-/// is touched with a mouse on the Mac, and a finger would hide the keys).
+/// SHIFT and CTRL apply to the keys touched while they are held, or to the
+/// next key when they are touched and released. A held key repeats when the
+/// auto repeat of the X-07 is on.
 /// GRPH switches the graphic mode of the X-07 on and off.
 final class X07Keyboard: UIView {
 
@@ -284,6 +295,27 @@ final class X07Keyboard: UIView {
         didSet { updateStickyKeys() }
     }
 
+    /// SHIFT and CTRL apply to the keys touched while they are held. Touched
+    /// and released without another key, they apply to the next key (or are
+    /// switched off if they were on).
+    private struct Modifier {
+        var isHeld = false
+        var wasOn = false
+        var isUsed = false
+    }
+    private var shiftKey = Modifier()
+    private var ctrlKey = Modifier()
+
+    /// A key has used SHIFT and CTRL: they stay on while they are held
+    private func useModifiers(shift: Bool = true, ctrl: Bool = true) {
+        if shift {
+            if shiftKey.isHeld { shiftKey.isUsed = true } else { shiftOn = false }
+        }
+        if ctrl {
+            if ctrlKey.isHeld { ctrlKey.isUsed = true } else { ctrlOn = false }
+        }
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         for (i, key) in Self.keys.enumerated() {
@@ -291,6 +323,8 @@ final class X07Keyboard: UIView {
             button.setTitle(key.title, for: .normal)
             button.tag = i
             button.addTarget(self, action: #selector(keyPressed(_:)), for: .touchDown)
+            button.addTarget(self, action: #selector(keyReleased(_:)),
+                             for: [.touchUpInside, .touchUpOutside, .touchCancel])
             addSubview(button)
             var label: UILabel?
             if let text = key.label {
@@ -369,9 +403,55 @@ final class X07Keyboard: UIView {
         }
     }
 
+    /// The key of the keyboard matrix of the X-07 that an action holds while
+    /// its button is touched, for the Test Key command: the character typed
+    /// without SHIFT and CTRL, or a key that types no character
+    private enum HeldKey {
+        case char(Int32)
+        case matrix(Int)
+    }
+
+    private func heldKey(_ action: Action) -> HeldKey {
+        switch action {
+        case .char(let code): return .char(code)
+        case .function(let n): return .matrix(X07_KEY_F1 + Int(n) - 1)
+        case .home: return .char(11)
+        case .off: return .matrix(X07_KEY_OFF)
+        case .on: return .matrix(X07_KEY_ON)
+        case .shift: return .matrix(X07_KEY_SHIFT)
+        case .ctrl: return .matrix(X07_KEY_CTRL)
+        case .num: return .matrix(X07_KEY_NUM)
+        case .grph: return .matrix(X07_KEY_GRPH)
+        }
+    }
+
+    private func hold(_ action: Action, down: Bool) {
+        switch heldKey(action) {
+        case .char(let code): emul?.holdKey(code, down: down)
+        case .matrix(let key): HoldKey(Int32(key), down ? 1 : 0)
+        }
+    }
+
+    @objc private func keyReleased(_ sender: X07KeyButton) {
+        let action = buttons[sender.tag].key.action
+        hold(action, down: false)
+        emul?.stopKeyRepeat(sender)
+        switch action {
+        case .shift:
+            shiftKey.isHeld = false
+            if shiftKey.isUsed || shiftKey.wasOn { shiftOn = false }
+        case .ctrl:
+            ctrlKey.isHeld = false
+            if ctrlKey.isUsed || ctrlKey.wasOn { ctrlOn = false }
+        default:
+            break
+        }
+    }
+
     @objc private func keyPressed(_ sender: X07KeyButton) {
         guard let emul else { return }
         let key = buttons[sender.tag].key
+        hold(key.action, down: true)
         switch key.action {
         case .char(let code):
             var c = code
@@ -385,22 +465,26 @@ final class X07Keyboard: UIView {
                 }
             }
             emul.typeKey(c)
-            shiftOn = false
-            ctrlOn = false
+            emul.startKeyRepeat(sender) { [weak emul] in emul?.typeKey(c) }
+            useModifiers()
         case .function(let n):
             emul.sendFuncKey(shiftOn ? n + 6 : n)
-            shiftOn = false
+            useModifiers(ctrl: false)
         case .home:
-            emul.sendKey(shiftOn ? 12 : 11)
-            shiftOn = false
+            let c: Int32 = shiftOn ? 12 : 11
+            emul.sendKey(c)
+            emul.startKeyRepeat(sender) { [weak emul] in emul?.sendKey(c) }
+            useModifiers(ctrl: false)
         case .off:
             emul.offPressed()
         case .on:
             emul.onPressed()
         case .shift:
-            shiftOn.toggle()
+            shiftKey = Modifier(isHeld: true, wasOn: shiftOn)
+            shiftOn = true
         case .ctrl:
-            ctrlOn.toggle()
+            ctrlKey = Modifier(isHeld: true, wasOn: ctrlOn)
+            ctrlOn = true
         case .num:
             break
         case .grph:

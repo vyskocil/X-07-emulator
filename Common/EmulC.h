@@ -272,6 +272,15 @@ void SystemCmd(int);
 void StickKey(int, int);
 void StrigKey(int);
 void Strig1Key(int);
+
+// Keys of the keyboard matrix that type no character: the front ends tell
+// when they are pressed and released, for the Test Key command
+enum {
+    X07_KEY_F1, X07_KEY_F2, X07_KEY_F3, X07_KEY_F4, X07_KEY_F5, X07_KEY_F6,
+    X07_KEY_KANA, X07_KEY_GRPH, X07_KEY_NUM, X07_KEY_OFF, X07_KEY_ON,
+    X07_KEY_SHIFT, X07_KEY_CTRL,
+};
+void HoldKey(int key, int isDown);
 void SendFuncKey(int n);
 
 void GrphMode(void);

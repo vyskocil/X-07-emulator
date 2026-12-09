@@ -256,11 +256,15 @@ final class Emul: NSObject {
 
     @objc func keyDownFromCode(_ keyCode: UInt16) {
         let c = decodeKey(keyCode, chars: "", isDown: true)
-        if c >= 0 { KeyPressed(c) }
+        if c >= 0 {
+            setKeyHeld(c, true)
+            KeyPressed(c)
+        }
     }
 
     @objc func keyUpFromCode(_ keyCode: UInt16) {
-        _ = decodeKey(keyCode, chars: "", isDown: false)
+        let c = decodeKey(keyCode, chars: "", isDown: false)
+        if c >= 0 { setKeyHeld(c, false) }
     }
 
     private func captureKeyEvents() {
@@ -268,7 +272,13 @@ final class Emul: NSObject {
             if event.type == .flagsChanged {
                 // Shift key (left = 56, right = 60)
                 if event.keyCode == 56 || event.keyCode == 60 {
-                    ShiftState(event.modifierFlags.contains(.shift) ? 1 : 0)
+                    let shift: Int32 = event.modifierFlags.contains(.shift) ? 1 : 0
+                    ShiftState(shift)
+                    HoldKey(Int32(X07_KEY_SHIFT), shift)
+                }
+                // Control key (left = 59, right = 62)
+                if event.keyCode == 59 || event.keyCode == 62 {
+                    HoldKey(Int32(X07_KEY_CTRL), event.modifierFlags.contains(.control) ? 1 : 0)
                 }
                 return event
             }
@@ -336,6 +346,41 @@ final class Emul: NSObject {
             c = keyTblGraph[Int(c)]
         }
         KeyPressed(c)
+    }
+
+    /// A key of the on-screen keyboard that types `code` (its character
+    /// without SHIFT and CTRL) is pressed or released: the Test Key command
+    /// sees it held until it is released. SPACE is also STRIG1.
+    @objc func holdKey(_ code: Int32, down: Bool) {
+        setKeyHeld(code, down)
+        if code == 32 { Strig1Key(down ? 1 : 0) }
+    }
+
+    // MARK: - Auto repeat of the on-screen keys
+
+    private var repeatTimer: Timer?
+    private weak var repeatingKey: AnyObject?
+
+    /// While the on-screen `key` is held, `type` types its character again,
+    /// as the X-07 repeats a held key when its auto repeat is on: after
+    /// 0.5 s, then every 0.1 s. A key pressed after it takes its place.
+    func startKeyRepeat(_ key: AnyObject, _ type: @escaping () -> Void) {
+        repeatTimer?.invalidate()
+        let timer = Timer(fire: Date(timeIntervalSinceNow: 0.5), interval: 0.1,
+                          repeats: true) { _ in
+            if State().pointee.T6834.repeatKeys != 0 { type() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        repeatTimer = timer
+        repeatingKey = key
+    }
+
+    /// The on-screen `key` is released: it stops repeating
+    @objc func stopKeyRepeat(_ key: AnyObject) {
+        guard repeatingKey === key else { return }
+        repeatTimer?.invalidate()
+        repeatTimer = nil
+        repeatingKey = nil
     }
 
     /// Whether the X-07 is in its GRPH key mode
