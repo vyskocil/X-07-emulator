@@ -99,12 +99,62 @@ final class Emul: NSObject {
         let resourcePath = bundlePath + "/Contents/Resources"
 #endif
         gResourcePath = strdup(resourcePath)
+        Emul.resourcePath = resourcePath
 #if !os(iOS)
-        UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true])
+        UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true,
+                                                  Emul.ramChipKey: true,
+                                                  Emul.cardKey: X07_CARD_NONE])
         setX720Enabled(Emul.x720InterfaceSetting ? 1 : 0)
+        setMemoryConfig(Emul.ramChipSetting ? 1 : 0, Emul.cardSetting)
 #endif
         InitX07(gResourcePath)
     }
+
+    /// Folder of the ROMs
+    private(set) static var resourcePath = ""
+
+#if !os(iOS)
+    // MARK: - Memory: internal RAM chip and cards
+
+    /// Preference keys, saved in the app's standard defaults
+    static let ramChipKey = "RamChip8K"
+    static let cardKey = "Card"
+
+    /// Whether the user wants the internal 8 KB RAM chip installed
+    @objc static var ramChipSetting: Bool {
+        UserDefaults.standard.bool(forKey: ramChipKey)
+    }
+
+    /// The card the user wants in the slot (X07_CARD_...)
+    @objc static var cardSetting: Int32 {
+        Int32(UserDefaults.standard.integer(forKey: cardKey))
+    }
+
+    /// Installs or removes the internal RAM chip, saves the choice and
+    /// resets the X-07: the ROM cold start clears the program in memory.
+    @objc func setRamChip(_ installed: Bool) {
+        UserDefaults.standard.set(installed, forKey: Emul.ramChipKey)
+        ReconfigureRamChip(installed ? 1 : 0)
+    }
+
+    /// Inserts a card (X07_CARD_NONE removes it) and saves the choice: the
+    /// X-07 switches off, the card is in place when it is switched on again.
+    @objc func setCard(_ card: Int32) {
+        UserDefaults.standard.set(Int(card), forKey: Emul.cardKey)
+        ChangeCard(card)
+    }
+
+    /// Whether a card can be used: the ROM of a ROM card must be present
+    @objc static func isCardAvailable(_ card: Int32) -> Bool {
+        let rom: String
+        switch Int(card) {
+        case X07_CARD_XP140: rom = "XP140.bin"
+        case X07_CARD_XP150: rom = "XP150.bin"
+        default: return true
+        }
+        return FileManager.default.fileExists(atPath: resourcePath + "/" + rom)
+    }
+#endif
 
 #if !os(iOS)
     // MARK: - X-720 TV interface
@@ -291,8 +341,9 @@ final class Emul: NSObject {
 
     @objc func restoreRam(_ data: Data) {
         HaltX07()
-        let ram = Memory()! + Int(kNSC800RamStart)
-        data.copyBytes(to: ram, count: Int(kNSC800RamEnd - kNSC800RamStart + 1))
+        data.withUnsafeBytes { bytes in
+            RestoreRam(bytes.bindMemory(to: UInt8.self).baseAddress, bytes.count)
+        }
         SoftResetX07()
         clearLcd()
         ResumeX07()

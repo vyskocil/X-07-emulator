@@ -37,6 +37,8 @@ extern "C"
 #define CURSOR_BLINK_SPEED SLICES_FOR_MS(1600)
 
 #define NSC800_MEMSIZE 0xFFFF
+// RAM area: 8 KB of RAM, the internal 8 KB RAM chip and the RAM of a card
+// (ramTop() is the end of the RAM in use)
 #define NSC800_RAMSTART 0x0000
 #define NSC800_RAMEND 0x3FFF+0x2000
 #define NSC800_ROMSTART 0xB000
@@ -165,8 +167,6 @@ typedef struct _X07State {
     NSC800 NSC800;
     T6834 T6834;
     X720 X720;
-
-    uint8_t useXP140;
 } X07State, *pX07State;
 
 typedef struct _T6834Op {
@@ -200,6 +200,30 @@ void ResumeFromSleep(void);
 void setX720Enabled(int enabled);
 int isX720Enabled(void);
 void ReconfigureX07(int useX720);
+
+// Memory: 8 KB of RAM, the internal 8 KB RAM chip (2000h-3FFFh) and a card
+// in the slot, whose RAM follows the internal RAM and whose ROM is at 6000h
+enum {
+    X07_CARD_NONE = 0,
+    X07_CARD_XM100,     // XM-100: 4 KB of RAM
+    X07_CARD_XM101,     // XM-101: 8 KB of RAM
+    X07_CARD_XP140,     // XP-140 Monitor Card: 8 KB of ROM, 4 KB of RAM
+    X07_CARD_XP150,     // XP-150 Function Card: 8 KB of ROM, 4 KB of RAM
+    X07_CARD_COUNT
+};
+// Before InitX07(): the RAM chip and the card in place at power on
+void setMemoryConfig(int ramChip, int card);
+int isRamChipInstalled(void);
+int insertedCard(void);
+// Install or remove the RAM chip: the X-07 is reset
+void ReconfigureRamChip(int ramChip);
+// Insert a card (X07_CARD_NONE removes it): the X-07 switches off, the card
+// is in place when it is switched on again
+void ChangeCard(int card);
+// Last address of the RAM in use
+uint16_t ramTop(void);
+// Copy a RAM dump into the RAM in use
+void RestoreRam(const uint8_t *data, size_t len);
 
 void T6834Update(void);
 void T6834Read(void);

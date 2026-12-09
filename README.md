@@ -14,7 +14,9 @@ It emulates:
   clock, user defined keys and characters, sound and BEEP;
 - the cassette interface: `CLOAD`, `CSAVE`, `LOAD"CASI:"`, `SAVE"CASO:"`
   with `.cas` tape files;
-- the XP-140 extension ROM;
+- its memory: 8 KB of RAM, the internal 8 KB RAM chip and the cards
+  XM-100 (4 KB of RAM), XM-101 (8 KB of RAM), XP-140 Monitor Card and XP-150
+  Function Card (8 KB of ROM and 4 KB of RAM);
 - the X-720 TV interface, in a second window: its text modes and the
   graphic modes of its MC6847, with the video frame timing.
 
@@ -26,9 +28,9 @@ Copy your own dumps into the `Roms/` folder before building:
 | File | Size | Content |
 | --- | --- | --- |
 | `X07.bin` | 20 KB | X-07 BASIC and system ROM, at B000h |
-| `XP140.bin` | 8 KB | XP-140 extension ROM, at 6000h |
+| `XP140.bin` | 8 KB | XP-140 Monitor Card ROM, at 6000h |
 | `X720.bin` | 4 KB | X-720 TV interface ROM, at A000h |
-| `XP150.bin` | 8 KB | XP-150 ROM, copied into the apps by the Xcode project (not used yet) |
+| `XP150.bin` | 8 KB | XP-150 Function Card ROM, at 6000h |
 
 ## Building
 
@@ -50,7 +52,11 @@ macOS. See [SDL/README.md](SDL/README.md).
   `.cas` file; dump the RAM.
 - **Tape**: insert a tape to read or a blank tape to write, rewind it, eject
   it.
-- **Setup**: plug or unplug the X-720 TV interface (the X-07 is reset).
+- **Setup**: install or remove the internal 8K bytes RAM chip (the X-07 is
+  reset), insert or remove a card (the X-07 switches off: switch it on again
+  with ON; the X-07 asks "Create system?" when its RAM has changed), plug or
+  unplug the X-720 TV interface (the X-07 is reset). The XP-140 and XP-150
+  cards are listed when their ROM is in `Roms/`.
 
 The PC keyboard is mapped to the X-07 keyboard. Like on the X-07, letters are
 typed upper case by default and lower case with Shift. On macOS the keys of

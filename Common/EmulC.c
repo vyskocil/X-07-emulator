@@ -48,6 +48,19 @@ static int X720Wanted = 1;
 static volatile int ReconfigureRequest = 0;
 static void applyX720Config(void);
 
+// Memory configuration: the one wanted by the user, applied by InitX07(),
+// by the reset ReconfigureRamChip() asks for, or at the next power on after
+// ChangeCard(), and the one in use
+static int RamChipWanted = 1;
+static int CardWanted = X07_CARD_NONE;
+static volatile int CardChangeRequest = 0;
+static int RamChip = 1;
+static int Card = X07_CARD_NONE;
+// End of the RAM in use: the whole RAM area until InitX07() applies the
+// configuration
+static uint16_t RamTop = NSC800_RAMEND;
+static void applyMemoryConfig(void);
+
 // Emulated cassette (K7). A .cas file is the raw stream of bytes sent to or
 // received from the T6834 UART while it is in tape mode.
 typedef struct _Tape {
@@ -1822,7 +1835,7 @@ uint16_t translateX720Addr(uint16_t addr) {
 /** They allow to control memory access.                    **/
 void WrZ80(register uint16_t addr,register uint8_t value){
     // on ecrit que dans la zone MEM correspondant a de la RAM
-    if (addr>=NSC800_RAMSTART && addr<=NSC800_RAMEND) {
+    if (addr <= RamTop) {
         X07.NSC800.Mem[addr] = value;
         
     // X-720 extension VRAM
@@ -2231,7 +2244,9 @@ uint16_t LoopZ80(register Z80 *R){
     if (ReconfigureRequest) {
         ReconfigureRequest = 0;
         PowerOnRequest = 0;
+        CardChangeRequest = 0;
         applyX720Config();
+        applyMemoryConfig();
         (*LcdOffCallback)();
         ResetX07();
         return INT_NONE;
@@ -2729,16 +2744,6 @@ void ResetT6834(T6834 *cpu) {
     cpu->lcdOn = 0;     // LCD is off
 }
     
-int loadXPROM(const char *path, const char *fileName){
-    char pathBuf[512];
-    snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path,fileName);
-    int ret = LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-    if (!ret) {
-        printf("Loaded: %s at 0x%x len 0x%x\n", fileName, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
-    }
-    return !ret;
-}
-    
 int loadX720ROM(const char *path){
     char pathBuf[512];
     snprintf(pathBuf, sizeof(pathBuf),"%s/X720.bin",path);
@@ -2753,12 +2758,6 @@ int InitX07(const char *path){
     int ret;
     char pathBuf[512];
     
-#if TARGET_OS_IPHONE
-    X07.useXP140 = 0;
-#else
-    X07.useXP140 = 1;
-#endif
-    
     memset(X07.NSC800.Mem, 0, NSC800_MEMSIZE);
     memset(X07.T6834.Mem, 0xFF, T6834_MEMSIZE);
     
@@ -2771,12 +2770,7 @@ int InitX07(const char *path){
         printf("Loaded: X07.bin at 0x%x len 0x%x\n", NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
     }
     
-    if (X07.useXP140 && loadXPROM(rscPath, "XP140.bin")) {
-        printf("XP-140 initialized\n");
-    } else {
-        X07.useXP140 = 0;
-    }
-    
+    applyMemoryConfig();
     applyX720Config();
     
     ResetX07();
@@ -2861,6 +2855,91 @@ void ReconfigureX07(int useX720) {
     X07.NSC800.isHalted = 0;
 }
 
+// The cards: their RAM, and their ROM in the resources folder
+static const struct {
+    uint16_t ramSize;
+    const char *rom;
+} Cards[X07_CARD_COUNT] = {
+    [X07_CARD_NONE] = { 0, NULL },
+    [X07_CARD_XM100] = { 0x1000, NULL },
+    [X07_CARD_XM101] = { 0x2000, NULL },
+    [X07_CARD_XP140] = { 0x1000, "XP140.bin" },
+    [X07_CARD_XP150] = { 0x1000, "XP150.bin" },
+};
+
+void setMemoryConfig(int ramChip, int card) {
+    RamChipWanted = ramChip ? 1 : 0;
+    CardWanted = card >= 0 && card < X07_CARD_COUNT ? card : X07_CARD_NONE;
+}
+
+int isRamChipInstalled(void) {
+    return RamChip;
+}
+
+int insertedCard(void) {
+    return Card;
+}
+
+uint16_t ramTop(void) {
+    return RamTop;
+}
+
+void ReconfigureRamChip(int ramChip) {
+    RamChipWanted = ramChip ? 1 : 0;
+    ReconfigureRequest = 1;
+    X07.NSC800.isHalted = 0;
+}
+
+void ChangeCard(int card) {
+    CardWanted = card >= 0 && card < X07_CARD_COUNT ? card : X07_CARD_NONE;
+    CardChangeRequest = 1;
+    // A card is inserted or removed with the X-07 off: switch it off
+    if (!(T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01)) {
+        SystemCmd(0x04);
+    }
+    X07.NSC800.isHalted = 0;
+}
+
+void RestoreRam(const uint8_t *data, size_t len) {
+    size_t size = (size_t)RamTop - NSC800_RAMSTART + 1;
+    memcpy(X07.NSC800.Mem + NSC800_RAMSTART, data, len < size ? len : size);
+}
+
+// Map the RAM of the internal chip and of the card after the 8 KB of RAM,
+// so that the RAM is contiguous ("Les mystères du X-07", figure 19): with the
+// chip, the RAM of the card is at 4000h, otherwise at 2000h. Without memory
+// the RAM area reads FFh. Load the ROM of the card at 6000h, or FFh.
+static void applyMemoryConfig(void) {
+    int card = CardWanted;
+    uint16_t previousTop = RamTop;
+    
+    if (Cards[card].rom) {
+        char pathBuf[512];
+        snprintf(pathBuf, sizeof(pathBuf), "%s/%s", rscPath, Cards[card].rom);
+        if (LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1)) {
+            printf("Card ROM %s not found\n", Cards[card].rom);
+            card = X07_CARD_NONE;
+        } else {
+            printf("Loaded: %s at 0x%x\n", Cards[card].rom, XPCARD_ROMSTART);
+        }
+    }
+    if (!Cards[card].rom) {
+        memset(X07.NSC800.Mem + XPCARD_ROMSTART, 0xFF, XPCARD_ROMEND - XPCARD_ROMSTART + 1);
+    }
+    
+    RamChip = RamChipWanted;
+    Card = card;
+    RamTop = 0x1FFF + (RamChip ? 0x2000 : 0) + Cards[card].ramSize;
+    if (RamTop > previousTop) {
+        memset(X07.NSC800.Mem + previousTop + 1, 0, RamTop - previousTop);
+    }
+    if (RamTop < NSC800_RAMEND) {
+        memset(X07.NSC800.Mem + RamTop + 1, 0xFF, NSC800_RAMEND - RamTop);
+    }
+    printf("RAM: %d KB (RAM chip %s, card %d)\n", (RamTop + 1) / 1024,
+           RamChip ? "installed" : "removed", Card);
+}
+
 // Load the X-720 ROM when the interface is wanted, otherwise remove it so
 // that the X-07 ROM doesn't find its "love" signature at A000h
 static void applyX720Config(void) {
@@ -2886,6 +2965,11 @@ static void PowerOnCPU(void) {
     T6834 *p=&X07.T6834;
     
     printf("Power on\n");
+    // A card inserted or removed while the X-07 was off
+    if (CardChangeRequest) {
+        CardChangeRequest = 0;
+        applyMemoryConfig();
+    }
     ResetZ80(&X07.NSC800.Regs);
     X07.NSC800.Regs.PC.W = 0xC3C3;
     X07.NSC800.IntVect = INT_NONE;
@@ -3099,7 +3183,7 @@ void loadBinFile(const char *filename) {
     FILE *fp = fopen(filename, "rb");
     if (fp != NULL){
         HaltX07();
-        size_t len = fread(X07.NSC800.Mem + org, 1, NSC800_RAMEND + 1 - org, fp);
+        size_t len = org <= RamTop ? fread(X07.NSC800.Mem + org, 1, RamTop + 1 - org, fp) : 0;
         fclose(fp);
         ResumeX07();
         printf("Loaded: %s, %zu bytes\n", filename, len);

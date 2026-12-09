@@ -205,8 +205,32 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
 
     // MARK: - Setup
 
+    /// Cards of the Cards menu; the ROM cards only when their ROM is there
+    private static let cards: [(card: Int, title: String)] = [
+        (X07_CARD_XM100, "XM-100 4K bytes"),
+        (X07_CARD_XM101, "XM-101 8K bytes"),
+        (X07_CARD_XP140, "XP-140 Monitor Card 4K bytes"),
+        (X07_CARD_XP150, "XP-150 Function Card"),
+    ]
+
     private func installSetupMenu() {
         let menu = NSMenu(title: "Setup")
+        menu.addItem(withTitle: "8K bytes chip",
+                     action: #selector(toggleRamChip(_:)), keyEquivalent: "")
+            .target = self
+
+        let cardsMenu = NSMenu(title: "Cards")
+        for (card, title) in Self.cards where Emul.isCardAvailable(Int32(card)) {
+            let item = cardsMenu.addItem(withTitle: title,
+                                         action: #selector(selectCard(_:)),
+                                         keyEquivalent: "")
+            item.target = self
+            item.tag = card
+        }
+        let cardsItem = menu.addItem(withTitle: "Cards", action: nil, keyEquivalent: "")
+        cardsItem.submenu = cardsMenu
+
+        menu.addItem(.separator())
         menu.addItem(withTitle: "X-720 interface",
                      action: #selector(toggleX720Interface(_:)), keyEquivalent: "")
             .target = self
@@ -217,6 +241,35 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         let mainMenu = NSApp.mainMenu
         let index = mainMenu?.items.firstIndex { $0.submenu?.title == "Tape" }
         mainMenu?.insertItem(setupItem, at: (index ?? 0) + 1)
+    }
+
+    /// Installing or removing the internal RAM chip resets the X-07, so ask
+    /// first
+    @objc func toggleRamChip(_ sender: NSMenuItem) {
+        let install = !Emul.ramChipSetting
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = install ? "Install the 8K bytes RAM chip?"
+                                    : "Remove the 8K bytes RAM chip?"
+        alert.informativeText = "If you click OK, the X-07 will be reset to "
+            + (install ? "install" : "remove")
+            + " the internal 8K bytes RAM chip. The program in memory will be lost."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            self.emulator.setRamChip(install)
+        }
+    }
+
+    /// Inserts the card of the menu item, or removes it if it is the card in
+    /// the slot (there is only one slot): the X-07 switches off, the user
+    /// switches it on again with ON
+    @objc func selectCard(_ sender: NSMenuItem) {
+        let card = Emul.cardSetting == Int32(sender.tag) ? Int32(X07_CARD_NONE)
+                                                          : Int32(sender.tag)
+        emulator.setCard(card)
     }
 
     /// Plugging or unplugging the X-720 TV interface resets the X-07,
@@ -257,6 +310,12 @@ extension AppDelegateOSX {
             return tapeURL != nil
         case #selector(toggleX720Interface(_:)):
             menuItem.state = Emul.x720InterfaceSetting ? .on : .off
+            return true
+        case #selector(toggleRamChip(_:)):
+            menuItem.state = Emul.ramChipSetting ? .on : .off
+            return true
+        case #selector(selectCard(_:)):
+            menuItem.state = Emul.cardSetting == Int32(menuItem.tag) ? .on : .off
             return true
         default:
             return true
