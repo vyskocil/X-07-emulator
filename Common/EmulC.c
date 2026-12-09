@@ -69,6 +69,11 @@ static void tapeSendByte(uint8_t data);
 static void T6834Default(void);
 static void T6834Dummy(void);
 static void T6834Locate(void);
+static void T6834Home(void);
+static void T6834WriteChar(void);
+static void T6834ReadChar(void);
+static void T6834ScanRight(void);
+static void T6834ScanLeft(void);
 static void T6834LcdOn(void);
 static void T6834LcdOff(void);
 static void T6834OnState(void);
@@ -194,7 +199,7 @@ static T6834Op T6834Ops[] = {
 	{1,0,"Lcd On",T6834LcdOn},                  // 0x2C
 	{1,0,"Key Buffer Clear",T6834KeyBufferClear},   // 0x2D
     {1,0,"Cls Screen",T6834Cls},                // 0x2E
-	{1,0,"Home",T6834Default},                  // 0x2F
+	{1,0,"Home",T6834Home},                     // 0x2F
 	{1,0,"Show UDK",T6834ShowUDK},              // 0x30
 	{1,0,"Hide UDK",T6834HideUDK},              // 0x31
 	{1,0,"Repeat Key On",T6834RepeatKeyOn},     // 0x32
@@ -212,10 +217,10 @@ static T6834Op T6834Ops[] = {
     {1,0,"No Exec Start Programme",T6834Default},  // 0x3E
 	{1,0,"Request Sleep",T6834RequestSleep},    // 0x3F
 	{1,0,"UDK Init",T6834UDKInit},              // 0x40
-	{9,0,"Write Char",T6834Default},            // 0x41
-	{1,8,"Read Char",T6834Default},             // 0x42
-	{3,2,"Scan Right",T6834Default},            // 0x43
-	{3,2,"Scan Left",T6834Default},             // 0x44
+	{9,0,"Write Char",T6834WriteChar},          // 0x41
+	{1,8,"Read Char",T6834ReadChar},            // 0x42
+	{3,2,"Scan Right",T6834ScanRight},          // 0x43
+	{3,2,"Scan Left",T6834ScanLeft},            // 0x44
 	{1,1,"Time Check",T6834TimeCheck},          // 0x45
 	{1,1,"Alarm Check",T6834Default}            // 0x46
 };
@@ -856,6 +861,120 @@ static void T6834Locate(void){
 		sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> Chr(%d)\n", 
 				T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
 	}
+}
+
+// Hide the cursor glyph before the cursor moves, so that it doesn't stay on
+// the screen at its previous position
+static void HideCursor(void){
+	T6834 *p=&X07.T6834;
+	if (CursorShown) {
+		DrawCursor(p->CursorX, p->CursorY, 0);
+	}
+	p->CursorBlinkCpt = 0;
+}
+
+/*
+ * Home (0x2F): move the cursor to (0,0)
+ */
+static void T6834Home(void){
+	T6834 *p=&X07.T6834;
+	HideCursor();
+	p->CursorX = 0;
+	p->CursorY = 0;
+	sprintf(DebugBuffer, "T6834 Command : %s\n",
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Write Char (0x41): display the 6x8 dots pattern of the 8 bytes that follow
+ * (the format of Write UDC, 0x1A: bit 7 is the left dot, bits 1-0 are not
+ * used) at the cursor position, then move the cursor to the next position
+ * (the start of the next line after the end of a line, the top line after
+ * the bottom one)
+ */
+static void T6834WriteChar(void){
+	T6834 *p=&X07.T6834;
+	HideCursor();
+	if (p->CursorX < 20 && p->CursorY < 4) {
+		DrawChrFnt(&p->BufIn[1], p->CursorX, p->CursorY);
+		(*UpdateLcdCallback)();
+	}
+	if (++p->CursorX >= 20) {
+		p->CursorX = 0;
+		p->CursorY = (p->CursorY + 1) % 4;
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s\n",
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Read Char (0x42): reply the 6x8 dots displayed at the cursor position, in
+ * the format of Read UDC (0x1B). The blinking cursor is not part of them.
+ */
+static void T6834ReadChar(void){
+	T6834 *p=&X07.T6834;
+	if (p->CursorX >= 20 || p->CursorY >= 4) {
+		memset(p->BufOut, 0, 8);
+	} else if (CursorIsDisplayedAt(p->CursorX, p->CursorY)) {
+		memcpy(p->BufOut, Cursor[2], 8);
+	} else {
+		SaveChr(p->BufOut, p->CursorX, p->CursorY);
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s\n",
+			T6834Ops[p->BufIn[0]].descr);
+}
+
+// Scan Right / Scan Left (XP-140 technical guide), used to PAINT: set the dots
+// from (x,y) in the direction step until a dot that was already set or the
+// edge of the screen. Reply: the number of dots set, then 00h (stopped by a
+// set dot), 40h (stopped by the edge of the screen) or 80h (the dot at (x,y)
+// was already set).
+static void ScanLine(int x, int y, int step){
+	T6834 *p=&X07.T6834;
+	int count = 0;
+	uint8_t status;
+	if (x < 0 || x >= 120 || y < 0 || y >= 32) {
+		status = 0x40;
+	} else if ((*PointCallback)(x, y)) {
+		status = 0x80;
+	} else {
+		for (;;) {
+			(*PsetCallback)(x, y);
+			count++;
+			x += step;
+			if (x < 0 || x >= 120) {
+				status = 0x40;
+				break;
+			}
+			if ((*PointCallback)(x, y)) {
+				status = 0x00;
+				break;
+			}
+		}
+		(*UpdateLcdCallback)();
+	}
+	p->BufOut[0] = (uint8_t)count;
+	p->BufOut[1] = status;
+}
+
+/*
+ * Scan Right (0x43): set the dots from (x,y) to the right
+ */
+static void T6834ScanRight(void){
+	T6834 *p=&X07.T6834;
+	ScanLine(p->BufIn[1], p->BufIn[2], 1);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0], p->BufOut[1]);
+}
+
+/*
+ * Scan Left (0x44): set the dots from (x-1,y) to the left
+ */
+static void T6834ScanLeft(void){
+	T6834 *p=&X07.T6834;
+	ScanLine(p->BufIn[1] - 1, p->BufIn[2], -1);
+	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
+			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0], p->BufOut[1]);
 }
 
 static void T6834LcdOn(void){
