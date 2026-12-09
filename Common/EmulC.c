@@ -70,6 +70,7 @@ static void T6834Default(void);
 static void T6834Dummy(void);
 static void T6834Locate(void);
 static void T6834Home(void);
+static void T6834LocateClose(void);
 static void T6834WriteChar(void);
 static void T6834ReadChar(void);
 static void T6834ScanRight(void);
@@ -210,7 +211,7 @@ static T6834Op T6834Ops[] = {
 	{1,1,"Buzer Zero",T6834Default},            // 0x37
 	{1,0,"Click Off",T6834ClickOff},            // 0x38
 	{1,0,"Click On",T6834ClickOn},              // 0x39
-	{1,0,"Locate Close",T6834Default},          // 0x3A
+	{1,0,"Locate Close",T6834LocateClose},      // 0x3A
 	{1,0,"Unlock Keys",T6834UnlockKeys},        // 0x3B
 	{1,0,"Lock Keys",T6834LockKeys},            // 0x3C
 	{1,0,"Exec Start Programme",T6834Default},  // 0x3D
@@ -883,6 +884,34 @@ static void T6834Home(void){
 	p->CursorY = 0;
 	sprintf(DebugBuffer, "T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
+}
+
+/*
+ * Locate Close (0x3A): bring the cursor back into the scroll area (the lines
+ * set by Scroll Set, 0x07) when Locate (0x24) moved it out of it: to the
+ * first line of the area if it is above, to the last one if it is below
+ */
+static void T6834LocateClose(void){
+	T6834 *p=&X07.T6834;
+	int first = T6834Peek(T6834SCROLLSTART);
+	int last = T6834Peek(T6834SCROLLEND);
+	if (last > 3) {
+		last = 3;
+	}
+	if (first > last) {
+		first = last;
+	}
+	HideCursor();
+	if (p->CursorY < first) {
+		p->CursorY = first;
+	} else if (p->CursorY > last) {
+		p->CursorY = last;
+	}
+	if (p->CursorX > 19) {
+		p->CursorX = 19;
+	}
+	sprintf(DebugBuffer, "T6834 Command : %s -> (%d,%d)\n",
+			T6834Ops[p->BufIn[0]].descr, p->CursorX, p->CursorY);
 }
 
 /*
