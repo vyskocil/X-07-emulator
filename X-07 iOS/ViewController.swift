@@ -8,7 +8,7 @@
 import UIKit
 
 @objc(ViewController)
-class ViewController: UIViewController {
+class ViewController: UIViewController, UIGestureRecognizerDelegate {
 
     @IBOutlet var emul: Emul!
     @IBOutlet weak var upButton: X07PadKey!
@@ -18,6 +18,18 @@ class ViewController: UIViewController {
     @IBOutlet weak var centerButton: X07PadKey!
 
     private let keyboard = X07Keyboard()
+
+    // The side menu, which slides from the left edge of the screen and
+    // covers 4/5 of it, over a dimmed view
+    private let sideMenu = X07SideMenu()
+    private let dimmingView = UIView()
+    private var menuOpening: CGFloat = 0 {
+        didSet { layoutSideMenu() }
+    }
+    private var menuWidth: CGFloat { view.bounds.width * 0.8 }
+    private weak var edgePan: UIPanGestureRecognizer?
+    /// Width of the left edge where the swipe that opens the menu starts
+    private let edgeWidth: CGFloat = 24
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -42,13 +54,99 @@ class ViewController: UIViewController {
 
         keyboard.emul = emul
         view.addSubview(keyboard)
+        setUpSideMenu()
         emul.start()
+    }
+
+    // MARK: - Side menu
+
+    /// The swipe from the left edge must not be taken by the system
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .left }
+
+    private func setUpSideMenu() {
+        dimmingView.backgroundColor = .black
+        dimmingView.isHidden = true
+        dimmingView.addGestureRecognizer(
+            UITapGestureRecognizer(target: self, action: #selector(closeSideMenu)))
+        view.addSubview(dimmingView)
+
+        sideMenu.emul = emul
+        sideMenu.onDone = { [weak self] in self?.closeSideMenu() }
+        addChild(sideMenu)
+        view.addSubview(sideMenu.view)
+        sideMenu.didMove(toParent: self)
+
+        // A swipe that starts at the left edge of the screen opens the menu
+        let edgePan = UIPanGestureRecognizer(target: self, action: #selector(edgePanned(_:)))
+        edgePan.delegate = self
+        view.addGestureRecognizer(edgePan)
+        self.edgePan = edgePan
+        sideMenu.view.addGestureRecognizer(
+            UIPanGestureRecognizer(target: self, action: #selector(menuPanned(_:))))
+        layoutSideMenu()
+    }
+
+    private func layoutSideMenu() {
+        let width = menuWidth
+        sideMenu.view.frame = CGRect(x: -width + width * menuOpening, y: 0,
+                                     width: width, height: view.bounds.height)
+        sideMenu.view.isHidden = menuOpening == 0
+        dimmingView.frame = view.bounds
+        dimmingView.alpha = 0.4 * menuOpening
+        dimmingView.isHidden = menuOpening == 0
+    }
+
+    /// The menu follows the finger, then opens or closes when it is released
+    private func setSideMenu(open: Bool) {
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+            self.menuOpening = open ? 1 : 0
+        }
+    }
+
+    @objc private func closeSideMenu() {
+        setSideMenu(open: false)
+    }
+
+    /// The swipe that opens the menu starts at the left edge, while the menu
+    /// is closed, and goes to the right
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        guard gesture === edgePan, let pan = gesture as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: view)
+        return menuOpening == 0 && pan.location(in: view).x - pan.translation(in: view).x < edgeWidth
+            && velocity.x > abs(velocity.y)
+    }
+
+    @objc private func edgePanned(_ gesture: UIPanGestureRecognizer) {
+        let dx = gesture.translation(in: view).x
+        switch gesture.state {
+        case .began, .changed:
+            menuOpening = min(max(dx / menuWidth, 0), 1)
+        case .ended, .cancelled:
+            let vx = gesture.velocity(in: view).x
+            setSideMenu(open: vx > 300 || (vx > -300 && menuOpening > 0.4))
+        default:
+            break
+        }
+    }
+
+    @objc private func menuPanned(_ gesture: UIPanGestureRecognizer) {
+        let dx = gesture.translation(in: view).x
+        switch gesture.state {
+        case .began, .changed:
+            menuOpening = min(max(1 + dx / menuWidth, 0), 1)
+        case .ended, .cancelled:
+            let vx = gesture.velocity(in: view).x
+            setSideMenu(open: !(vx < -300 || (vx < 300 && menuOpening < 0.6)))
+        default:
+            break
+        }
     }
 
     /// The keyboard takes the room under the LCD: its top row stays left of
     /// the direction pad, the other rows are under the pad
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        layoutSideMenu()
         guard let lcd = emul.lcd else { return }
         let pad = upButton.frame.union(downButton.frame)
             .union(leftButton.frame).union(rightButton.frame)
@@ -533,5 +631,165 @@ class X07PadKey: UIButton {
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         shapePath.contains(point)
+    }
+}
+
+// MARK: - Side menu
+
+/// The menu that slides from the left edge of the screen, in the dark blue
+/// of the front panel of the X-07
+final class X07SideMenu: UIViewController {
+
+    weak var emul: Emul?
+    /// Called when the menu has done its job and can close
+    var onDone: (() -> Void)?
+
+    private let tapeLabel = UILabel()
+    private let programLabel = UILabel()
+    private var tapeName: String?
+    private var programName: String?
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = UIColor(red: 0.12, green: 0.14, blue: 0.20, alpha: 1)
+
+        let title = UILabel()
+        title.text = "Canon X-07"
+        title.font = .boldSystemFont(ofSize: 22)
+        title.textColor = .white
+
+        var configuration = UIButton.Configuration.filled()
+        configuration.title = "Insert Tape…"
+        configuration.baseBackgroundColor = UIColor(red: 0.95, green: 0.92, blue: 0.82, alpha: 1)
+        configuration.baseForegroundColor = UIColor(red: 0.12, green: 0.13, blue: 0.17, alpha: 1)
+        configuration.cornerStyle = .medium
+        let insertTape = UIButton(configuration: configuration)
+        insertTape.addTarget(self, action: #selector(chooseFile), for: .touchUpInside)
+
+        for label in [tapeLabel, programLabel] {
+            label.font = .systemFont(ofSize: 14)
+            label.textColor = UIColor(white: 0.8, alpha: 1)
+            label.numberOfLines = 2
+        }
+        updateLabels()
+
+        let stack = UIStackView(arrangedSubviews: [title, insertTape, tapeLabel, programLabel])
+        stack.axis = .vertical
+        stack.alignment = .leading
+        stack.spacing = 16
+        stack.setCustomSpacing(24, after: title)
+        stack.setCustomSpacing(6, after: tapeLabel)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24),
+            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+        ])
+    }
+
+    private func updateLabels() {
+        tapeLabel.text = tapeName.map { "Tape: \($0)" } ?? "No tape"
+        programLabel.text = programName.map { "Program: \($0), loaded at 2000h" }
+        programLabel.isHidden = programName == nil
+    }
+
+    /// The files are those of the Documents folder, which the Files app
+    /// shows as the folder of the app: a .cas file is inserted as the tape,
+    /// a .bin file is loaded in memory at 2000h
+    @objc private func chooseFile() {
+        let list = X07FileListController()
+        list.onSelect = { [weak self] url in
+            guard let self, let emul = self.emul else { return }
+            if url.pathExtension.lowercased() == "bin" {
+                emul.loadBinFile(url.path)
+                self.programName = url.lastPathComponent
+            } else if emul.insertTape(url.path, forWriting: false) {
+                self.tapeName = url.lastPathComponent
+            } else {
+                return
+            }
+            self.updateLabels()
+            self.onDone?()
+        }
+        let navigation = UINavigationController(rootViewController: list)
+        navigation.modalPresentationStyle = .formSheet
+        present(navigation, animated: true)
+    }
+}
+
+/// The tapes (.cas files) and the binary programs (.bin files) of the
+/// Documents folder of the app
+final class X07FileListController: UITableViewController {
+
+    var onSelect: ((URL) -> Void)?
+
+    private struct Section {
+        let title: String
+        let icon: String
+        let files: [URL]
+    }
+    private var sections: [Section] = []
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "Insert Tape"
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            systemItem: .cancel,
+            primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "file")
+        loadFiles()
+    }
+
+    private func loadFiles() {
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let files = ((try? FileManager.default.contentsOfDirectory(
+            at: documents, includingPropertiesForKeys: nil)) ?? [])
+            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+        let tapes = files.filter { $0.pathExtension.lowercased() == "cas" }
+        let programs = files.filter { $0.pathExtension.lowercased() == "bin" }
+        sections = [
+            Section(title: "Tapes", icon: "recordingtape", files: tapes),
+            Section(title: "Programs, loaded in memory at 2000h", icon: "memorychip", files: programs),
+        ].filter { !$0.files.isEmpty }
+
+        if sections.isEmpty {
+            let message = UILabel()
+            message.text = "No tape and no program.\n\nCopy .cas or .bin files into the X-07 iOS folder of the Files app (On My iPhone)."
+            message.numberOfLines = 0
+            message.textAlignment = .center
+            message.textColor = .secondaryLabel
+            tableView.backgroundView = message
+        } else {
+            tableView.backgroundView = nil
+        }
+        tableView.reloadData()
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int {
+        sections.count
+    }
+
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        sections[section].title
+    }
+
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        sections[section].files.count
+    }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let section = sections[indexPath.section]
+        let cell = tableView.dequeueReusableCell(withIdentifier: "file", for: indexPath)
+        var content = cell.defaultContentConfiguration()
+        content.text = section.files[indexPath.row].deletingPathExtension().lastPathComponent
+        content.image = UIImage(systemName: section.icon)
+        cell.contentConfiguration = content
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        let url = sections[indexPath.section].files[indexPath.row]
+        dismiss(animated: true) { [onSelect] in onSelect?(url) }
     }
 }
