@@ -2,7 +2,8 @@
 
 An emulator of the Canon X-07, a 1983 pocket computer built around an NSC800
 CPU (a CMOS Z80) and a T6834 sub-CPU that drives the LCD, the keyboard and
-the clock. It runs on macOS, iOS and Windows.
+the clock. It runs on macOS and Windows; the iOS version is a work in
+progress.
 
 It emulates:
 
@@ -27,16 +28,12 @@ Copy your own dumps into the `Roms/` folder before building:
 | `X720.bin` | 4 KB | X-720 TV interface ROM, at A000h |
 | `XP150.bin` | 8 KB | XP-150 ROM, copied into the apps by the Xcode project (not used yet) |
 
-The iOS app also loads the BASIC program `Listings/Aventurier.cas` when it
-starts: put any `.cas` file under that name, or remove it from the Xcode
-project.
-
 ## Building
 
 ### macOS and iOS
 
 Open `X-07.xcodeproj` in Xcode and build the `X-07` scheme (macOS 12 or
-later) or the `X-07 iOS` scheme (iOS 16.6 or later).
+later) or the `X-07 iOS` scheme (iOS 16.6 or later, work in progress).
 
 ### Windows
 

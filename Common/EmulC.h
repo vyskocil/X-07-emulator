@@ -216,7 +216,6 @@ void ejectTape(void);
 void loadCasFile(const char *filename);
 void loadBinFile(const char *filename);
 void saveCasFile(const char *filename);
-void runSampleProg(char *path, char *fileName);
 size_t basProgLen(void);
 
 void setPsetCallback(void (*)(int, int));

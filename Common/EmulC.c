@@ -2175,17 +2175,6 @@ uint8_t DebugZ80(register Z80 *R){
     return (uint8_t)1;
 }
 
-void runSampleProg(char *path, char *fileName) {
-    char pathBuf[512];
-    snprintf(pathBuf, sizeof(pathBuf),"%s/%s",path, fileName);
-    loadCasFile(pathBuf);
-    // Type RUN
-    T6834PutKeyInBuf('R');
-    T6834PutKeyInBuf('U');
-    T6834PutKeyInBuf('N');
-    T6834PutKeyInBuf('\r');
-}
-
 // Number of CPU cycles between two ticks of the baud rate generator
 static uint32_t baudPeriodCycles(void) {
     T6834 *p=&X07.T6834;
@@ -2209,13 +2198,6 @@ uint16_t LoopZ80(register Z80 *R){
     T6834 *p=&X07.T6834;
     int IntVect = INT_NONE;
     
-    static int skipLoop = SLICES_FOR_MS(2600);
-#if TARGET_OS_IPHONE
-    static int sampleProg = 1;
-#else
-    static int sampleProg = 0;
-#endif
-    
     // The configuration has changed: reset the X-07 to apply it
     if (ReconfigureRequest) {
         ReconfigureRequest = 0;
@@ -2231,11 +2213,6 @@ uint16_t LoopZ80(register Z80 *R){
         PowerOnRequest = 0;
         PowerOnCPU();
         return INT_NONE;
-    }
-    
-    if (sampleProg == 1 && skipLoop-- < 1) {
-        runSampleProg(rscPath, "Aventurier.cas");
-        sampleProg = 0;
     }
     
     if (T6834Peek(T6834CURSORONOFF)) {

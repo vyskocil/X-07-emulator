@@ -25,7 +25,6 @@
 		02348DAF2F19C399003CEF13 /* XP140.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02348DAD2F19C399003CEF13 /* XP140.bin */; };
 		02A75D802FC0E4D000097FA0 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */; };
 		02A7AEF42F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
-		02F7ACBB2FCCDB6A0037289F /* Aventurier.cas in Resources */ = {isa = PBXBuildFile; fileRef = 02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */; };
 		1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 1DDD58140DA1D0A300B32029 /* MainMenu.xib */; };
 		8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 089C165CFE840E0CC02AAC07 /* InfoPlist.strings */; };
 		8D11072F0486CEB800E47090 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */; };
@@ -64,7 +63,6 @@
 		02A75D7F2FC0E4D000097FA0 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
 		02A7AEF32F26C2C100203941 /* X720.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720.bin; path = ../Roms/X720.bin; sourceTree = "<group>"; };
 		02D55CE02FFC62BC00E93CE6 /* X720Fonts.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = X720Fonts.h; sourceTree = "<group>"; };
-		02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */ = {isa = PBXFileReference; lastKnownFileType = file; name = Aventurier.cas; path = ../Listings/Aventurier.cas; sourceTree = "<group>"; };
 		1058C7A1FEA54F0111CA2CBB /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = /System/Library/Frameworks/Cocoa.framework; sourceTree = "<absolute>"; };
 		13E42FB307B3F0F600E4EEF1 /* CoreData.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreData.framework; path = /System/Library/Frameworks/CoreData.framework; sourceTree = "<absolute>"; };
 		29B97324FDCFA39411CA2CEA /* AppKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AppKit.framework; path = /System/Library/Frameworks/AppKit.framework; sourceTree = "<absolute>"; };
@@ -118,7 +116,6 @@
 		021792082FDB4CD300EC9460 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				02F7ACBA2FCCDB6A0037289F /* Aventurier.cas */,
 				F58CEB031307418B00421DDD /* XP150.bin */,
 				F58CEB041307418B00421DDD /* X07.bin */,
 				02348DAD2F19C399003CEF13 /* XP140.bin */,
@@ -346,7 +343,6 @@
 				02348DAE2F19C399003CEF13 /* XP140.bin in Resources */,
 				E5429E781F1BAA2700839A60 /* X07.bin in Resources */,
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
-				02F7ACBB2FCCDB6A0037289F /* Aventurier.cas in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
