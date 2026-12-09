@@ -5,6 +5,8 @@ CPU (a CMOS Z80) and a T6834 sub-CPU that drives the LCD, the keyboard and
 the clock. It runs on macOS and Windows; the iOS version is a work in
 progress.
 
+![The macOS app with the X-720 TV screen in 4-color graphic mode](Images/screenshot-macos.webp)
+
 It emulates:
 
 - the NSC800 CPU, at the speed of a real X-07, with its RST A/B/C interrupts;
