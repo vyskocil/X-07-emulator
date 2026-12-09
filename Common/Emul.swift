@@ -45,7 +45,25 @@ final class Emul: NSObject {
     @IBOutlet private(set) var x720Window: NSWindow!
 #endif
 
-    fileprivate var keyStatus = Set<Int32>()
+    /// X-07 codes of the keys held down. Changed on the main thread, read
+    /// by the emulation thread (Test Key, Test Chr): guarded by a lock.
+    private var heldKeys = Set<Int32>()
+    private let heldKeysLock = NSLock()
+
+    fileprivate func isKeyHeld(_ code: Int32) -> Bool {
+        heldKeysLock.lock()
+        defer { heldKeysLock.unlock() }
+        return heldKeys.contains(code)
+    }
+
+    /// Inserts (`held`) or removes a key, returns false if it was already
+    /// in that state
+    @discardableResult
+    private func setKeyHeld(_ code: Int32, _ held: Bool) -> Bool {
+        heldKeysLock.lock()
+        defer { heldKeysLock.unlock() }
+        return held ? heldKeys.insert(code).inserted : heldKeys.remove(code) != nil
+    }
     fileprivate let wavePlayer = SquareWavePlayer()
 
     override init() {
@@ -173,16 +191,15 @@ final class Emul: NSObject {
 
     @objc func keyUp(_ event: NSEvent) {
         let c = keyCode(from: event, pushed: false)
-        keyStatus.remove(c)
+        setKeyHeld(c, false)
         print("Key up event c=\(c)")
     }
 
     @objc func keyDown(_ event: NSEvent) {
         let repeatKeys = State().pointee.T6834.repeatKeys
         let c = keyCode(from: event, pushed: true)
-        if c >= 0 && (repeatKeys != 0 || !keyStatus.contains(c)) {
+        if c >= 0 && (setKeyHeld(c, true) || repeatKeys != 0) {
             print("Key down event c=\(c)")
-            keyStatus.insert(c)
             KeyPressed(c)
         }
     }
@@ -450,7 +467,7 @@ private func scrollExetCallback(_ l1: Int32, _ l2: Int32) {
 }
 
 private func testKeyCallback(_ code: Int32) -> Int32 {
-    (gEmul?.keyStatus.contains(code) ?? false) ? 1 : 0
+    (gEmul?.isKeyHeld(code) ?? false) ? 1 : 0
 }
 
 private func playSoundCallback(_ freq: Int32) {

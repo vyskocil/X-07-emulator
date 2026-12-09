@@ -1436,15 +1436,61 @@ static void T6834UnlockKeys(void) {
             T6834Ops[p->BufIn[0]].descr);
 }
 
-// TODO
+// Keyboard matrix of the X-07 ("Les mystères du X-07", figure 25): the
+// lines S1-S8, BZ and A1 are selected by the bits 0-9 of the Test Key
+// command, the columns K1-K8 are the bits 0-7 of its reply. Each key is
+// given by the codes the front ends put in the key status (the character
+// typed with and without SHIFT). The keys without a code (F1-F6, GRPH, NUM,
+// OFF, ON, SHIFT, CTRL...) are never seen pressed.
+static const char *const KeyMatrix[10][8] = {
+    // S1: INS, DEL, right, left, up, down, SPC
+    { "\x12", "\x16\x08", "\x1c", "\x1d", "\x1e", "\x1f", " ", "" },
+    // S2
+    { "Zz", "Xx", "Cc", "Vv", "Bb", "Nn", "Mm", ",<" },
+    // S3
+    { "Aa", "Ss", "Dd", "Ff", "Gg", "Hh", "Jj", "Kk" },
+    // S4
+    { "Qq", "Ww", "Ee", "Rr", "Tt", "Yy", "Uu", "Ii" },
+    // S5
+    { "1!", "2\"", "3#", "4$", "5%", "6&", "7'", "8(" },
+    // S6: F1-F6
+    { "", "", "", "", "", "", "", "" },
+    // S7: . / (yen) RETURN O P @ [
+    { ".>", "/?", "", "\r", "Oo", "Pp", "@`", "[{" },
+    // S8
+    { "Ll", ";+", ":*", "]}", "9)", "0", "-=", "^~" },
+    // BZ: HOME (CLR with SHIFT), KANA, GRPH, NUM, OFF, -, -, ON
+    { "\x0b\x0c", "", "", "", "", "", "", "" },
+    // A1: SHIFT, CTRL
+    { "", "", "", "", "", "", "", "" },
+};
+
 /*
  * Test key (0x27)
+ * BufIn[1-2]: lines of the keyboard matrix to test (bit 0 = S1 ... bit 9 = A1),
+ * high byte first: a game sends 00 01 to test DEL (S1, K2), which works on
+ * a real X-07
+ * reply: columns of the pressed keys on these lines (bit 0 = K1 ... bit 7 = K8)
  */
 static void T6834TestKey(void) {
     T6834 *p=&X07.T6834;
-    uint16_t lines = p->BufIn[3]*256 + p->BufIn[2];
-    p->BufOut[0] = 0xFF;
-    sprintf(DebugBuffer, "T6834 Command : %s(%02X) -> %2b\n",
+    uint16_t lines = p->BufIn[1]*256 + p->BufIn[2];
+    uint8_t pressed = 0;
+    for (int line = 0; line < 10; line++) {
+        if (!(lines & (1 << line))) {
+            continue;
+        }
+        for (int column = 0; column < 8; column++) {
+            for (const char *c = KeyMatrix[line][column]; *c; c++) {
+                if ((*TestKeyCallback)((uint8_t)*c)) {
+                    pressed |= 1 << column;
+                    break;
+                }
+            }
+        }
+    }
+    p->BufOut[0] = pressed;
+    sprintf(DebugBuffer, "T6834 Command : %s(%04X) -> %02X\n",
             T6834Ops[p->BufIn[0]].descr, lines, p->BufOut[0]);
 }
 
