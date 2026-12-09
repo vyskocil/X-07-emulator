@@ -41,7 +41,7 @@ final class X720View: NSView {
             case .color1:
                 return [[0.19, 0.82, 0.00],  // GREEN
                         [0.75, 0.89, 0.00],  // YELLOW
-                        [0.30, 0.23, 0.70],  // BLUE
+                        [0.10, 0.25, 0.90],  // BLUE
                         [0.60, 0.19, 0.21]]  // RED
             case .color2:
                 return [[0.96, 0.94, 0.90],  // WHITE
