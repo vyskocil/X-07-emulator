@@ -194,6 +194,8 @@ void ResumeX07(void);
 void ResetX07(void);
 void SoftResetX07(void);
 void ResumeFromSleep(void);
+// 1 when the X-07 is off (OFF or SLEEP): the ON key switches it on again
+int isX07Off(void);
 
 // X-720 TV interface: setX720Enabled() before InitX07(), ReconfigureX07()
 // once running plugs or unplugs it and resets the X-07

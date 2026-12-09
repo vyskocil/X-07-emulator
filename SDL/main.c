@@ -525,8 +525,14 @@ static const SDL_DialogFileFilter openFilters[] = {
 static const SDL_DialogFileFilter casFilter[] = { { "Tapes (cas)", "cas" } };
 static const SDL_DialogFileFilter dumpFilter[] = { { "RAM dumps (dump)", "dump" } };
 
+// ON switches the X-07 on with the long beep of OFF, even when the key click
+// is off (CONSOLE,,,0); while it is on, ON is BREAK and clicks
 static void OnPressed(void) {
-    // The ON key clicks, whether it breaks or powers the X-07 on again
+    if (isX07Off()) {
+        PlayLongClic();
+        ResumeFromSleep();
+        return;
+    }
     if (State()->T6834.clickOn) {
         PlayClicCallback();
     }
@@ -537,8 +543,15 @@ static void OnPressed(void) {
     }
 }
 
+// OFF switches the X-07 off with a long beep, silent when the key click is off
+// (CONSOLE,,,0); it does nothing while the X-07 is off
 static void OffPressed(void) {
-    PlayLongClic();
+    if (isX07Off()) {
+        return;
+    }
+    if (State()->T6834.clickOn) {
+        PlayLongClic();
+    }
     SystemCmd(0x04);
 }
 

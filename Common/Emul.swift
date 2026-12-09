@@ -299,20 +299,28 @@ final class Emul: NSObject {
 
     // MARK: - Buttons / actions
 
+    /// ON switches the X-07 on with the long beep of OFF, even when the key
+    /// click is off (CONSOLE,,,0); while it is on, ON is BREAK and clicks
     @objc func onPressed() {
-        let clickOn = State().pointee.T6834.clickOn
-        // The ON key clicks, whether it breaks or powers the X-07 on again
-        if clickOn != 0 { playClicCallback() }
+        if isX07Off() != 0 {
+            playLongClic()
+            // The emulator core lights the LCD up when the X-07 is on again
+            ResumeFromSleep()
+            return
+        }
+        if State().pointee.T6834.clickOn != 0 { playClicCallback() }
         if let lcd = lcd, lcd.lcdOn != 0 {
             SystemCmd(0x05)
         } else {
-            // The emulator core lights the LCD up when the X-07 is on again
             ResumeFromSleep()
         }
     }
 
+    /// OFF switches the X-07 off with a long beep, silent when the key click
+    /// is off (CONSOLE,,,0); it does nothing while the X-07 is off
     @objc func offPressed() {
-        playLongClic()
+        guard isX07Off() == 0 else { return }
+        if State().pointee.T6834.clickOn != 0 { playLongClic() }
         SystemCmd(0x04)
     }
 

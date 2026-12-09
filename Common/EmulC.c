@@ -2823,6 +2823,10 @@ void ResumeX07(void) {
     X07.NSC800.isHalted = 0;
 }
 
+int isX07Off(void) {
+    return (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) != 0;
+}
+
 // ON key pressed while the LCD is off: power the X-07 on again or BREAK
 void ResumeFromSleep(void) {
     if (T6834Peek(T6834ONOFFSLEEPFLAGS) & 0x01) {
@@ -3016,7 +3020,12 @@ void ShiftState(int pressed){
     }
 }
     
+// STRIG (F6) is read by the Strig command, not typed in the key buffer:
+// it clicks when it is pressed, as the keys that are typed
 void StrigKey(int isDown) {
+    if (isDown && strigKeyValue != 0x00 && X07.T6834.clickOn && PlayClicCallback) {
+        (*PlayClicCallback)();
+    }
     strigKeyValue = isDown ? 0x00 : 0xFF;
 }
     
