@@ -320,6 +320,21 @@ final class Emul: NSObject {
         KeyPressed(keyCode)
     }
 
+    /// Types a character of the on-screen keyboard: in the GRPH mode of the
+    /// X-07 it becomes its graphic character
+    @objc func typeKey(_ code: Int32) {
+        var c = code
+        if State().pointee.T6834.keyMode == 2, c >= 0, Int(c) < keyTblGraph.count {
+            c = keyTblGraph[Int(c)]
+        }
+        KeyPressed(c)
+    }
+
+    /// Whether the X-07 is in its GRPH key mode
+    @objc var isGraphMode: Bool {
+        State().pointee.T6834.keyMode == 2
+    }
+
     @objc func sendFuncKey(_ n: Int32) {
         SendFuncKey(n)
     }
@@ -573,9 +588,7 @@ private func outZ80Callback(_ port: UInt16,
 // MARK: - Graph-mode key translation table
 //
 // Maps an ASCII code to the X-07 graphic-mode character when keyMode == 2.
-// macOS-only: the only user is -decodeKey, which is compiled out on iOS.
 
-#if !os(iOS)
 private let keyTblGraph: [Int32] = [
     0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x0d,0x00,0x00,
     0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
@@ -594,4 +607,3 @@ private let keyTblGraph: [Int32] = [
     0x00,0x00,0x83,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
     0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x00,
 ]
-#endif

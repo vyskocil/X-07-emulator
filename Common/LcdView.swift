@@ -48,6 +48,8 @@ final class LcdView: LcdViewBase {
         cg.beginPath()
         cg.addRect(rect)
         cg.drawPath(using: .fill)
+        // The LCD is off (OFF, SLEEP): only its background is seen
+        guard lcdOn != 0 else { return }
         cg.beginPath()
         cg.setFillColor(red: 0.2, green: 0.2, blue: 0.2, alpha: 1.0)
         let size = CGFloat(LCD_PIXEL_SIZE)
