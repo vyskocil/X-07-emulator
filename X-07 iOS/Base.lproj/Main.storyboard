@@ -27,56 +27,56 @@
                                     <constraint firstAttribute="height" constant="128" id="nlu-Tt-KNm"/>
                                 </constraints>
                             </view>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ESG-Yf-KLg">
-                                <rect key="frame" x="492" y="228" width="64" height="64"/>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="ESG-Yf-KLg" customClass="X07PadKey">
+                                <rect key="frame" x="544" y="20" width="42" height="156"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                 <constraints>
-                                    <constraint firstAttribute="height" constant="64" id="1Ej-VA-shq"/>
-                                    <constraint firstAttribute="width" constant="64" id="Wnf-Iu-8ue"/>
+                                    <constraint firstAttribute="height" constant="156" id="1Ej-VA-shq"/>
+                                    <constraint firstAttribute="width" constant="42" id="Wnf-Iu-8ue"/>
                                 </constraints>
                                 <connections>
                                     <action selector="leftAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="KiJ-uV-Nfz"/>
                                 </connections>
                             </button>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="lPK-YP-fLQ">
-                                <rect key="frame" x="636" y="228" width="64" height="64"/>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="lPK-YP-fLQ" customClass="X07PadKey">
+                                <rect key="frame" x="658" y="20" width="42" height="156"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="64" id="EPU-We-vqn"/>
-                                    <constraint firstAttribute="height" constant="64" id="qJF-H6-mzg"/>
+                                    <constraint firstAttribute="width" constant="42" id="EPU-We-vqn"/>
+                                    <constraint firstAttribute="height" constant="156" id="qJF-H6-mzg"/>
                                 </constraints>
                                 <connections>
                                     <action selector="rightAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="IdF-xn-zyF"/>
                                 </connections>
                             </button>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Yok-We-6Vy">
-                                <rect key="frame" x="564" y="300" width="64" height="64"/>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Yok-We-6Vy" customClass="X07PadKey">
+                                <rect key="frame" x="544" y="134" width="156" height="42"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="64" id="Kqx-kW-aso"/>
-                                    <constraint firstAttribute="height" constant="64" id="LY1-ea-4hl"/>
+                                    <constraint firstAttribute="width" constant="156" id="Kqx-kW-aso"/>
+                                    <constraint firstAttribute="height" constant="42" id="LY1-ea-4hl"/>
                                 </constraints>
                                 <connections>
                                     <action selector="downAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="QWL-jA-uWH"/>
                                 </connections>
                             </button>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Z8k-wu-f3V">
-                                <rect key="frame" x="564" y="156" width="64" height="64"/>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="Z8k-wu-f3V" customClass="X07PadKey">
+                                <rect key="frame" x="544" y="20" width="156" height="42"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="64" id="AwB-D7-byG"/>
-                                    <constraint firstAttribute="height" constant="64" id="oVq-rh-dZZ"/>
+                                    <constraint firstAttribute="width" constant="156" id="AwB-D7-byG"/>
+                                    <constraint firstAttribute="height" constant="42" id="oVq-rh-dZZ"/>
                                 </constraints>
                                 <connections>
                                     <action selector="upAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="wd2-NL-fbd"/>
                                 </connections>
                             </button>
-                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="vXa-C5-9E5">
-                                <rect key="frame" x="564" y="228" width="64" height="64"/>
+                            <button opaque="NO" contentMode="scaleToFill" contentHorizontalAlignment="center" contentVerticalAlignment="center" lineBreakMode="middleTruncation" translatesAutoresizingMaskIntoConstraints="NO" id="vXa-C5-9E5" customClass="X07PadKey">
+                                <rect key="frame" x="597" y="73" width="50" height="50"/>
                                 <color key="backgroundColor" white="1" alpha="1" colorSpace="calibratedWhite"/>
                                 <constraints>
-                                    <constraint firstAttribute="width" constant="64" id="4x9-Wz-zsY"/>
-                                    <constraint firstAttribute="height" constant="64" id="elN-j0-bT3"/>
+                                    <constraint firstAttribute="width" constant="50" id="4x9-Wz-zsY"/>
+                                    <constraint firstAttribute="height" constant="50" id="elN-j0-bT3"/>
                                 </constraints>
                                 <connections>
                                     <action selector="centerAction:" destination="BYZ-38-t0r" eventType="touchUpInside" id="JXz-Fr-P8y"/>
@@ -86,16 +86,16 @@
                         <color key="backgroundColor" white="0.66666666666666663" alpha="1" colorSpace="calibratedWhite"/>
                         <constraints>
                             <constraint firstItem="lPK-YP-fLQ" firstAttribute="trailing" secondItem="8bC-Xf-vdC" secondAttribute="trailingMargin" id="197-IG-XfW"/>
-                            <constraint firstItem="Z8k-wu-f3V" firstAttribute="bottom" secondItem="ESG-Yf-KLg" secondAttribute="top" constant="-8" id="7fZ-4S-8B8"/>
+                            <constraint firstItem="vXa-C5-9E5" firstAttribute="top" secondItem="Z8k-wu-f3V" secondAttribute="bottom" constant="11" id="7fZ-4S-8B8"/>
                             <constraint firstItem="vXa-C5-9E5" firstAttribute="centerX" secondItem="Z8k-wu-f3V" secondAttribute="centerX" id="Afo-fZ-Guy"/>
                             <constraint firstItem="NrG-Ms-gwe" firstAttribute="leading" secondItem="8bC-Xf-vdC" secondAttribute="leadingMargin" id="CL9-0F-i20"/>
                             <constraint firstItem="lPK-YP-fLQ" firstAttribute="centerY" secondItem="vXa-C5-9E5" secondAttribute="centerY" id="H86-Om-gdy"/>
-                            <constraint firstItem="Yok-We-6Vy" firstAttribute="top" secondItem="Z8k-wu-f3V" secondAttribute="bottom" constant="80" id="IlS-0a-Bvg"/>
-                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="leading" secondItem="ESG-Yf-KLg" secondAttribute="trailing" constant="80" id="J0g-W7-Ilo"/>
+                            <constraint firstItem="Yok-We-6Vy" firstAttribute="top" secondItem="vXa-C5-9E5" secondAttribute="bottom" constant="11" id="IlS-0a-Bvg"/>
+                            <constraint firstItem="vXa-C5-9E5" firstAttribute="leading" secondItem="ESG-Yf-KLg" secondAttribute="trailing" constant="11" id="J0g-W7-Ilo"/>
                             <constraint firstItem="Yok-We-6Vy" firstAttribute="centerX" secondItem="Z8k-wu-f3V" secondAttribute="centerX" id="Jkr-AK-VPq"/>
                             <constraint firstItem="NrG-Ms-gwe" firstAttribute="top" secondItem="y3c-jy-aDJ" secondAttribute="bottom" constant="20" id="THl-DJ-w93"/>
-                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="leading" secondItem="Z8k-wu-f3V" secondAttribute="trailing" constant="8" id="W6m-xr-9Y0"/>
-                            <constraint firstItem="wfy-db-euE" firstAttribute="top" secondItem="Yok-We-6Vy" secondAttribute="bottom" constant="36" id="XfG-Ji-qKf"/>
+                            <constraint firstItem="lPK-YP-fLQ" firstAttribute="leading" secondItem="vXa-C5-9E5" secondAttribute="trailing" constant="11" id="W6m-xr-9Y0"/>
+                            <constraint firstItem="Z8k-wu-f3V" firstAttribute="top" secondItem="NrG-Ms-gwe" secondAttribute="top" id="XfG-Ji-qKf"/>
                             <constraint firstItem="lPK-YP-fLQ" firstAttribute="centerY" secondItem="ESG-Yf-KLg" secondAttribute="centerY" id="if1-uH-I4m"/>
                         </constraints>
                     </view>
