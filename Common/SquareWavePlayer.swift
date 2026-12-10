@@ -14,17 +14,46 @@ final class SquareWavePlayer {
     private let playerNode = AVAudioPlayerNode()   // continuous tones (looping)
     private let playerNode2 = AVAudioPlayerNode()  // one-shot clicks
     private var buffer: AVAudioPCMBuffer?
+    /// The sounds come from the emulation thread, the restart of the engine
+    /// from the main thread
+    private let lock = NSLock()
 
     init() {
         engine.attach(playerNode)
         engine.attach(playerNode2)
+        connectNodes()
+        startEngine()
+        // The engine stops when the audio output changes (an HDMI display or
+        // headphones plugged in): it is connected and started again,
+        // otherwise the X-07 stays silent. After an interruption (a call),
+        // the next sound starts it again.
+        NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange,
+                                               object: engine, queue: .main) { [weak self] _ in
+            NSLog("Audio output changed: restarting the audio engine")
+            guard let self else { return }
+            self.lock.lock()
+            defer { self.lock.unlock() }
+            self.connectNodes()
+            self.startEngine()
+        }
+    }
+
+    private func connectNodes() {
         let mainMixer = engine.mainMixerNode
         engine.connect(playerNode, to: mainMixer, format: nil)
         engine.connect(playerNode2, to: mainMixer, format: nil)
+    }
+
+    /// Starts the engine if it isn't running, returns whether it runs
+    @discardableResult
+    private func startEngine() -> Bool {
+        if engine.isRunning { return true }
         do {
             try engine.start()
+            return true
         } catch {
             NSLog("Failed to start AVAudioEngine: %@", error.localizedDescription)
+            return false
         }
     }
 
@@ -41,6 +70,9 @@ final class SquareWavePlayer {
         self.buffer = buffer
         fill(buffer, frameCount: frameCount, sampleRate: format.sampleRate, frequency: frequency)
 
+        lock.lock()
+        defer { lock.unlock() }
+        guard startEngine() else { return }
         playerNode.scheduleBuffer(buffer, at: nil, options: [.loops, .interrupts], completionHandler: nil)
         playerNode.play()
     }
@@ -57,6 +89,9 @@ final class SquareWavePlayer {
         buffer.frameLength = frameCount
         fill(buffer, frameCount: frameCount, sampleRate: format.sampleRate, frequency: frequency)
 
+        lock.lock()
+        defer { lock.unlock() }
+        guard startEngine() else { return }
         playerNode2.stop()
         playerNode2.scheduleBuffer(buffer, at: nil, options: []) { [weak self] in
             DispatchQueue.main.async { self?.playerNode2.stop() }
@@ -65,6 +100,8 @@ final class SquareWavePlayer {
     }
 
     func stop() {
+        lock.lock()
+        defer { lock.unlock() }
         if playerNode.isPlaying {
             playerNode.stop()
         }
