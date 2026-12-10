@@ -84,6 +84,12 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
         // A swipe that starts at the left edge of the screen opens the menu
         let edgePan = UIPanGestureRecognizer(target: self, action: #selector(edgePanned(_:)))
         edgePan.delegate = self
+        // A swipe of one finger. The keys get the end of their touches at
+        // once: by default, UIKit holds it back until the recognizer fails,
+        // which it doesn't do while another finger (SHIFT) is down, so the
+        // key went on repeating
+        edgePan.maximumNumberOfTouches = 1
+        edgePan.delaysTouchesEnded = false
         view.addGestureRecognizer(edgePan)
         self.edgePan = edgePan
         sideMenu.view.addGestureRecognizer(
@@ -280,12 +286,19 @@ final class X07Keyboard: UIView {
     }()
 
     /// The character of a key with SHIFT, from the keyboard matrix of the
-    /// X-07 ("Les mystères du X-07", figure 25); letters are lower case
+    /// X-07 ("Les mystères du X-07", figure 25); letters are lower case.
+    /// The last key of the bottom row gives the Yen sign with SHIFT.
     private static let shifted: [Character: Character] = [
         "1": "!", "2": "\"", "3": "#", "4": "$", "5": "%", "6": "&", "7": "'",
         "8": "(", "9": ")", "-": "=", "^": "~", "@": "`", "[": "{", ";": "+",
-        ":": "*", "]": "}", ",": "<", ".": ">", "/": "?",
+        ":": "*", "]": "}", ",": "<", ".": ">", "/": "?", "?": "¥",
     ]
+
+    /// Code of a SHIFT character: the Yen sign is 5Ch in the character set
+    /// of the X-07, where the backslash is in ASCII
+    private static func code(of character: Character) -> Int32 {
+        character == "¥" ? 0x5C : Int32(character.asciiValue!)
+    }
 
     private var buttons: [(button: X07KeyButton, label: UILabel?, key: Key)] = []
     private var shiftOn = false {
@@ -377,8 +390,14 @@ final class X07Keyboard: UIView {
                 button.frame = CGRect(x: (f.minX - mac.minX) * sx,
                                       y: mainTop + (mac.maxY - f.maxY) * sy,
                                       width: f.width * sx, height: f.height * sy)
-                let small = key.title.count > 1
-                button.titleLabel?.font = .systemFont(ofSize: small ? fontSize * 0.7 : fontSize)
+                if let c = key.title.first, key.title.count == 1, let s = Self.shifted[c] {
+                    // The character typed with SHIFT is written on the key
+                    // too, as on the keys of the X-07
+                    button.setTitles(key.title, shifted: String(s), fontSize: fontSize)
+                } else {
+                    let small = key.title.count > 1
+                    button.titleLabel?.font = .systemFont(ofSize: small ? fontSize * 0.7 : fontSize)
+                }
             }
         }
         updateStickyKeys()
@@ -461,7 +480,7 @@ final class X07Keyboard: UIView {
                 if ch.isLetter {
                     c = Int32(ch.lowercased().unicodeScalars.first!.value)
                 } else if let s = Self.shifted[ch] {
-                    c = Int32(s.asciiValue!)
+                    c = Self.code(of: s)
                 }
             }
             emul.typeKey(c)
@@ -541,6 +560,40 @@ final class X07KeyButton: UIButton {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    /// A key with the character typed with SHIFT: it is written small at
+    /// the top right of the key, the character of the key at the bottom left,
+    /// so that both fit on the key
+    private var mainLabel: UILabel?
+    private var shiftedLabel: UILabel?
+
+    func setTitles(_ title: String, shifted: String, fontSize: CGFloat) {
+        setTitle(nil, for: .normal)
+        let labels = [mainLabel, shiftedLabel].map { existing -> UILabel in
+            if let existing { return existing }
+            let label = UILabel()
+            label.textColor = titleColor(for: .normal)
+            label.isUserInteractionEnabled = false
+            addSubview(label)
+            return label
+        }
+        mainLabel = labels[0]
+        shiftedLabel = labels[1]
+        labels[0].text = title
+        labels[0].font = .systemFont(ofSize: fontSize)
+        labels[1].text = shifted
+        labels[1].font = .systemFont(ofSize: fontSize * 0.7)
+        setNeedsLayout()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard let mainLabel, let shiftedLabel else { return }
+        mainLabel.sizeToFit()
+        shiftedLabel.sizeToFit()
+        mainLabel.center = CGPoint(x: bounds.width * 0.38, y: bounds.height * 0.62)
+        shiftedLabel.center = CGPoint(x: bounds.width * 0.68, y: bounds.height * 0.32)
     }
 
     override var isHighlighted: Bool {
