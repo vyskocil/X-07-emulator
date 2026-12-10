@@ -84,6 +84,12 @@
                             <menuItem isSeparatorItem="YES" id="Oab-YP-jEN">
                                 <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                             </menuItem>
+                            <menuItem title="Reset…" id="rSt-X0-7Rs">
+                                <modifierMask key="keyEquivalentModifierMask"/>
+                                <connections>
+                                    <action selector="resetX07:" target="-1" id="rSt-X0-7Ac"/>
+                                </connections>
+                            </menuItem>
                             <menuItem title="Dump RAM" keyEquivalent="d" id="mrP-9Z-Lbk">
                                 <connections>
                                     <action selector="dumpRamAs:" target="-1" id="eFh-KV-O2d"/>

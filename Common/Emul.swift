@@ -400,6 +400,11 @@ final class Emul: NSObject {
         ShiftState(state)
     }
 
+    /// Resets the X-07: it restarts from the entry point of its ROM
+    @objc func reset() {
+        RestartX07()
+    }
+
     // MARK: - RAM & file I/O
 
     @objc func dumpRam() -> Data {

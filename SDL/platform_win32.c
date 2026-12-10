@@ -42,6 +42,7 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     HMENU file = CreatePopupMenu();
     AppendMenuW(file, MF_STRING, CMD_OPEN, L"&Open...\tCtrl+O");
     AppendMenuW(file, MF_STRING, CMD_SAVE_AS, L"&Save As...\tCtrl+S");
+    AppendMenuW(file, MF_STRING, CMD_RESET, L"&Reset...");
     AppendMenuW(file, MF_STRING, CMD_DUMP_RAM, L"&Dump RAM...");
     AppendMenuW(file, MF_SEPARATOR, 0, NULL);
     AppendMenuW(file, MF_STRING, CMD_QUIT, L"E&xit\tAlt+F4");

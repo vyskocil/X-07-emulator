@@ -202,6 +202,8 @@ int isX07Off(void);
 void setX720Enabled(int enabled);
 int isX720Enabled(void);
 void ReconfigureX07(int useX720);
+// Resets the X-07 (on the emulation thread)
+void RestartX07(void);
 
 // Memory: 8 KB of RAM, the internal 8 KB RAM chip (2000h-3FFFh) and a card
 // in the slot, whose RAM follows the internal RAM and whose ROM is at 6000h

@@ -84,6 +84,22 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         }
     }
 
+    /// Asks before resetting the X-07, which restarts from its ROM
+    @IBAction func resetX07(_ sender: NSMenuItem) {
+        let alert = NSAlert()
+        alert.messageText = "Reset the X-07?"
+        alert.informativeText = "The X-07 restarts from its ROM: the BASIC program in memory is erased."
+        alert.alertStyle = .warning
+        let reset = alert.addButton(withTitle: "Reset")
+        reset.hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        alert.beginSheetModal(for: window) { [weak self] response in
+            if response == .alertFirstButtonReturn {
+                self?.emulator.reset()
+            }
+        }
+    }
+
     @IBAction func dumpRamAs(_ sender: NSMenuItem) {
         let panel = NSSavePanel()
         panel.canCreateDirectories = true

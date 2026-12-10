@@ -562,6 +562,23 @@ static void ShowX720Window(void) {
     }
 }
 
+// Asks before resetting the X-07, which restarts from its ROM
+static void ConfirmReset(void) {
+    const SDL_MessageBoxButtonData buttons[] = {
+        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Reset" },
+        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel" },
+    };
+    const SDL_MessageBoxData data = {
+        SDL_MESSAGEBOX_WARNING, mainWindow, "Reset the X-07?",
+        "The X-07 restarts from its ROM: the BASIC program in memory is erased.",
+        2, buttons, NULL
+    };
+    int button = 0;
+    if (SDL_ShowMessageBox(&data, &button) && button == 1) {
+        RestartX07();
+    }
+}
+
 static void ToggleX720Interface(void) {
     bool enable = !x720Setting;
     const SDL_MessageBoxButtonData buttons[] = {
@@ -600,6 +617,9 @@ static void RunCommand(int command) {
         case CMD_SAVE_AS:
             SDL_ShowSaveFileDialog(DialogCallback, (void *)(intptr_t)CMD_SAVE_AS, mainWindow,
                                    casFilter, 1, "basic.cas");
+            break;
+        case CMD_RESET:
+            ConfirmReset();
             break;
         case CMD_DUMP_RAM:
             SDL_ShowSaveFileDialog(DialogCallback, (void *)(intptr_t)CMD_DUMP_RAM, mainWindow,

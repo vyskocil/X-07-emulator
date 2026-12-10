@@ -15,6 +15,7 @@
 enum {
     CMD_OPEN = 1001,
     CMD_SAVE_AS,
+    CMD_RESET,
     CMD_DUMP_RAM,
     CMD_QUIT,
     CMD_TAPE_INSERT,

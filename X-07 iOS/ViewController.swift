@@ -750,6 +750,11 @@ final class X07SideMenu: UIViewController {
         let insertTape = UIButton(configuration: configuration)
         insertTape.addTarget(self, action: #selector(chooseFile), for: .touchUpInside)
 
+        var resetConfiguration = configuration
+        resetConfiguration.title = "Reset"
+        let reset = UIButton(configuration: resetConfiguration)
+        reset.addTarget(self, action: #selector(confirmReset), for: .touchUpInside)
+
         for label in [tapeLabel, programLabel] {
             label.font = .systemFont(ofSize: 14)
             label.textColor = UIColor(white: 0.8, alpha: 1)
@@ -757,12 +762,17 @@ final class X07SideMenu: UIViewController {
         }
         updateLabels()
 
-        let stack = UIStackView(arrangedSubviews: [title, insertTape, tapeLabel, programLabel])
+        let labels = UIStackView(arrangedSubviews: [tapeLabel, programLabel])
+        labels.axis = .vertical
+        labels.alignment = .leading
+        labels.spacing = 6
+
+        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, reset])
         stack.axis = .vertical
         stack.alignment = .leading
         stack.spacing = 16
         stack.setCustomSpacing(24, after: title)
-        stack.setCustomSpacing(6, after: tapeLabel)
+        stack.setCustomSpacing(32, after: labels)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -776,6 +786,19 @@ final class X07SideMenu: UIViewController {
         tapeLabel.text = tapeName.map { "Tape: \($0)" } ?? "No tape"
         programLabel.text = programName.map { "Program: \($0), loaded at 2000h" }
         programLabel.isHidden = programName == nil
+    }
+
+    /// Asks before resetting the X-07, which restarts from its ROM
+    @objc private func confirmReset() {
+        let alert = UIAlertController(title: "Reset the X-07?",
+                                      message: "The X-07 restarts from its ROM: the BASIC program in memory is erased.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Reset", style: .destructive) { [weak self] _ in
+            self?.emul?.reset()
+            self?.onDone?()
+        })
+        present(alert, animated: true)
     }
 
     /// The files are those of the Documents folder, which the Files app

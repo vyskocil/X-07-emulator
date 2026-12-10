@@ -2916,6 +2916,13 @@ void ReconfigureX07(int useX720) {
     X07.NSC800.isHalted = 0;
 }
 
+// Reset the X-07 from the menus: the emulation thread restarts it from the
+// ROM entry point, as after a change of its configuration
+void RestartX07(void) {
+    ReconfigureRequest = 1;
+    X07.NSC800.isHalted = 0;
+}
+
 // The cards: their RAM, and their ROM in the resources folder
 static const struct {
     uint16_t ramSize;
