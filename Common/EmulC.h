@@ -147,6 +147,10 @@ typedef struct _T6834 {
     uint8_t drawUDK;    // 1=UDK are displayed on the 4th LCD line
     uint8_t udkOn;
     uint8_t spOn;       // 1=Start program is ON
+    // Tone generator: the divider of F2/F3 is loaded into it when F4 is
+    // written with SETBC (bit 7), which restarts its phase
+    uint16_t buzzerDiv;   // loaded divider, 0 counts 4096
+    uint32_t buzzerPhase; // CPU cycle of its last tick
 } T6834;
 
 typedef struct _X720 {

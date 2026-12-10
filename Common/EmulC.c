@@ -32,8 +32,6 @@ void X07SleepMicroseconds(unsigned int us);
 
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
-static uint16_t buzzerDiv;
-static uint32_t buzzerPhase;
 static void syncBuzzer(void);
 static int buzzerRunning(void);
 
@@ -2066,8 +2064,8 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0xF4:
             syncBuzzer();
             if (Value & 0x80) {
-                buzzerDiv = (p->InF2 | p->InF3 << 8) & 0xfff;
-                buzzerPhase = X07.NSC800.Regs.Cycles;
+                p->buzzerDiv = (p->InF2 | p->InF3 << 8) & 0xfff;
+                p->buzzerPhase = X07.NSC800.Regs.Cycles;
             }
             p->InF4 = Value;
 
@@ -2347,20 +2345,21 @@ static int buzzerRunning(void) {
 }
 
 static uint32_t buzzerPeriod(void) {
-    return (uint32_t)((uint64_t)(buzzerDiv ? buzzerDiv : 4096) * X07_CPU_HZ / X07_BRG_HZ);
+    uint32_t div = X07.T6834.buzzerDiv ? X07.T6834.buzzerDiv : 4096;
+    return (uint32_t)((uint64_t)div * X07_CPU_HZ / X07_BRG_HZ);
 }
 
 // BGI is readable even when BIE or CPU interrupts are masked.
 static void syncBuzzer(void) {
     uint32_t now = X07.NSC800.Regs.Cycles;
     if (!buzzerRunning()) {
-        buzzerPhase = now;
+        X07.T6834.buzzerPhase = now;
         return;
     }
     uint32_t period = buzzerPeriod();
-    uint32_t elapsed = now - buzzerPhase;
+    uint32_t elapsed = now - X07.T6834.buzzerPhase;
     if (elapsed >= period) {
-        buzzerPhase = now - elapsed % period;
+        X07.T6834.buzzerPhase = now - elapsed % period;
         X07.T6834.OutF2 |= 4;
     }
 }
@@ -2449,7 +2448,7 @@ uint16_t LoopZ80(register Z80 *R){
         uint32_t elapsed = X07.NSC800.Regs.Cycles - BaudTickCycles;
         if (buzzerRunning()) {
             period = buzzerPeriod();
-            elapsed = R->Cycles - buzzerPhase;
+            elapsed = R->Cycles - p->buzzerPhase;
             if (p->OutF2 & 4) slice = 50;
         }
         uint32_t next = elapsed < period ? period - elapsed : 1;
@@ -2651,7 +2650,7 @@ void T6834LogOutputs(void) {
 void startOrUpdateSound(void) {
     T6834 *p=&X07.T6834;
     
-    uint16_t div = buzzerDiv;
+    uint16_t div = p->buzzerDiv;
     uint16_t freq = div == 0 ? 0 : X07_BRG_HZ / 2 / div;
     
     // The speaker follows in T6834Update()
@@ -2937,6 +2936,7 @@ int InitX07(const char *path){
 
 void ResetX07(void) {
     ResetZ80(&X07.NSC800.Regs);
+    // Also clears the divider and phase of the tone generator
     ResetT6834(&X07.T6834);
     // A tone or the bell that was playing stops with the X-07
     BelEndMs = 0;
