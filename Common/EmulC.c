@@ -2071,7 +2071,9 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             p->cmtMode = (Value & 0xc) == 8;
             p->tapeMotor = (Value & 0x0d) == 0x09 ? 1 : 0;  // Mode = 10b (tape mode), motor_rem = 1 (motor on)
             if (tapeMotor != p->tapeMotor) {
+#ifdef DEBUG_TAPE
                 printf("Tape motor %s\n", p->tapeMotor ? "on" : "off");
+#endif
                 // The tape keeps its position when the motor stops, so
                 // several programs can be saved or loaded one after another
                 if (p->tapeMotor) {
@@ -2437,7 +2439,9 @@ void T6834Update(void) {
     }
     
     if (p->soundOn && (p->InF4 & 0x0E) == 0) {
+#ifdef DEBUG_SOUND
         printf("Stop playing sound\n");
+#endif
         p->soundOn = 0;
         p->OutF0 &= ~0x20;
         p->OutF4 &= ~0x4e;  // generator not running
@@ -2612,7 +2616,9 @@ void startOrUpdateSound(void) {
     // The speaker follows in T6834Update()
     p->soundFreq = freq;
     if (!p->soundOn) {
+#ifdef DEBUG_SOUND
         printf("Start playing sound\n");
+#endif
         p->soundOn = 1;
         p->OutF4 |= 0x4e;
         p->OutF6 |= 0x80;
@@ -2654,7 +2660,9 @@ static int tapeReceiveByte(void) {
     
     if (data == EOF) {
         if (!TapeDeck.endReported) {
+#ifdef DEBUG_TAPE
             printf(TapeDeck.file ? "End of tape\n" : "No tape to read\n");
+#endif
             TapeDeck.endReported = 1;
         }
         return 0;
@@ -2677,7 +2685,9 @@ static void tapeSendByte(uint8_t data) {
         if (TapeDeck.file && TapeDeck.forWriting) {
             fputc(data, TapeDeck.file);
         } else if (!TapeDeck.endReported) {
+#ifdef DEBUG_TAPE
             printf("No blank tape to write to\n");
+#endif
             TapeDeck.endReported = 1;
         }
         pthread_mutex_unlock(&TapeLock);
@@ -2720,12 +2730,13 @@ int insertTape(const char *fileName, int forWriting) {
         TapeDeck.fileName = strdup(fileName);
     }
     pthread_mutex_unlock(&TapeLock);
-    
+#ifdef DEBUG_TAPE
     if (ok) {
         printf("Tape inserted for %s: %s\n", forWriting ? "writing" : "reading", fileName);
     } else {
         printf("Can't open tape %s\n", fileName);
     }
+#endif
     return ok ? 0 : 1;
 }
 
