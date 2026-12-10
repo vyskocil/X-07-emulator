@@ -1131,6 +1131,11 @@ static void T6834ScrollSet(void){
 #define BEL_DURATION_MS     100
 static uint64_t BelEndMs = 0;
 
+// Frequency of the tone generator heard on the speaker, 0 when it is silent.
+// Bit 1 of port F4 switches the speaker on: BEEP 0 and the silences of
+// the programs that play music keep the generator running with it off.
+static uint16_t SpeakerFreq = 0;
+
 static uint64_t monotonicMs(void) {
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);
@@ -1176,7 +1181,7 @@ static int x720FieldSync(void) {
 }
 
 static void T6834Bell(void) {
-    if (!X07.T6834.soundOn && PlaySoundCallback) {
+    if (!SpeakerFreq && PlaySoundCallback) {
         (*PlaySoundCallback)(BEL_FREQUENCY);
         BelEndMs = monotonicMs() + BEL_DURATION_MS;
     }
@@ -1186,9 +1191,32 @@ static void T6834Bell(void) {
 static void T6834BellUpdate(void) {
     if (BelEndMs && monotonicMs() >= BelEndMs) {
         BelEndMs = 0;
-        if (!X07.T6834.soundOn && StopSoundCallback) {
+        if (!SpeakerFreq && StopSoundCallback) {
             (*StopSoundCallback)();
         }
+    }
+}
+
+// Make the speaker play what the tone generator outputs. Called by
+// T6834Update(), after the ports F2, F3 and F4 have all been written: a
+// program sets the new divider before it switches the speaker off, so the
+// tone of a silence must not be heard in between.
+static void T6834SpeakerUpdate(void) {
+    T6834 *p = &X07.T6834;
+    uint16_t freq = p->soundOn && (p->InF4 & 0x02) ? p->soundFreq : 0;
+
+    if (freq == SpeakerFreq) {
+        return;
+    }
+    SpeakerFreq = freq;
+    if (freq) {
+        // The tone replaces the bell
+        BelEndMs = 0;
+        if (PlaySoundCallback) {
+            (*PlaySoundCallback)(freq);
+        }
+    } else if (StopSoundCallback) {
+        (*StopSoundCallback)();
     }
 }
 
@@ -2057,7 +2085,9 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 }
             }
             
-            if ((Value & 0x0E) == 0x0E) {
+            // Mode 11b runs the tone generator, also with the speaker off
+            // (bit 1): BEEP 0 is a rest that lasts as long as a note
+            if ((Value & 0x0C) == 0x0C) {
                 startOrUpdateSound();
             }
             
@@ -2412,9 +2442,10 @@ void T6834Update(void) {
         p->OutF0 &= ~0x20;
         p->OutF4 &= ~0x4e;  // generator not running
         p->OutF6 &= ~0x80;
-        (*StopSoundCallback)();
+        T6834SpeakerUpdate();
         return;
     }
+    T6834SpeakerUpdate();
 
     if (X07.NSC800.IntVect != INT_NONE) {
         return;
@@ -2578,18 +2609,11 @@ void startOrUpdateSound(void) {
     uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
     uint16_t freq = div == 0 ? 0 : X07_BRG_HZ / 2 / div;
     
-    if (p->soundOn) {
-        // If sound is already playing and a new frequency is set, update it
-        if (freq != p->soundFreq) {
-            p->soundFreq = freq;
-            (*PlaySoundCallback)(p->soundFreq);
-        }
-        
-    } else {
+    // The speaker follows in T6834Update()
+    p->soundFreq = freq;
+    if (!p->soundOn) {
         printf("Start playing sound\n");
-        p->soundFreq = freq;
         p->soundOn = 1;
-        (*PlaySoundCallback)(p->soundFreq);
         p->OutF4 |= 0x4e;
         p->OutF6 |= 0x80;
         p->OutF0 |= 0x20;
@@ -2864,6 +2888,7 @@ void ResetX07(void) {
     ResetT6834(&X07.T6834);
     // A tone or the bell that was playing stops with the X-07
     BelEndMs = 0;
+    SpeakerFreq = 0;
     if (StopSoundCallback) {
         (*StopSoundCallback)();
     }
