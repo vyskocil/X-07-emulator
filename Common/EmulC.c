@@ -1917,6 +1917,36 @@ uint8_t RdZ80(register uint16_t addr){
 /** Z80 emulation calls these functions to read/write from  **/
 /** I/O ports. There can be 65536 I/O ports, but only first **/
 /** 256 are usually used                                    **/
+
+// The T6834 is a slow sub-CPU: after each byte the CPU sends it, it clears
+// the bit 1 of port F2 (ready to receive) until it has dealt with the byte.
+// The ROM and the programs wait for this bit before each byte, so that the
+// graphics take as long as on a real X-07. 1000 PSET(10,10) in BASIC take
+// 10.5 s on a real X-07 (3 s without the PSET) and took 9 s when the T6834
+// was never busy: the 3 bytes of a PSET take 1.5 ms more. With 500 us per
+// byte, they take 10.2 s (part of the busy time overlaps the work of the ROM
+// between two bytes).
+#define T6834_BYTE_US       500UL
+#define T6834_BYTE_CYCLES   ((uint32_t)(T6834_BYTE_US * X07_CPU_HZ / 1000000UL))
+static int t6834Busy;
+static uint32_t t6834BusyStart;
+
+static void T6834StartBusy(void) {
+    X07.T6834.OutF2 &= ~0x02;
+    t6834Busy = 1;
+    t6834BusyStart = X07.NSC800.Regs.Cycles;
+}
+
+static void T6834UpdateBusy(void) {
+    // The cycle counter restarts with the CPU: a counter below the start
+    // of the busy time also ends it
+    uint32_t elapsed = X07.NSC800.Regs.Cycles - t6834BusyStart;
+    if (t6834Busy && (elapsed >= T6834_BYTE_CYCLES || elapsed > 0x80000000UL)) {
+        t6834Busy = 0;
+        X07.T6834.OutF2 |= 0x02;
+    }
+}
+
 void OutZ80(register uint16_t Port,register uint8_t Value){
     static uint8_t prev90 = 0;
     
@@ -2039,6 +2069,7 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                     DebugStr = strdup(debug);
                 }
                 DebugBuffer[0] = 0;
+                T6834StartBusy();
             }
             
             // The CPU has read the byte received by the UART (port 0xF7)
@@ -2190,6 +2221,7 @@ uint8_t InZ80(register uint16_t Port){
                 p->Reset = 0;
                 p->OutF2 = 0x2; // T6834 is ready
             }
+            T6834UpdateBusy();
             retval = p->OutF2;
             break;
         case 0xF3:
