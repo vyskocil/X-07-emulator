@@ -2862,6 +2862,11 @@ int InitX07(const char *path){
 void ResetX07(void) {
     ResetZ80(&X07.NSC800.Regs);
     ResetT6834(&X07.T6834);
+    // A tone or the bell that was playing stops with the X-07
+    BelEndMs = 0;
+    if (StopSoundCallback) {
+        (*StopSoundCallback)();
+    }
     // ROM entry point
     X07.NSC800.Regs.PC.W = 0xC3C3;
     // Check interrupts at the end of every slice
