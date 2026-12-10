@@ -32,6 +32,10 @@ void X07SleepMicroseconds(unsigned int us);
 
 // State of the emulator (RAM, CPU registers, ...)
 static X07State X07;
+static uint16_t buzzerDiv;
+static uint32_t buzzerPhase;
+static void syncBuzzer(void);
+static int buzzerRunning(void);
 
 // Set by ResumeFromSleep() when the ON key powers the CPU on again,
 // handled by the emulation thread in LoopZ80()
@@ -2055,17 +2059,16 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             break;
         case 0xF2:
             p->InF2=Value;
-            if (p->soundOn) {
-                startOrUpdateSound();
-            }
             break;
         case 0xF3:
             p->InF3=Value;
-            if (p->soundOn) {
-                startOrUpdateSound();
-            }
             break;
         case 0xF4:
+            syncBuzzer();
+            if (Value & 0x80) {
+                buzzerDiv = (p->InF2 | p->InF3 << 8) & 0xfff;
+                buzzerPhase = X07.NSC800.Regs.Cycles;
+            }
             p->InF4 = Value;
 
             p->cmtMode = (Value & 0xc) == 8;
@@ -2095,6 +2098,8 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             break;
         case 0xF5:
+            syncBuzzer();
+            if (Value & 0x10) p->OutF2 &= ~0x04;
             p->InF5=Value;
             
             // The CPU has read the byte sent by the T6834 with RST A: the
@@ -2271,6 +2276,7 @@ uint8_t InZ80(register uint16_t Port){
                 p->OutF2 = 0x2; // T6834 is ready
             }
             T6834UpdateBusy();
+            syncBuzzer();
             retval = p->OutF2;
             break;
         case 0xF3:
@@ -2335,6 +2341,30 @@ static uint32_t baudPeriodCycles(void) {
 
 // CPU cycle counter at the last RST B raised by the baud rate generator
 static uint32_t BaudTickCycles = 0;
+
+static int buzzerRunning(void) {
+    return (X07.T6834.InF4 & 0x4c) == 0x4c;
+}
+
+static uint32_t buzzerPeriod(void) {
+    return (uint32_t)((uint64_t)(buzzerDiv ? buzzerDiv : 4096) * X07_CPU_HZ / X07_BRG_HZ);
+}
+
+// BGI is readable even when BIE or CPU interrupts are masked.
+static void syncBuzzer(void) {
+    uint32_t now = X07.NSC800.Regs.Cycles;
+    if (!buzzerRunning()) {
+        buzzerPhase = now;
+        return;
+    }
+    uint32_t period = buzzerPeriod();
+    uint32_t elapsed = now - buzzerPhase;
+    if (elapsed >= period) {
+        buzzerPhase = now - elapsed % period;
+        X07.T6834.OutF2 |= 4;
+    }
+}
+
 
 /** LoopZ80() **/
 /** Z80 emulation calls this function periodically to check **/
@@ -2407,10 +2437,21 @@ uint16_t LoopZ80(register Z80 *R){
     
     // The baud rate generator can tick faster than the slices: the next
     // slice ends at its next tick
+    syncBuzzer();
+    if (buzzerRunning() && (p->InF0 & 0x20) && (p->OutF2 & 4)
+        && IntVect == INT_NONE && X07.NSC800.IntVect == INT_NONE
+        && (R->IFF & 1) && (R->ICR & 4)) {
+        IntVect = NSC800_RSTB;
+    }
     uint32_t slice = X07_SLICE_CYCLES;
     if (p->InF0 & 0x20) {
         uint32_t period = baudPeriodCycles();
         uint32_t elapsed = X07.NSC800.Regs.Cycles - BaudTickCycles;
+        if (buzzerRunning()) {
+            period = buzzerPeriod();
+            elapsed = R->Cycles - buzzerPhase;
+            if (p->OutF2 & 4) slice = 50;
+        }
         uint32_t next = elapsed < period ? period - elapsed : 1;
         if (next < slice) {
             slice = next < 50 ? 50 : next;
@@ -2523,7 +2564,7 @@ rstb:
     // F0 & 0x20 = 0x20 -> BIE=1, baud generator is allowed to generated RST B
     // interrupts, at each of its ticks. A tick that comes while another
     // interrupt is pending is delayed, not lost.
-    if (p->InF0 & 0x20) {
+    if (!buzzerRunning() && (p->InF0 & 0x20)) {
         uint32_t period = baudPeriodCycles();
         uint32_t elapsed = X07.NSC800.Regs.Cycles - BaudTickCycles;
         if (elapsed >= period) {
@@ -2610,7 +2651,7 @@ void T6834LogOutputs(void) {
 void startOrUpdateSound(void) {
     T6834 *p=&X07.T6834;
     
-    uint16_t div = (p->InF2 | p->InF3 << 8) & 0x0fff;
+    uint16_t div = buzzerDiv;
     uint16_t freq = div == 0 ? 0 : X07_BRG_HZ / 2 / div;
     
     // The speaker follows in T6834Update()
