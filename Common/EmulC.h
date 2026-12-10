@@ -17,6 +17,7 @@ extern "C"
 #ifndef X07_NO_DEBUG_IO
 #define DEBUG_IO 1
 #endif
+//#define DEBUG_T6834 1
 //#define DEBUG_X720 1
 //#define DEBUG_X720_VRAM 1
 //#define DEBUG_X720_FULL_VRAM 1
@@ -232,8 +233,10 @@ void RestoreRam(const uint8_t *data, size_t len);
 void T6834Update(void);
 void T6834Read(void);
 uint16_t T6834DataRead(void);
-char *T6834DataSend(void);
+int T6834DataSend(void);
+#ifdef DEBUG_T6834
 void T6834LogOutputs(void);
+#endif
 
 // Cassette (K7): forWriting=1 creates a blank tape, 0 inserts a tape to read
 int insertTape(const char *fileName, int forWriting);

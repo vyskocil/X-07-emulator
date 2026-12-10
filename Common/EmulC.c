@@ -512,7 +512,15 @@ static uint16_t UDK[] = {(T6834UDK1-T6834_RAMSTART), (T6834UDK2-T6834_RAMSTART),
     
 char *rscPath = NULL;
 
+// Log of the T6834 commands, compiled with DEBUG_T6834: each command the
+// T6834 executes writes a line, given to the OUT callback
+#ifdef DEBUG_T6834
 static char DebugBuffer[100];
+#define T6834_LOG(...) snprintf(DebugBuffer, sizeof(DebugBuffer), __VA_ARGS__)
+#else
+// Never run, but the arguments stay checked and used
+#define T6834_LOG(...) do { if (0) printf(__VA_ARGS__); } while (0)
+#endif
 
  
 // Callbacks to C++
@@ -849,13 +857,13 @@ void UDKInit(uint8_t *Mem){
 //
 static void T6834Default(void){
 	T6834 *p=&X07.T6834;
-	sprintf(DebugBuffer, "T6834 Command : TODO: %s (0x%02X with %d args)\n",
+	T6834_LOG("T6834 Command : TODO: %s (0x%02X with %d args)\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], p->NbInputs - 1);
 }
 
 static void T6834Dummy(void) {
     T6834 *p=&X07.T6834;
-    sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n",
+    T6834_LOG("T6834 Command : %s (%02X)\n",
             T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
@@ -869,10 +877,10 @@ static void T6834Locate(void){
 	p->CursorY = y;
 	(*UpdateLcdCallback)();
 	if(p->BufIn[3]>31 && p->BufIn[3]<127){
-		sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> '%c'\n",
+		T6834_LOG("T6834 Command : %s (%d,%d) -> '%c'\n",
 				T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
 	} else {
-		sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> Chr(%d)\n", 
+		T6834_LOG("T6834 Command : %s (%d,%d) -> Chr(%d)\n", 
 				T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
 	}
 }
@@ -895,7 +903,7 @@ static void T6834Home(void){
 	HideCursor();
 	p->CursorX = 0;
 	p->CursorY = 0;
-	sprintf(DebugBuffer, "T6834 Command : %s\n",
+	T6834_LOG("T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -923,7 +931,7 @@ static void T6834LocateClose(void){
 	if (p->CursorX > 19) {
 		p->CursorX = 19;
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s -> (%d,%d)\n",
+	T6834_LOG("T6834 Command : %s -> (%d,%d)\n",
 			T6834Ops[p->BufIn[0]].descr, p->CursorX, p->CursorY);
 }
 
@@ -945,7 +953,7 @@ static void T6834WriteChar(void){
 		p->CursorX = 0;
 		p->CursorY = (p->CursorY + 1) % 4;
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s\n",
+	T6834_LOG("T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -962,7 +970,7 @@ static void T6834ReadChar(void){
 	} else {
 		SaveChr(p->BufOut, p->CursorX, p->CursorY);
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s\n",
+	T6834_LOG("T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1005,7 +1013,7 @@ static void ScanLine(int x, int y, int step){
 static void T6834ScanRight(void){
 	T6834 *p=&X07.T6834;
 	ScanLine(p->BufIn[1], p->BufIn[2], 1);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
+	T6834_LOG("T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0], p->BufOut[1]);
 }
 
@@ -1015,21 +1023,21 @@ static void T6834ScanRight(void){
 static void T6834ScanLeft(void){
 	T6834 *p=&X07.T6834;
 	ScanLine(p->BufIn[1] - 1, p->BufIn[2], -1);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
+	T6834_LOG("T6834 Command : %s (%d,%d) -> %d dots, %02X\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0], p->BufOut[1]);
 }
 
 static void T6834LcdOn(void){
 	T6834 *p=&X07.T6834;
 	(*LcdOnCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+	T6834_LOG("T6834 Command : %s (%02X)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
 static void T6834LcdOff(void){
 	T6834 *p=&X07.T6834;
 	(*LcdOffCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+	T6834_LOG("T6834 Command : %s (%02X)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
@@ -1049,7 +1057,7 @@ static void T6834OnState(void){
 		LcdOnAtNextChr = 1;
 	}
     p->BufOut[0] = value;
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X) -> %02X\n",
+	T6834_LOG("T6834 Command : %s (%02X) -> %02X\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0], value);
 }
 
@@ -1061,7 +1069,7 @@ static void T6834OffRequest(void){
 	T6834Poke(T6834CURSORONOFF, 0);
 	p->CursorBlinkCpt = 0;
 	(*LcdOffCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+	T6834_LOG("T6834 Command : %s (%02X)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
@@ -1072,7 +1080,7 @@ static void T6834RequestSleep(void){
 	T6834Poke(T6834CURSORONOFF, 0);
 	p->CursorBlinkCpt = 0;
 	(*LcdOffCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+	T6834_LOG("T6834 Command : %s (%02X)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
@@ -1089,7 +1097,7 @@ static void T6834RamRead(void){
         value = T6834Peek(address);
     }
 	p->BufOut[0] = value;
-	sprintf(DebugBuffer, "T6834 Command : %s @ %04X -> %02X\n", 
+	T6834_LOG("T6834 Command : %s @ %04X -> %02X\n", 
 			T6834Ops[p->BufIn[0]].descr, address, value);
 }
 
@@ -1105,7 +1113,7 @@ static void T6834RamWrite(void){
         (*DrawByteCallback)(x, y, value);
         (*UpdateLcdCallback)();
     }
-	sprintf(DebugBuffer, "T6834 Command : %s @ %04X <- %02X\n",
+	T6834_LOG("T6834 Command : %s @ %04X <- %02X\n",
 			T6834Ops[p->BufIn[0]].descr, address, value);
 }
 
@@ -1113,7 +1121,7 @@ static void T6834ScrollSet(void){
 	T6834 *p=&X07.T6834;
 	T6834Poke(T6834SCROLLSTART, p->BufIn[1]);
 	T6834Poke(T6834SCROLLEND, p->BufIn[2]);
-	sprintf(DebugBuffer, "T6834 Command : %s l1=%d l2=%d\n", 
+	T6834_LOG("T6834 Command : %s l1=%d l2=%d\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
 }
 
@@ -1172,7 +1180,7 @@ static void T6834Bell(void) {
         (*PlaySoundCallback)(BEL_FREQUENCY);
         BelEndMs = monotonicMs() + BEL_DURATION_MS;
     }
-    sprintf(DebugBuffer, "T6834 Command : Bell\n");
+    T6834_LOG("T6834 Command : Bell\n");
 }
 
 static void T6834BellUpdate(void) {
@@ -1188,14 +1196,14 @@ static void T6834ScrollExet(void){
 	T6834 *p=&X07.T6834;
 	(*ScrollExetCallback)(T6834Peek(T6834SCROLLSTART), 
 						  T6834Peek(T6834SCROLLEND));
-	sprintf(DebugBuffer, "T6834 Command : %s (%02X)\n", 
+	T6834_LOG("T6834 Command : %s (%02X)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[0]);
 }
 
 static void T6834LineClear(void){
 	T6834 *p=&X07.T6834;
 	(*LineClearCallback)(p->BufIn[1]);
-	sprintf(DebugBuffer, "T6834 Command : %s line %d\n",
+	T6834_LOG("T6834 Command : %s line %d\n",
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1]);
 }
 
@@ -1204,7 +1212,7 @@ static void T6834Cls(void){
     for(int i=0;i<4;i++){
         (*LineClearCallback)(i);
     }
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1212,7 +1220,7 @@ static void T6834Cls(void){
 static void T6834Point(void){
 	T6834 *p=&X07.T6834;
 	p->BufOut[0] = (*PointCallback)(p->BufIn[1], p->BufIn[2]);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d) -> %d\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d) -> %d\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufOut[0]);
 }
 
@@ -1220,7 +1228,7 @@ static void T6834Pset(void){
 	T6834 *p=&X07.T6834;
 	(*PsetCallback)(p->BufIn[1], p->BufIn[2]);
 	(*UpdateLcdCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
 }
 
@@ -1228,7 +1236,7 @@ static void T6834Preset(void){
 	T6834 *p=&X07.T6834;
 	(*PresetCallback)(p->BufIn[1], p->BufIn[2]);
 	(*UpdateLcdCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
 }
 
@@ -1236,7 +1244,7 @@ static void T6834Line(void){
 	T6834 *p=&X07.T6834;
 	(*LineCallback)(p->BufIn[1], p->BufIn[2], p->BufIn[3], p->BufIn[4], 1);
 	(*UpdateLcdCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)-(%d,%d)\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d)-(%d,%d)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], 
 			p->BufIn[3], p->BufIn[4]);
 }
@@ -1245,7 +1253,7 @@ static void T6834Circle(void){
 	T6834 *p=&X07.T6834;
 	(*CircleCallback)(p->BufIn[1], p->BufIn[2], p->BufIn[3]);
 	(*UpdateLcdCallback)();
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)-%d\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d)-%d\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2], p->BufIn[3]);
 }
 
@@ -1256,7 +1264,7 @@ static void T6834Peor(void){
 		(*PresetCallback)(p->BufIn[1], p->BufIn[2]);
 	else	
 		(*PsetCallback)(p->BufIn[1], p->BufIn[2]);
-	sprintf(DebugBuffer, "T6834 Command : %s (%d,%d)\n", 
+	T6834_LOG("T6834 Command : %s (%d,%d)\n", 
 			T6834Ops[p->BufIn[0]].descr, p->BufIn[1], p->BufIn[2]);
 }
 
@@ -1265,7 +1273,7 @@ static void T6834CursorOn(void){
 	T6834Poke(T6834CURSORONOFF, 1);
 	p->CursorBlinkCpt = 0;
 	DrawCursor(p->CursorX, p->CursorY, 1);
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1274,7 +1282,7 @@ static void T6834CursorOff(void){
 	T6834Poke(T6834CURSORONOFF, 0);
 	p->CursorBlinkCpt = 0;
 	DrawCursor(p->CursorX, p->CursorY, 0);
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1289,14 +1297,14 @@ static void T6834ReadUDC(void){
 	else if (c16>=0xE0 && c16<=0xFF){
 		ptrChr = &p->Mem[T6834UDC2+8*(c-0xE0)-T6834_RAMSTART];
 	} else {
-		sprintf(DebugBuffer, "Warning T6834 Command : %s out of range\n", 
+		T6834_LOG("Warning T6834 Command : %s out of range\n", 
 				T6834Ops[p->BufIn[0]].descr);
 		return;
 	}
 	for(i=0; i<8; i++){
 		p->BufOut[i] = *(ptrChr+i);
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1311,14 +1319,14 @@ static void T6834WriteUDC(void){
 	else if (c16>=0xE0 && c16<=0xFF){
 		ptrChr = &p->Mem[T6834UDC2+8*(c-0xE0)-T6834_RAMSTART];
 	} else {
-		sprintf(DebugBuffer, "Warning T6834 Command : %s out of range\n", 
+		T6834_LOG("Warning T6834 Command : %s out of range\n", 
 				T6834Ops[p->BufIn[0]].descr);
 		return;
 	}
 	for(i=0; i<8; i++){
 		*(ptrChr+i) = p->BufIn[i+2];
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1331,7 +1339,7 @@ static void T6834UDCInit(void){
 			T6834Poke((uint16_t)(T6834UDC2+i*8+j), Fonts[i+0xE0][j]);
 		}
 	}
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1344,7 +1352,7 @@ static void T6834LineBitRead(void){
     for(int i=0;i<120;i++){
         p->BufOut[i] = T6834Peek(T6834_VRAMSTART+line*120+i);
     }
-    sprintf(DebugBuffer, "T6834 Command : %s line %d\n",
+    T6834_LOG("T6834 Command : %s line %d\n",
             T6834Ops[p->BufIn[0]].descr, line);
 }
 
@@ -1370,7 +1378,7 @@ static void T6834TimeCall(void){
 	p->BufOut[5] = tm->tm_hour;
 	p->BufOut[6] = tm->tm_min;
 	p->BufOut[7] = tm->tm_sec;
-	sprintf(DebugBuffer, "T6834 Command : %s\n",
+	T6834_LOG("T6834 Command : %s\n",
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1386,7 +1394,7 @@ static void T6834TimeSet(void){
     p->TmpTime.tm_mon = p->BufIn[6] - 1;
     p->TmpTime.tm_year = p->BufIn[7] + p->BufIn[8]*256;
     
-	sprintf(DebugBuffer, "T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n",
+	T6834_LOG("T6834 Command : %s %02d/%02d/%04d %02d:%02d:%02d\n",
 			T6834Ops[p->BufIn[0]].descr, p->TmpTime.tm_mday, p->TmpTime.tm_mon + 1, p->TmpTime.tm_year,
             p->TmpTime.tm_hour, p->TmpTime.tm_min, p->TmpTime.tm_sec);
 }
@@ -1428,7 +1436,7 @@ static void T6834TimeCheck(void){
     }
 
     p->BufOut[0] = ret;
-    sprintf(DebugBuffer, "T6834 Command : %s -> %d\n",
+    T6834_LOG("T6834 Command : %s -> %d\n",
             T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
 }
 
@@ -1438,7 +1446,7 @@ static void T6834TimeCheck(void){
 static void T6834DayOfWeek(void){
     T6834 *p=&X07.T6834;
     // Done in T6834TimeCall
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1456,7 +1464,7 @@ static void T6834UDKWrite(void){
     if (p->drawUDK){
         DrawUDK();
     }
-	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
+	T6834_LOG("T6834 Command : %s (%d) = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, k, &p->BufIn[2]);
 }
 
@@ -1472,7 +1480,7 @@ static void T6834UDKRead(void){
 		p->BufOut[i]=T6834Peek((uint16_t)(base+0x2A*k+i));
 	} while(p->BufOut[i++]);
     p->BufOut[i] = '\0';
-	sprintf(DebugBuffer, "T6834 Command : %s (%d) = \"%s\"\n",
+	T6834_LOG("T6834 Command : %s (%d) = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, k, &p->BufOut[0]);
 }
 
@@ -1482,7 +1490,7 @@ static void T6834SPWrite(void){
 	do {
 		T6834Poke((uint16_t)(T6834SPBUF+i-1), p->BufIn[i]);
 	} while(p->BufIn[i++]);
-	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n", 
+	T6834_LOG("T6834 Command : %s = \"%s\"\n", 
 			T6834Ops[p->BufIn[0]].descr, &p->BufIn[1]);
 }
 
@@ -1493,7 +1501,7 @@ static void T6834SPRead(void){
 		p->BufOut[i]=T6834Peek((uint16_t)(T6834SPBUF+i));
 	} while(p->BufOut[i++]);
     p->BufOut[i] = '\0';
-	sprintf(DebugBuffer, "T6834 Command : %s = \"%s\"\n",
+	T6834_LOG("T6834 Command : %s = \"%s\"\n",
 			T6834Ops[p->BufIn[0]].descr, &p->BufOut[0]);
 }
 
@@ -1501,7 +1509,7 @@ static void T6834UDKInit(void){
 	T6834 *p=&X07.T6834;
 	uint8_t *Mem=p->Mem;
 	UDKInit(Mem);
-	sprintf(DebugBuffer, "T6834 Command : %s\n", 
+	T6834_LOG("T6834 Command : %s\n", 
 			T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1520,7 +1528,7 @@ static void T6834Stick(void){
     T6834 *p=&X07.T6834;
     p->BufOut[0] = stickKeyValue;
     T6834ClearKeyBuf();
-    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+    T6834_LOG("T6834 Command : %s -> %2x\n",
             T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
 }
 
@@ -1533,7 +1541,7 @@ static void T6834Strig(void){
     T6834 *p=&X07.T6834;
     p->BufOut[0] = strigKeyValue;
     T6834ClearKeyBuf();
-    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+    T6834_LOG("T6834 Command : %s -> %2x\n",
             T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
 }
 
@@ -1546,14 +1554,14 @@ static void T6834Strig1(void){
     T6834 *p=&X07.T6834;
     p->BufOut[0] = strig1KeyValue;
     T6834ClearKeyBuf();
-    sprintf(DebugBuffer, "T6834 Command : %s -> %2x\n",
+    T6834_LOG("T6834 Command : %s -> %2x\n",
             T6834Ops[p->BufIn[0]].descr, p->BufOut[0]);
 }
 
 static void T6834KeyBufferClear(void){
     T6834 *p=&X07.T6834;
     T6834ClearKeyBuf();
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1563,7 +1571,7 @@ static void T6834KeyBufferClear(void){
 static void T6834RepeatKeyOn(void){
     T6834 *p=&X07.T6834;
     p->repeatKeys = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1573,7 +1581,7 @@ static void T6834RepeatKeyOn(void){
 static void T6834RepeatKeyOff(void){
     T6834 *p=&X07.T6834;
     p->repeatKeys = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1583,7 +1591,7 @@ static void T6834RepeatKeyOff(void){
 static void T6834LockKeys(void) {
     T6834 *p=&X07.T6834;
     p->lockKeys = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1593,7 +1601,7 @@ static void T6834LockKeys(void) {
 static void T6834UnlockKeys(void) {
     T6834 *p=&X07.T6834;
     p->lockKeys = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1676,7 +1684,7 @@ static void T6834TestKey(void) {
         }
     }
     p->BufOut[0] = pressed;
-    sprintf(DebugBuffer, "T6834 Command : %s(%04X) -> %02X\n",
+    T6834_LOG("T6834 Command : %s(%04X) -> %02X\n",
             T6834Ops[p->BufIn[0]].descr, lines, p->BufOut[0]);
 }
 
@@ -1690,7 +1698,7 @@ static void T6834TestChr(void) {
     int chr = p->BufIn[1];
     p->BufOut[0] = (*TestKeyCallback)(chr) ? 0x00: 0xFF;
     T6834ClearKeyBuf();
-    sprintf(DebugBuffer, "T6834 Command : %s('%c') -> %02X\n",
+    T6834_LOG("T6834 Command : %s('%c') -> %02X\n",
             T6834Ops[p->BufIn[0]].descr, chr, p->BufOut[0]);
 }
 
@@ -1700,7 +1708,7 @@ static void T6834TestChr(void) {
 static void T6834ClickOff(void) {
     T6834 *p=&X07.T6834;
     p->clickOn = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1710,7 +1718,7 @@ static void T6834ClickOff(void) {
 static void T6834ClickOn(void) {
     T6834 *p=&X07.T6834;
     p->clickOn = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1723,7 +1731,7 @@ static void T6834ShowUDK(void) {
         DrawUDK();
     }
     p->drawUDK = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1736,7 +1744,7 @@ static void T6834HideUDK(void) {
         ClearUDK();
     }
     p->drawUDK = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1747,7 +1755,7 @@ static void T6834HideUDK(void) {
 static void T6834UDKOn(void) {
     T6834 *p=&X07.T6834;
     p->udkOn = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1757,7 +1765,7 @@ static void T6834UDKOn(void) {
 static void T6834UDKOff(void) {
     T6834 *p=&X07.T6834;
     p->udkOn = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1767,7 +1775,7 @@ static void T6834UDKOff(void) {
 static void T6834SpOn(void) {
     T6834 *p=&X07.T6834;
     p->spOn = 1;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1777,7 +1785,7 @@ static void T6834SpOn(void) {
 static void T6834SpOff(void) {
     T6834 *p=&X07.T6834;
     p->spOn = 0;
-    sprintf(DebugBuffer, "T6834 Command : %s\n",
+    T6834_LOG("T6834 Command : %s\n",
             T6834Ops[p->BufIn[0]].descr);
 }
 
@@ -1951,7 +1959,9 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     static uint8_t prev90 = 0;
     
     T6834 *p=&X07.T6834;
+#ifdef DEBUG_T6834
     char *DebugStr = NULL;
+#endif
     uint8_t tapeMotor = p->tapeMotor;
 #ifdef DEBUG_IO
     if (!(Port == 0xf0 && Value & 0x40)) {
@@ -2063,12 +2073,15 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
             
             // The CPU is sending data to the T6834 through the 0xF1 port
             if (Value & 0x02) {
-                // NULL when the byte is not a valid command: it is ignored
-                char *debug = T6834DataSend();
-                if (debug) {
-                    DebugStr = strdup(debug);
+                // 0 when the byte is not a valid command: it is ignored
+#ifdef DEBUG_T6834
+                if (T6834DataSend()) {
+                    DebugStr = strdup(DebugBuffer);
                 }
                 DebugBuffer[0] = 0;
+#else
+                T6834DataSend();
+#endif
                 T6834StartBusy();
             }
             
@@ -2097,14 +2110,20 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     
     // The debug string is only valid during the call
     if (OutZ80Callback) {
+#ifdef DEBUG_T6834
         (*OutZ80Callback)(Port, Value, DebugStr, OutZ80CbData);
+#else
+        (*OutZ80Callback)(Port, Value, NULL, OutZ80CbData);
+#endif
     }
+#ifdef DEBUG_T6834
     free(DebugStr);
+#endif
 }
 
 // Send a command and its arguments to the T6834
-// Return a debug string
-char *T6834DataSend(void) {
+// Return 0 if the byte is not a valid command (it is ignored)
+int T6834DataSend(void) {
     T6834 *p=&X07.T6834;
     uint32_t opcode;
 
@@ -2116,7 +2135,7 @@ char *T6834DataSend(void) {
         // 07 alone, which must not be taken for Scroll Set (07 l1 l2).
         if (opcode == 0x07 && !(p->InF0 & 0x80)) {
             T6834Bell();
-            return DebugBuffer;
+            return 1;
         }
         // Valid T6834 commands have opcode >=0 et <0x47
         if(opcode<0x47) {
@@ -2127,7 +2146,7 @@ char *T6834DataSend(void) {
             p->BufOutPtr = 0;
         } else {
             printf("T6834: invalid command %02X ignored\n", p->InF1);
-            return NULL;
+            return 0;
         }
         
     } else {
@@ -2151,7 +2170,7 @@ char *T6834DataSend(void) {
         p->BufInPtr = 0;
     }
     
-    return DebugBuffer;
+    return 1;
 }
     
 uint8_t InZ80(register uint16_t Port){
@@ -2503,9 +2522,11 @@ uint16_t T6834DataRead(void) {
         p->OutF1 = p->BufOut[p->BufOutPtr++];
         p->OutF2 |= 0x01;
         
+#ifdef DEBUG_T6834
         if (p->NbOutputs != -1 && p->BufOutPtr == p->NbOutputs) {
             T6834LogOutputs();
         }
+#endif
         return NSC800_RSTA;
         
     } else if (p->NbOutputs == -1 && p->BufOut[p->BufOutPtr] == 0) {
@@ -2513,7 +2534,9 @@ uint16_t T6834DataRead(void) {
         p->OutF1 = p->BufOut[p->BufOutPtr];
         p->OutF2 |= 0x01;
         
+#ifdef DEBUG_T6834
         T6834LogOutputs();
+#endif
         
         p->BufOutPtr = p->NbOutputs = 0;
         return NSC800_RSTA;
@@ -2524,6 +2547,8 @@ uint16_t T6834DataRead(void) {
     }
 }
     
+#ifdef DEBUG_T6834
+// Log the reply of a T6834 command
 void T6834LogOutputs(void) {
     T6834 *p=&X07.T6834;
     
@@ -2547,6 +2572,7 @@ void T6834LogOutputs(void) {
         printf("\n");
     }
 }
+#endif
 
 void startOrUpdateSound(void) {
     T6834 *p=&X07.T6834;
