@@ -27,6 +27,9 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
         didSet { layoutSideMenu() }
     }
     private var menuWidth: CGFloat { view.bounds.width * 0.8 }
+    /// Number of slides of the menu under way: while it slides, it stays
+    /// visible even when it closes
+    private var menuSlides = 0
     private weak var edgePan: UIPanGestureRecognizer?
     /// Width of the left edge where the swipe that opens the menu starts
     private let edgeWidth: CGFloat = 24
@@ -192,17 +195,24 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
         let width = menuWidth
         sideMenu.view.frame = CGRect(x: -width + width * menuOpening, y: 0,
                                      width: width, height: view.bounds.height)
-        sideMenu.view.isHidden = menuOpening == 0
+        let hidden = menuOpening == 0 && menuSlides == 0
+        sideMenu.view.isHidden = hidden
         dimmingView.frame = view.bounds
         dimmingView.alpha = 0.4 * menuOpening
-        dimmingView.isHidden = menuOpening == 0
+        dimmingView.isHidden = hidden
     }
 
     /// The menu follows the finger, then opens or closes when it is released
+    /// isHidden is not animated: the menu and the dimmed view are hidden at
+    /// the end of the slide, otherwise they would vanish as it starts
     private func setSideMenu(open: Bool) {
-        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut) {
+        menuSlides += 1
+        UIView.animate(withDuration: 0.25, delay: 0, options: .curveEaseOut, animations: {
             self.menuOpening = open ? 1 : 0
-        }
+        }, completion: { _ in
+            self.menuSlides -= 1
+            self.layoutSideMenu()
+        })
     }
 
     @objc private func closeSideMenu() {
