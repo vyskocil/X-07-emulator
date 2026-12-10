@@ -2181,7 +2181,6 @@ uint8_t InZ80(register uint16_t Port){
     int x720Port = Port >= 0x80 && Port <= 0x90;
     
     switch(x720Port && !X07.X720.useX720 ? 0xFFFF : Port) {
-#if !TARGET_OS_IPHONE
         // X-720
         case 0x80:
             retval = font8x12[X07.X720.port80 - 0x20][0];
@@ -2223,7 +2222,6 @@ uint8_t InZ80(register uint16_t Port){
         case 0x90:
             retval = (p->Out90 & 0x7F) | (x720FieldSync() ? 0x80 : 0x00);
             break;
-#endif
             
         // T6834
         case 0xF0:
