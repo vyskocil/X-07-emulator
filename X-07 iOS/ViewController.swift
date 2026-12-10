@@ -31,6 +31,15 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
     /// Width of the left edge where the swipe that opens the menu starts
     private let edgeWidth: CGFloat = 24
 
+    /// When the X-07 was started, and whether the X-720 was asked for
+    private var startDate = Date()
+    private var x720Requested = false
+    /// The question asked when a TV is connected, until it is answered
+    private weak var tvAlert: UIAlertController?
+    /// The registration of the external display on iOS 27, kept as long as
+    /// the X-720 screen can be shown on it
+    private var tvRegistration: AnyObject?
+
     override func viewDidLoad() {
         super.viewDidLoad()
         upButton.kind = .up
@@ -60,7 +69,89 @@ class ViewController: UIViewController, UIGestureRecognizerDelegate {
         view.isMultipleTouchEnabled = true
         keyboard.isMultipleTouchEnabled = true
         setUpSideMenu()
+        registerExternalDisplay()
+        NotificationCenter.default.addObserver(self, selector: #selector(tvConnected),
+                                               name: X720ScreenView.didConnect, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(tvDisconnected),
+                                               name: X720ScreenView.didDisconnect, object: nil)
+        startDate = Date()
         emul.start()
+        if X720ScreenView.current != nil {
+            tvConnected()
+        }
+    }
+
+    // MARK: - X-720 TV interface
+
+    /// From iOS 27, UIKit gives an external display to the app only if a
+    /// view controller registers it as a scene accessory; otherwise the
+    /// iPhone is mirrored on it. Up to iOS 26 the Info.plist declaration of
+    /// the external display scene is enough.
+    private func registerExternalDisplay() {
+        let system = "iOS \(UIDevice.current.systemVersion)"
+#if compiler(>=6.4)
+        if #available(iOS 27.0, *) {
+            let configuration = UISceneConfiguration(name: "TV",
+                                                     sessionRole: .windowExternalDisplayNonInteractive)
+            configuration.delegateClass = X720SceneDelegate.self
+            tvRegistration = registerSceneAccessory(.externalNonInteractive(sceneConfiguration: configuration))
+            tvLog("\(system): external display registered as a scene accessory")
+            return
+        }
+#endif
+        tvLog("\(system): external display declared in the Info.plist")
+    }
+
+    /// A TV is connected: the X-720 is plugged in to show its screen there.
+    /// Plugging it in restarts the X-07 from its ROM: at launch nothing is
+    /// lost, later the user is asked first as the BASIC program would be
+    /// erased. The X-720 stays plugged in when the TV is disconnected.
+    @objc private func tvConnected() {
+        if isX720Enabled() != 0 || x720Requested {
+            tvLog("the X-720 is already plugged in")
+            return
+        }
+        guard FileManager.default.fileExists(atPath: Emul.resourcePath + "/X720.bin") else {
+            tvLog("X720.bin is not in the app: the X-720 can't be plugged in")
+            return
+        }
+        if Date().timeIntervalSince(startDate) < 3 {
+            tvLog("TV connected at launch: plugging the X-720 in")
+            plugX720()
+            return
+        }
+        guard tvAlert == nil else { return }
+        tvLog("TV connected: asking before plugging the X-720 in")
+        let alert = UIAlertController(title: "TV connected",
+                                      message: "Plug the X-720 TV interface in? The X-07 restarts from its ROM: the BASIC program in memory is erased.",
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Not Now", style: .cancel) { _ in
+            tvLog("the X-720 is not plugged in (Not Now)")
+        })
+        alert.addAction(UIAlertAction(title: "Plug In", style: .destructive) { [weak self] _ in
+            tvLog("plugging the X-720 in (Plug In)")
+            self?.plugX720()
+        })
+        var top: UIViewController = self
+        while let presented = top.presentedViewController {
+            top = presented
+        }
+        top.present(alert, animated: true)
+        tvAlert = alert
+    }
+
+    /// The TV is disconnected before the question is answered: it is no
+    /// longer asked, the X-720 is not plugged in
+    @objc private func tvDisconnected() {
+        guard let alert = tvAlert else { return }
+        tvLog("TV disconnected before the answer: the question is withdrawn")
+        alert.dismiss(animated: true)
+        tvAlert = nil
+    }
+
+    private func plugX720() {
+        x720Requested = true
+        ReconfigureX07(1)
     }
 
     // MARK: - Side menu

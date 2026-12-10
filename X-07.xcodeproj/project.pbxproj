@@ -31,6 +31,9 @@
 		02B100000000000000000001 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000002 /* AppDelegate.swift */; };
 		02B100000000000000000003 /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000004 /* ViewController.swift */; };
 		02B100000000000000000005 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000006 /* SceneDelegate.swift */; };
+		02B100000000000000000009 /* X720ScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02B100000000000000000008 /* X720ScreenView.swift */; };
+		02E100000000000000000103 /* X720Fonts.c in Sources */ = {isa = PBXBuildFile; fileRef = 02E100000000000000000002 /* X720Fonts.c */; };
+		02A7AEF52F26C2C100203941 /* X720.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02A7AEF32F26C2C100203941 /* X720.bin */; };
 		E5429E641F1B992A00839A60 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E621F1B992A00839A60 /* Main.storyboard */; };
 		E5429E661F1B992A00839A60 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E5429E651F1B992A00839A60 /* Assets.xcassets */; };
 		E5429E691F1B992A00839A60 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = E5429E671F1B992A00839A60 /* LaunchScreen.storyboard */; };
@@ -73,6 +76,7 @@
 		02B100000000000000000002 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		02B100000000000000000004 /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
 		02B100000000000000000006 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		02B100000000000000000008 /* X720ScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = X720ScreenView.swift; sourceTree = "<group>"; };
 		02B100000000000000000007 /* X-07-iOS-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "X-07-iOS-Bridging-Header.h"; sourceTree = "<group>"; };
 		E5429E631F1B992A00839A60 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
 		E5429E651F1B992A00839A60 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -214,6 +218,7 @@
 				02B100000000000000000002 /* AppDelegate.swift */,
 				02B100000000000000000006 /* SceneDelegate.swift */,
 				02B100000000000000000004 /* ViewController.swift */,
+				02B100000000000000000008 /* X720ScreenView.swift */,
 				02B100000000000000000007 /* X-07-iOS-Bridging-Header.h */,
 				E5429E621F1B992A00839A60 /* Main.storyboard */,
 				E5429E651F1B992A00839A60 /* Assets.xcassets */,
@@ -343,6 +348,7 @@
 				02348DAE2F19C399003CEF13 /* XP140.bin in Resources */,
 				E5429E781F1BAA2700839A60 /* X07.bin in Resources */,
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
+				02A7AEF52F26C2C100203941 /* X720.bin in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -376,6 +382,8 @@
 				02C100000000000000000202 /* LcdView.swift in Sources */,
 				02B100000000000000000001 /* AppDelegate.swift in Sources */,
 				02B100000000000000000005 /* SceneDelegate.swift in Sources */,
+				02B100000000000000000009 /* X720ScreenView.swift in Sources */,
+				02E100000000000000000103 /* X720Fonts.c in Sources */,
 				02C100000000000000000203 /* SquareWavePlayer.swift in Sources */,
 				021791F92FDB455800EC9460 /* EmulC.c in Sources */,
 				02C100000000000000000201 /* Emul.swift in Sources */,

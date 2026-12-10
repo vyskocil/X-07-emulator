@@ -86,10 +86,8 @@ final class Emul: NSObject {
         setPlaySoundCallback(playSoundCallback)
         setStopSoundCallback(stopSoundCallback)
         setPlayClicCallback(playClicCallback)
-#if !os(iOS)
         setOpenX720WindowCallback(openX720WindowCallback)
         setRefreshX720ScreenCallback(refreshX720ScreenCallback)
-#endif
         setOutZ80Callback(outZ80Callback, nil)
 
         let bundlePath = Bundle.main.bundlePath
@@ -635,7 +633,31 @@ private func playLongClic() {
     gEmul?.wavePlayer.playFrequency(1200, forDuration: 0.06)
 }
 
-#if !os(iOS)
+#if os(iOS)
+
+// On iOS the screen of the X-720 is on the TV the iPhone is connected to
+
+private func openX720WindowCallback() {
+    DispatchQueue.main.async {
+        guard let screen = X720ScreenView.current else { return }
+        screen.setRedrawAll()
+        screen.refresh()
+    }
+}
+
+private func refreshX720ScreenCallback(_ addr: UInt16) {
+    DispatchQueue.main.async {
+        guard let screen = X720ScreenView.current else { return }
+        if addr != 0 {
+            screen.setAddrDirty(addr)
+        } else {
+            screen.setRedrawAll()
+        }
+        screen.refresh()
+    }
+}
+
+#else
 
 private func openX720WindowCallback() {
     DispatchQueue.main.async {

@@ -18,11 +18,23 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         // is instantiated automatically and its window is attached to this scene,
         // so there is nothing to set up manually here.
         guard scene is UIWindowScene else { return }
+        // The app supports several scenes for the external display that shows
+        // the X-720; there is a single X-07: a second window of the app (on
+        // an iPad) is closed
+        let others = UIApplication.shared.connectedScenes.filter {
+            $0 !== scene && $0.session.role == .windowApplication
+        }
+        if !others.isEmpty {
+            tvLog("a second X-07 window is closed")
+            UIApplication.shared.requestSceneSessionDestruction(session, options: nil)
+        }
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {}
 
-    func sceneDidBecomeActive(_ scene: UIScene) {}
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        tvLogScenes()
+    }
 
     func sceneWillResignActive(_ scene: UIScene) {}
 
