@@ -218,6 +218,9 @@ enum {
 };
 // Before InitX07(): the RAM chip and the card in place at power on
 void setMemoryConfig(int ramChip, int card);
+// Folder of the ROMs of the cards (XP140.bin, XP150.bin), instead of the
+// resources folder; NULL for the resources folder
+void setCardRomPath(const char *path);
 int isRamChipInstalled(void);
 int insertedCard(void);
 // Install or remove the RAM chip: the X-07 is reset

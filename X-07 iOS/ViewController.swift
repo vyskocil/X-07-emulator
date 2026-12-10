@@ -783,6 +783,7 @@ final class X07SideMenu: UIViewController {
 
     private let tapeLabel = UILabel()
     private let programLabel = UILabel()
+    private let cardLabel = UILabel()
     private var tapeName: String?
     private var programName: String?
 
@@ -803,12 +804,22 @@ final class X07SideMenu: UIViewController {
         let insertTape = UIButton(configuration: configuration)
         insertTape.addTarget(self, action: #selector(chooseFile), for: .touchUpInside)
 
+        var cardConfiguration = configuration
+        cardConfiguration.title = "Memory Card…"
+        let card = UIButton(configuration: cardConfiguration)
+        card.showsMenuAsPrimaryAction = true
+        // Built at each opening: the ROM of a card may have been copied into
+        // the Documents folder in the meantime
+        card.menu = UIMenu(children: [UIDeferredMenuElement.uncached { [weak self] completion in
+            completion(self?.cardMenuItems() ?? [])
+        }])
+
         var resetConfiguration = configuration
         resetConfiguration.title = "Reset"
         let reset = UIButton(configuration: resetConfiguration)
         reset.addTarget(self, action: #selector(confirmReset), for: .touchUpInside)
 
-        for label in [tapeLabel, programLabel] {
+        for label in [tapeLabel, programLabel, cardLabel] {
             label.font = .systemFont(ofSize: 14)
             label.textColor = UIColor(white: 0.8, alpha: 1)
             label.numberOfLines = 2
@@ -820,12 +831,13 @@ final class X07SideMenu: UIViewController {
         labels.alignment = .leading
         labels.spacing = 6
 
-        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, reset])
+        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, card, cardLabel, reset])
         stack.axis = .vertical
         stack.alignment = .leading
         stack.spacing = 16
         stack.setCustomSpacing(24, after: title)
         stack.setCustomSpacing(32, after: labels)
+        stack.setCustomSpacing(32, after: cardLabel)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -839,6 +851,36 @@ final class X07SideMenu: UIViewController {
         tapeLabel.text = tapeName.map { "Tape: \($0)" } ?? "No tape"
         programLabel.text = programName.map { "Program: \($0), loaded at 2000h" }
         programLabel.isHidden = programName == nil
+        let card = Emul.cardSetting
+        cardLabel.text = Self.cards.first { $0.card == card }.map { "Card: \($0.title)" } ?? "No card"
+    }
+
+    /// The cards of the Memory Card menu
+    private static let cards: [(card: Int32, title: String)] = [
+        (Int32(X07_CARD_XM100), "XM-100, 4 KB of RAM"),
+        (Int32(X07_CARD_XM101), "XM-101, 8 KB of RAM"),
+        (Int32(X07_CARD_XP140), "XP-140 Monitor Card"),
+        (Int32(X07_CARD_XP150), "XP-150 Function Card"),
+    ]
+
+    /// No card, then the cards; a ROM card only when its ROM is in the
+    /// Documents folder. The X-07 switches off when the card
+    /// changes, as the card is inserted with the power off.
+    private func cardMenuItems() -> [UIMenuElement] {
+        let current = Emul.cardSetting
+        let choices = [(card: Int32(X07_CARD_NONE), title: "No Card")]
+            + Self.cards.filter { Emul.isCardAvailable($0.card) }
+        let actions = choices.map { choice in
+            UIAction(title: choice.title,
+                     state: choice.card == current ? .on : .off) { [weak self] _ in
+                guard let self, choice.card != Emul.cardSetting else { return }
+                self.emul?.setCard(choice.card)
+                self.updateLabels()
+                self.onDone?()
+            }
+        }
+        return [UIMenu(title: "Changing the card switches the X-07 off",
+                       options: .displayInline, children: actions)]
     }
 
     /// Asks before resetting the X-07, which restarts from its ROM
@@ -907,7 +949,11 @@ final class X07FileListController: UITableViewController {
             at: documents, includingPropertiesForKeys: nil)) ?? [])
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
         let tapes = files.filter { $0.pathExtension.lowercased() == "cas" }
-        let programs = files.filter { $0.pathExtension.lowercased() == "bin" }
+        // The ROMs, those of the cards included, are not programs
+        let programs = files.filter {
+            $0.pathExtension.lowercased() == "bin"
+                && !Emul.romFileNames.contains($0.lastPathComponent.lowercased())
+        }
         sections = [
             Section(title: "Tapes", icon: "recordingtape", files: tapes),
             Section(title: "Programs, loaded in memory at 2000h", icon: "memorychip", files: programs),

@@ -100,20 +100,26 @@ final class Emul: NSObject {
 #endif
         gResourcePath = strdup(resourcePath)
         Emul.resourcePath = resourcePath
-#if !os(iOS)
-        UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true,
-                                                  Emul.ramChipKey: true,
+        UserDefaults.standard.register(defaults: [Emul.ramChipKey: true,
                                                   Emul.cardKey: X07_CARD_NONE])
+#if os(iOS)
+        // The ROMs of the cards are those copied into the Documents folder
+        setCardRomPath(Emul.documentsPath)
+#else
+        UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true])
         setX720Enabled(Emul.x720InterfaceSetting ? 1 : 0)
-        setMemoryConfig(Emul.ramChipSetting ? 1 : 0, Emul.cardSetting)
 #endif
+        // A ROM card whose ROM is gone is no longer in the slot
+        if !Emul.isCardAvailable(Emul.cardSetting) {
+            UserDefaults.standard.set(X07_CARD_NONE, forKey: Emul.cardKey)
+        }
+        setMemoryConfig(Emul.ramChipSetting ? 1 : 0, Emul.cardSetting)
         InitX07(gResourcePath)
     }
 
     /// Folder of the ROMs
     private(set) static var resourcePath = ""
 
-#if !os(iOS)
     // MARK: - Memory: internal RAM chip and cards
 
     /// Preference keys, saved in the app's standard defaults
@@ -144,15 +150,34 @@ final class Emul: NSObject {
         ChangeCard(card)
     }
 
-    /// Whether a card can be used: the ROM of a ROM card must be present
-    @objc static func isCardAvailable(_ card: Int32) -> Bool {
-        let rom: String
+    /// File of the ROM of a ROM card, nil for a RAM card
+    static func romFileName(ofCard card: Int32) -> String? {
         switch Int(card) {
-        case X07_CARD_XP140: rom = "XP140.bin"
-        case X07_CARD_XP150: rom = "XP150.bin"
-        default: return true
+        case X07_CARD_XP140: return "XP140.bin"
+        case X07_CARD_XP150: return "XP150.bin"
+        default: return nil
         }
-        return FileManager.default.fileExists(atPath: resourcePath + "/" + rom)
+    }
+
+    /// The ROM files the emulator knows: they are not programs to load
+    static let romFileNames: Set<String> = ["x07.bin", "x720.bin", "xp140.bin", "xp150.bin"]
+
+    /// Whether a card can be used: the ROM of a ROM card must be present,
+    /// on iOS in the Documents folder
+    @objc static func isCardAvailable(_ card: Int32) -> Bool {
+        guard let rom = romFileName(ofCard: card) else { return true }
+#if os(iOS)
+        let folder = documentsPath
+#else
+        let folder = resourcePath
+#endif
+        return FileManager.default.fileExists(atPath: folder + "/" + rom)
+    }
+
+#if os(iOS)
+    /// Documents folder of the app, which the Files app shows
+    static var documentsPath: String {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].path
     }
 #endif
 

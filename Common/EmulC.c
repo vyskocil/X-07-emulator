@@ -2961,6 +2961,14 @@ static const struct {
     [X07_CARD_XP150] = { 0x1000, "XP150.bin" },
 };
 
+// Folder of the ROMs of the cards, instead of the resources folder
+static char *CardRomPath = NULL;
+
+void setCardRomPath(const char *path) {
+    free(CardRomPath);
+    CardRomPath = path ? strdup(path) : NULL;
+}
+
 void setMemoryConfig(int ramChip, int card) {
     RamChipWanted = ramChip ? 1 : 0;
     CardWanted = card >= 0 && card < X07_CARD_COUNT ? card : X07_CARD_NONE;
@@ -3009,7 +3017,8 @@ static void applyMemoryConfig(void) {
     
     if (Cards[card].rom) {
         char pathBuf[512];
-        snprintf(pathBuf, sizeof(pathBuf), "%s/%s", rscPath, Cards[card].rom);
+        snprintf(pathBuf, sizeof(pathBuf), "%s/%s",
+                 CardRomPath ? CardRomPath : rscPath, Cards[card].rom);
         if (LoadROM(pathBuf, XPCARD_ROMSTART, XPCARD_ROMEND - XPCARD_ROMSTART + 1)) {
             printf("Card ROM %s not found\n", Cards[card].rom);
             card = X07_CARD_NONE;
