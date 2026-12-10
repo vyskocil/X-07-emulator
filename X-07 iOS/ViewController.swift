@@ -915,6 +915,19 @@ final class X07SideMenu: UIViewController {
             completion(self?.cardMenuItems() ?? [])
         }])
 
+        // The volume of the buzzer, between a muted and a loud speaker
+        let cream = configuration.baseBackgroundColor!
+        let volume = UISlider()
+        volume.minimumValueImage = UIImage(systemName: "speaker.fill")
+        volume.maximumValueImage = UIImage(systemName: "speaker.wave.3.fill")
+        volume.tintColor = UIColor(white: 0.8, alpha: 1)
+        volume.minimumTrackTintColor = cream
+        volume.value = emul?.volume ?? 1
+        volume.addTarget(self, action: #selector(volumeChanged(_:)), for: .valueChanged)
+        volume.addTarget(self, action: #selector(volumeSet),
+                         for: [.touchUpInside, .touchUpOutside])
+        volume.widthAnchor.constraint(equalToConstant: 240).isActive = true
+
         var resetConfiguration = configuration
         resetConfiguration.title = "Reset"
         let reset = UIButton(configuration: resetConfiguration)
@@ -932,13 +945,15 @@ final class X07SideMenu: UIViewController {
         labels.alignment = .leading
         labels.spacing = 6
 
-        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, card, cardLabel, reset])
+        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, card, cardLabel,
+                                                   volume, reset])
         stack.axis = .vertical
         stack.alignment = .leading
         stack.spacing = 16
         stack.setCustomSpacing(24, after: title)
         stack.setCustomSpacing(32, after: labels)
-        stack.setCustomSpacing(32, after: cardLabel)
+        stack.setCustomSpacing(24, after: cardLabel)
+        stack.setCustomSpacing(24, after: volume)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
         NSLayoutConstraint.activate([
@@ -982,6 +997,15 @@ final class X07SideMenu: UIViewController {
         }
         return [UIMenu(title: "Changing the card switches the X-07 off",
                        options: .displayInline, children: actions)]
+    }
+
+    @objc private func volumeChanged(_ slider: UISlider) {
+        emul?.volume = slider.value
+    }
+
+    /// A short beep at the new volume, when the slider is released
+    @objc private func volumeSet() {
+        emul?.playVolumeSample()
     }
 
     /// Asks before resetting the X-07, which restarts from its ROM

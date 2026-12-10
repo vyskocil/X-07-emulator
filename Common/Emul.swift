@@ -99,7 +99,9 @@ final class Emul: NSObject {
         gResourcePath = strdup(resourcePath)
         Emul.resourcePath = resourcePath
         UserDefaults.standard.register(defaults: [Emul.ramChipKey: true,
-                                                  Emul.cardKey: X07_CARD_NONE])
+                                                  Emul.cardKey: X07_CARD_NONE,
+                                                  Emul.volumeKey: Float(1)])
+        wavePlayer.volume = UserDefaults.standard.float(forKey: Emul.volumeKey)
 #if os(iOS)
         // The ROMs of the cards are those copied into the Documents folder
         setCardRomPath(Emul.documentsPath)
@@ -117,6 +119,25 @@ final class Emul: NSObject {
 
     /// Folder of the ROMs
     private(set) static var resourcePath = ""
+
+    // MARK: - Sound volume
+
+    /// Preference key of the volume, saved in the app's standard defaults
+    static let volumeKey = "SoundVolume"
+
+    /// Volume of the buzzer, from 0 (silent) to 1, kept between launches
+    @objc var volume: Float {
+        get { wavePlayer.volume }
+        set {
+            wavePlayer.volume = newValue
+            UserDefaults.standard.set(wavePlayer.volume, forKey: Emul.volumeKey)
+        }
+    }
+
+    /// Plays a short beep, to hear the volume being set
+    @objc func playVolumeSample() {
+        wavePlayer.playFrequency(880, forDuration: 0.1)
+    }
 
     // MARK: - Memory: internal RAM chip and cards
 

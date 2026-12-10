@@ -38,6 +38,12 @@ final class SquareWavePlayer {
         }
     }
 
+    /// Volume of the sounds, from 0 (silent) to 1
+    var volume: Float {
+        get { engine.mainMixerNode.outputVolume }
+        set { engine.mainMixerNode.outputVolume = min(max(newValue, 0), 1) }
+    }
+
     private func connectNodes() {
         let mainMixer = engine.mainMixerNode
         engine.connect(playerNode, to: mainMixer, format: nil)
