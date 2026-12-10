@@ -2,8 +2,7 @@
 
 An emulator of the Canon X-07, a 1983 pocket computer built around an NSC800
 CPU (a CMOS Z80) and a T6834 sub-CPU that drives the LCD, the keyboard and
-the clock. It runs on macOS and Windows; the iOS version is a work in
-progress.
+the clock. It runs on macOS, iOS and Windows.
 
 ![The macOS app with the X-720 TV screen in 4-color graphic mode](Images/screenshot-macos.webp)
 
@@ -32,12 +31,16 @@ Copy your own dumps into the `Roms/` folder before building:
 | `X720.bin` | 4 KB | X-720 TV interface ROM, at A000h |
 | `XP150.bin` | 8 KB | XP-150 Function Card ROM, at 6000h |
 
+The iOS app does not take the card ROMs from `Roms/`: copy `XP140.bin` and
+`XP150.bin` into the X-07 iOS folder of the Files app (On My iPhone). Its
+Memory Card menu offers a ROM card only when its file is there.
+
 ## Building
 
 ### macOS and iOS
 
 Open `X-07.xcodeproj` in Xcode and build the `X-07` scheme (macOS 12 or
-later) or the `X-07 iOS` scheme (iOS 16.6 or later, work in progress).
+later) or the `X-07 iOS` scheme (iOS 16.6 or later).
 
 ### Windows
 
