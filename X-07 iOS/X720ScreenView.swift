@@ -180,9 +180,9 @@ final class X720ScreenView: UIView {
 
     // MARK: - Rendering
 
-    /// 1 for the text mode, otherwise the graphic mode
+    /// 1 for the text modes, 10 + GM2-GM0 for the graphic modes
     private func mode(_ state: UnsafeMutablePointer<X07State>) -> Int32 {
-        state.pointee.X720.graph != 0 ? Int32(state.pointee.X720.grMode) - 1 : 1
+        state.pointee.X720.graph != 0 ? 10 + Int32(state.pointee.X720.grMode) : 1
     }
 
     override func display(_ layer: CALayer) {
@@ -202,19 +202,19 @@ final class X720ScreenView: UIView {
 
         let x720 = state.pointee.X720
         let mode = mode(state)
+        let graphic = x720GraphicMode(Int32(x720.grMode))
         var borderColor = color(0, .mono)
         var backgroundColor = color(0, .mono)
-        switch mode {
-        case 1:
+        if mode == 1 {
             backgroundColor = x720.palette != 0 ? color(2, .mode0) : color(0, .mode0)
-        case 3, 5:
+        } else if graphic.bpp == 2 {
+            // 4 colors: the border and the background are color 0
             borderColor = x720.palette != 0 ? color(0, .color2) : color(0, .color1)
             backgroundColor = borderColor
-        case 4, 6:
+        } else {
+            // 2 colors: black background, border of the ink color
             backgroundColor = x720.palette != 0 ? color(2, .mono) : color(0, .mono)
             borderColor = x720.palette != 0 ? color(3, .mono) : color(1, .mono)
-        default:
-            break
         }
 
         let fullRedraw = redrawAll
@@ -242,7 +242,6 @@ final class X720ScreenView: UIView {
         var y = 0
 
         if mode == 1 {
-            let font = font8x12Ptr()!
             var grChar = [UInt8](repeating: 0, count: 12)
             let start = Int(X720_VRAMSTART)
             let end = start + Int(X720_TEXT_COL) * Int(X720_TEXT_ROW)
@@ -251,7 +250,7 @@ final class X720ScreenView: UIView {
                 let it2 = translateX720Addr(UInt16(i + 0x1000))
                 let a = mem[Int(it2)]
                 let grMode = a & 0x04
-                let b = grMode != 0 ? mem[Int(it)] : mem[Int(it)] &- 0x20
+                let b = mem[Int(it)]
                 let inv = a & 0x01
                 let palette = (a & 0x02) >> 1
 
@@ -280,7 +279,7 @@ final class X720ScreenView: UIView {
                     }
 
                     for j in 0..<12 {
-                        var m = grMode != 0 ? grChar[j] : font[Int(b) * 12 + j]
+                        var m = grMode != 0 ? grChar[j] : x720FontRow(b, Int32(j))
                         let yy = y + j
                         for k in 0..<8 {
                             ctx.setFillColor(m & 0x80 != 0 ? color1 : color2)
@@ -299,50 +298,33 @@ final class X720ScreenView: UIView {
                 }
             }
 
-        } else if mode == 3 || mode == 5 {
-            let vramStart = Int(X720_VRAMSTART)
-            let vramEnd = mode == 3 ? vramStart + 0xBFF : Int(X720_VRAMEND)
-            let ySize = mode == 3 ? 2 : 1
-            for i in vramStart...vramEnd {
-                var b = mem[Int(translateX720Addr(UInt16(i)))]
-                for j in 0..<4 {
-                    let nColor = Int(b >> 6)
-                    ctx.setFillColor(x720.palette == 0 ? color(nColor, .color1) : color(nColor, .color2))
-                    ctx.fill(CGRect(x: CGFloat(x + j) * pixelSize * 2 + borderX,
-                                    y: CGFloat(pixelsHeight - y * ySize - ySize) * pixelSize + borderY,
-                                    width: pixelSize * 2,
-                                    height: pixelSize * CGFloat(ySize)))
-                    b <<= 2
-                }
-                x += 4
-                if x >= pixelsWidth / 2 {
-                    x = 0
-                    y += 1
-                }
-            }
-
-        } else if mode == 4 || mode == 6 {
-            ctx.setFillColor(x720.palette == 0 ? color(1, .mono) : color(3, .mono))
-            // Mode 6: 256 pixels a line; mode 4: 128 pixels twice as wide
-            let wide = mode == 4
-            let vramStart = Int(X720_VRAMSTART)
-            let vramEnd = wide ? Int(X720_MODE4_VRAMEND) : Int(X720_VRAMEND)
-            let lineWidth = wide ? pixelsWidth / 2 : pixelsWidth
-            let width = wide ? pixelSize * 2 : pixelSize
-            for i in vramStart...vramEnd {
-                var b = mem[Int(translateX720Addr(UInt16(i)))]
-                for j in 0..<8 {
-                    if b & 0x80 != 0 {
-                        ctx.fill(CGRect(x: CGFloat(x + j) * width + borderX,
-                                        y: CGFloat(pixelsHeight - y - 1) * pixelSize + borderY,
-                                        width: width, height: pixelSize))
+        } else {
+            // Graphic mode: elements of 1 or 2 bits from 8000h, line by line
+            let perByte = 8 / Int(graphic.bpp)
+            let bytesPerLine = Int(graphic.width) / perByte
+            let width = CGFloat(pixelsWidth / Int(graphic.width)) * pixelSize
+            let height = CGFloat(pixelsHeight / Int(graphic.height)) * pixelSize
+            let ink = x720.palette == 0 ? color(1, .mono) : color(3, .mono)
+            for i in 0..<(bytesPerLine * Int(graphic.height)) {
+                var b = mem[Int(translateX720Addr(UInt16(Int(X720_VRAMSTART) + i)))]
+                let line = i / bytesPerLine
+                let first = (i % bytesPerLine) * perByte
+                for j in 0..<perByte {
+                    let rect = CGRect(x: CGFloat(first + j) * width + borderX,
+                                      y: CGFloat(pixelsHeight) * pixelSize - CGFloat(line + 1) * height + borderY,
+                                      width: width, height: height)
+                    if graphic.bpp == 2 {
+                        let n = Int(b >> 6)
+                        ctx.setFillColor(x720.palette == 0 ? color(n, .color1) : color(n, .color2))
+                        ctx.fill(rect)
+                        b <<= 2
+                    } else {
+                        if b & 0x80 != 0 {
+                            ctx.setFillColor(ink)
+                            ctx.fill(rect)
+                        }
+                        b <<= 1
                     }
-                    b <<= 1
-                }
-                x += 8
-                if x >= lineWidth {
-                    x = 0
-                    y += 1
                 }
             }
         }

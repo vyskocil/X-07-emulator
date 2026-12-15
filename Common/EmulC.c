@@ -1172,6 +1172,11 @@ static void x720FrameUpdate(void) {
             X720Sync.frameStart += elapsed / X720_FRAME_CYCLES * X720_FRAME_CYCLES;
         }
         X720Sync.frameCount++;
+        // The interrupt latch is set at the falling edge of FS while FSR
+        // is set, and stays set until port 90h is written with FSR = 0
+        if (X07.X720.FSR) {
+            X07.X720.intLatch = 1;
+        }
     }
 }
 
@@ -1868,6 +1873,27 @@ static void paceEmulation(void) {
     }
 }
 
+uint8_t x720FontRow(uint8_t code, int row) {
+    if (code < 0x20 || row < 0 || row >= 12) {
+        return 0;
+    }
+    return font8x12[code - 0x20][row];
+}
+
+X720GraphicMode x720GraphicMode(int gm) {
+    static const X720GraphicMode modes[8] = {
+        { 64,  64, 2},  // CG1: 1 KB
+        {128,  64, 1},  // RG1: 1 KB
+        {128,  64, 2},  // CG2: 2 KB
+        {128,  96, 1},  // RG2: 1.5 KB
+        {128,  96, 2},  // CG3: 3 KB
+        {128, 192, 1},  // RG3: 3 KB
+        {128, 192, 2},  // CG6: 6 KB
+        {256, 192, 1},  // RG6: 6 KB
+    };
+    return modes[gm & 7];
+}
+
 uint16_t translateX720Addr(uint16_t addr) {
     if (X07.X720.page) {
         return addr;
@@ -2002,14 +2028,23 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     switch(Port) {
             
         // X-720
-        case 0x80:
+        // The X-720 decodes its ports in blocks: 80h-8Fh load the CG ROM
+        // address latch, 91h-97h are copies of 90h
+        case 0x80: case 0x81: case 0x82: case 0x83:
+        case 0x84: case 0x85: case 0x86: case 0x87:
+        case 0x88: case 0x89: case 0x8A: case 0x8B:
+        case 0x8C: case 0x8D: case 0x8E: case 0x8F:
             if (!X07.X720.useX720) break;
             X07.X720.port80 = Value;
             break;
             
-        case 0x90:
+        case 0x90: case 0x91: case 0x92: case 0x93:
+        case 0x94: case 0x95: case 0x96: case 0x97:
             if (!X07.X720.useX720) break;
             X07.X720.FSR = (Value & 0x80) >> 7;
+            if (!X07.X720.FSR) {
+                X07.X720.intLatch = 0;
+            }
             // FSR=0 disables and acknowledges the frame interrupt: a RST C
             // the CPU hasn't taken yet (interrupts disabled) is cancelled.
             // Otherwise it blinks the cursor once more after LSETCUR has
@@ -2213,49 +2248,23 @@ uint8_t InZ80(register uint16_t Port){
     T6834 *p=&X07.T6834;
     
     // Without the X-720 interface nothing answers on its ports
-    int x720Port = Port >= 0x80 && Port <= 0x90;
+    int x720Port = Port >= 0x80 && Port <= 0x9F;
     
     switch(x720Port && !X07.X720.useX720 ? 0xFFFF : Port) {
-        // X-720
-        case 0x80:
-            retval = font8x12[X07.X720.port80 - 0x20][0];
-            break;
-        case 0x81:
-            retval = font8x12[X07.X720.port80 - 0x20][1];
-            break;
-        case 0x82:
-            retval = font8x12[X07.X720.port80 - 0x20][2];
-            break;
-        case 0x83:
-            retval = font8x12[X07.X720.port80 - 0x20][3];
-            break;
-        case 0x84:
-            retval = font8x12[X07.X720.port80 - 0x20][4];
-            break;
-        case 0x85:
-            retval = font8x12[X07.X720.port80 - 0x20][5];
-            break;
-        case 0x86:
-            retval = font8x12[X07.X720.port80 - 0x20][6];
-            break;
-        case 0x87:
-            retval = font8x12[X07.X720.port80 - 0x20][7];
-            break;
-        case 0x88:
-            retval = font8x12[X07.X720.port80 - 0x20][8];
-            break;
-        case 0x89:
-            retval = font8x12[X07.X720.port80 - 0x20][9];
-            break;
-        case 0x8A:
-            retval = font8x12[X07.X720.port80 - 0x20][10];
-            break;
-        case 0x8B:
-            retval = font8x12[X07.X720.port80 - 0x20][11];
+        // X-720: row (port - 80h) of the character latched by a write to
+        // 80h-8Fh
+        case 0x80: case 0x81: case 0x82: case 0x83:
+        case 0x84: case 0x85: case 0x86: case 0x87:
+        case 0x88: case 0x89: case 0x8A: case 0x8B:
+        case 0x8C: case 0x8D: case 0x8E: case 0x8F:
+            retval = x720FontRow(X07.X720.port80, Port & 0x0F);
             break;
             
-        case 0x90:
-            retval = (p->Out90 & 0x7F) | (x720FieldSync() ? 0x80 : 0x00);
+        // Bit 7: field sync, bit 6: frame interrupt request; 91h-97h are
+        // copies of 90h
+        case 0x90: case 0x91: case 0x92: case 0x93:
+        case 0x94: case 0x95: case 0x96: case 0x97:
+            retval = (x720FieldSync() ? 0x80 : 0x00) | (X07.X720.intLatch ? 0x40 : 0x00);
             break;
             
         // T6834

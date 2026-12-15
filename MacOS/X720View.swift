@@ -227,11 +227,12 @@ final class X720View: NSView {
         redrawAll = 1
     }
 
-    /// Returns 1 for text mode (mode 1 or 2), otherwise the graphic mode number.
+    /// Returns 1 for the text modes (SCREEN 1 and 2), 10 + GM2-GM0 for the
+    /// graphic modes.
     private func mode() -> Int32 {
         guard let state else { return 1 }
         if state.pointee.X720.graph != 0 {
-            return Int32(state.pointee.X720.grMode) - 1
+            return 10 + Int32(state.pointee.X720.grMode)
         }
         return 1
     }
@@ -243,22 +244,22 @@ final class X720View: NSView {
         guard let state, let backBufferCG, let mem = Memory() else { return }
 
         let mode = mode()
+        let graphic = x720GraphicMode(Int32(state.pointee.X720.grMode))
 
         var borderColor = color(0, .mono)
         var backgroundColor = color(0, .mono)
 
-        switch mode {
-        case 1:
+        if mode == 1 {
             borderColor = color(0, .mono)
             backgroundColor = state.pointee.X720.palette != 0 ? color(2, .mode0) : color(0, .mode0)
-        case 3, 5:
+        } else if graphic.bpp == 2 {
+            // 4 colors: the border and the background are color 0
             borderColor = state.pointee.X720.palette != 0 ? color(0, .color2) : color(0, .color1)
             backgroundColor = borderColor
-        case 4, 6:
+        } else {
+            // 2 colors: black background, border of the ink color
             backgroundColor = state.pointee.X720.palette != 0 ? color(2, .mono) : color(0, .mono)
             borderColor = state.pointee.X720.palette != 0 ? color(3, .mono) : color(1, .mono)
-        default:
-            break
         }
 
         let fullRedraw = redrawAll != 0
@@ -292,7 +293,6 @@ final class X720View: NSView {
 
         if mode == 1 {
 
-            let font = font8x12Ptr()!
             var grChar = [UInt8](repeating: 0, count: 12)
 
             let start = Int(X720_VRAMSTART)
@@ -302,7 +302,7 @@ final class X720View: NSView {
                 let it2 = translateX720Addr(UInt16(i + 0x1000))
                 let a = mem[Int(it2)]
                 let grMode = a & 0x04
-                let b = grMode != 0 ? mem[Int(it)] : mem[Int(it)] &- 0x20
+                let b = mem[Int(it)]
                 let inv = a & 0x01
                 let palette = (a & 0x02) >> 1
 
@@ -345,7 +345,7 @@ final class X720View: NSView {
                     }
 
                     for j in 0..<12 {
-                        var m = grMode != 0 ? grChar[j] : font[Int(b) * 12 + j]
+                        var m = grMode != 0 ? grChar[j] : x720FontRow(b, Int32(j))
                         let yy = y + j
                         for k in 0..<8 {
                             if m & 0x80 != 0 {
@@ -369,74 +369,33 @@ final class X720View: NSView {
                 }
             }
 
-        } else if mode == 3 || mode == 5 {
-            let vramStart = Int(X720_VRAMSTART)
-            let vramEnd = mode == 3 ? vramStart + 0xBFF : Int(X720_VRAMEND)
-            let ySize = mode == 3 ? 2 : 1
-
-            for i in vramStart...vramEnd {
-                var b = mem[Int(translateX720Addr(UInt16(i)))]
-                for j in 0..<4 {
-                    let nColor = Int(b >> 6)
-                    if state.pointee.X720.palette == 0 {
-                        color(nColor, .color1).setFill()
+        } else {
+            // Graphic mode: elements of 1 or 2 bits from 8000h, line by line
+            let perByte = 8 / Int(graphic.bpp)
+            let bytesPerLine = Int(graphic.width) / perByte
+            let width = CGFloat(Int(X720_PIXELS_WIDTH) / Int(graphic.width)) * pixelSize
+            let height = CGFloat(Int(X720_PIXELS_HEIGHT) / Int(graphic.height)) * pixelSize
+            let palette = state.pointee.X720.palette
+            let ink = palette == 0 ? color(1, .mono) : color(3, .mono)
+            for i in 0..<(bytesPerLine * Int(graphic.height)) {
+                var b = mem[Int(translateX720Addr(UInt16(Int(X720_VRAMSTART) + i)))]
+                let line = i / bytesPerLine
+                let first = (i % bytesPerLine) * perByte
+                for j in 0..<perByte {
+                    let rect = NSRect(x: CGFloat(first + j) * width + borderX,
+                                      y: CGFloat(X720_PIXELS_HEIGHT) * pixelSize - CGFloat(line + 1) * height + borderY,
+                                      width: width, height: height)
+                    if graphic.bpp == 2 {
+                        let n = Int(b >> 6)
+                        (palette == 0 ? color(n, .color1) : color(n, .color2)).setFill()
+                        rect.fill()
+                        b <<= 2
                     } else {
-                        color(nColor, .color2).setFill()
-                    }
-                    NSRect(x: CGFloat(x + j) * pixelSize * 2 + borderX,
-                           y: CGFloat(Int(X720_PIXELS_HEIGHT) - y * ySize - ySize) * pixelSize + borderY,
-                           width: pixelSize * 2,
-                           height: pixelSize * CGFloat(ySize)).fill()
-                    b <<= 2
-                }
-                x += 4
-                if x >= X720_PIXELS_WIDTH / 2 {
-                    x = 0
-                    y += 1
-                }
-            }
-
-        } else if mode == 4 || mode == 6 {
-            if state.pointee.X720.palette == 0 {
-                color(1, .mono).setFill()
-            } else {
-                color(3, .mono).setFill()
-            }
-
-            if mode == 6 {
-                for i in Int(X720_VRAMSTART)...Int(X720_VRAMEND) {
-                    var b = mem[Int(translateX720Addr(UInt16(i)))]
-                    for j in 0..<8 {
                         if b & 0x80 != 0 {
-                            NSRect(x: CGFloat(x + j) * pixelSize + borderX,
-                                   y: CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY,
-                                   width: pixelSize,
-                                   height: pixelSize).fill()
+                            ink.setFill()
+                            rect.fill()
                         }
                         b <<= 1
-                    }
-                    x += 8
-                    if x >= X720_PIXELS_WIDTH {
-                        x = 0
-                        y += 1
-                    }
-                }
-            } else {
-                for i in Int(X720_MODE4_VRAMSTART)...Int(X720_MODE4_VRAMEND) {
-                    var b = mem[Int(translateX720Addr(UInt16(i)))]
-                    for j in 0..<8 {
-                        if b & 0x80 != 0 {
-                            NSRect(x: CGFloat(x + j) * pixelSize * 2 + borderX,
-                                   y: CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY,
-                                   width: pixelSize * 2,
-                                   height: pixelSize).fill()
-                        }
-                        b <<= 1
-                    }
-                    x += 8
-                    if x >= X720_PIXELS_WIDTH / 2 {
-                        x = 0
-                        y += 1
                     }
                 }
             }

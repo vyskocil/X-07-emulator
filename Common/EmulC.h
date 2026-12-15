@@ -52,8 +52,6 @@ extern "C"
 #define X720_ROMEND (X720_ROMSTART + 0x1000 - 1)
 #define X720_VRAMSTART 0x8000
 #define X720_VRAMEND 0x97FF
-#define X720_MODE4_VRAMSTART 0x8000
-#define X720_MODE4_VRAMEND 0x8BFF
 #define X720_TEXT_COL 32
 #define X720_TEXT_ROW 16
 
@@ -118,7 +116,6 @@ typedef struct _T6834 {
     uint8_t BufOut[256];
     int BufOutPtr;
     int NbOutputs;
-    uint8_t Out90;
     uint8_t OutF0;
     uint8_t OutF1;
     uint8_t OutF2;
@@ -163,7 +160,8 @@ typedef struct _X720 {
     uint8_t FSR;
     uint8_t page;
     
-    uint8_t port80;
+    uint8_t port80;     // character code latched for the CG ROM
+    uint8_t intLatch;   // frame interrupt request, read in bit 6 of 90h
     
     uint32_t rstcFrame;  // X-720 frame of the last RST C
 } X720;
@@ -297,6 +295,20 @@ void SendFuncKey(int n);
 
 void GrphMode(void);
 uint16_t translateX720Addr(uint16_t addr);
+
+// Row 0-15 of a character of the X-720 CG ROM, as read on ports 80h-8Fh.
+// Only rows 0-11 of the codes 20h-FFh are known: the others read 00h.
+uint8_t x720FontRow(uint8_t code, int row);
+
+// MC6847 graphic mode GM2-GM0 (A/G = 1): elements per line and per column,
+// and bits per element (1: 2 colors, 2: 4 colors). The elements are read
+// from 8000h, bytesPerLine = width * bpp / 8 bytes a line.
+typedef struct {
+    int width;
+    int height;
+    int bpp;
+} X720GraphicMode;
+X720GraphicMode x720GraphicMode(int gm);
 
 int LoadState(char *);
 int SaveState(char *);

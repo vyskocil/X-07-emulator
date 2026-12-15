@@ -18,7 +18,6 @@
 #include "EmulC.h"
 #include "X07.h"
 #include "defines.h"
-#include "X720Fonts.h"
 #include "platform.h"
 
 #ifndef _WIN32
@@ -342,33 +341,29 @@ static void RenderX720Window(void) {
     pX07State state = State();
     uint8_t *mem = Memory();
     int palette = state->X720.palette;
-    int mode = state->X720.graph ? state->X720.grMode - 1 : 1;
+    int text = !state->X720.graph;
+    X720GraphicMode graphic = x720GraphicMode(state->X720.grMode);
 
     uint32_t border = X720Color(PAL_MONO, 0);
     uint32_t background = X720Color(PAL_MONO, 0);
-    switch (mode) {
-        case 1:
-            background = palette ? X720Color(PAL_MODE0, 2) : X720Color(PAL_MODE0, 0);
-            break;
-        case 3: case 5:
-            border = palette ? X720Color(PAL_COLOR2, 0) : X720Color(PAL_COLOR1, 0);
-            background = border;
-            break;
-        case 4: case 6:
-            background = palette ? X720Color(PAL_MONO, 2) : X720Color(PAL_MONO, 0);
-            border = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
-            break;
-        default:
-            break;
+    if (text) {
+        background = palette ? X720Color(PAL_MODE0, 2) : X720Color(PAL_MODE0, 0);
+    } else if (graphic.bpp == 2) {
+        // 4 colors: the border and the background are color 0
+        border = palette ? X720Color(PAL_COLOR2, 0) : X720Color(PAL_COLOR1, 0);
+        background = border;
+    } else {
+        // 2 colors: black background, border of the ink color
+        background = palette ? X720Color(PAL_MONO, 2) : X720Color(PAL_MONO, 0);
+        border = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
     }
     for (int i = 0; i < X720_TEX_W * X720_TEX_H; i++) {
         x720Pixels[i] = border;
     }
     X720Fill(0, 0, X720_PIXELS_WIDTH, X720_PIXELS_HEIGHT, background);
 
-    if (mode == 1) {
+    if (text) {
         // Text: 32x16 chars of 8x12 pixels, attributes 0x1000 bytes further
-        const uint8_t *font = font8x12Ptr();
         for (int n = 0; n < X720_TEXT_COL * X720_TEXT_ROW; n++) {
             int x = (n % X720_TEXT_COL) * 8;
             int y = (n / X720_TEXT_COL) * 12;
@@ -383,10 +378,8 @@ static void RenderX720Window(void) {
             if (!graphic) {
                 color1 = X720Color(PAL_MODE0, pal ? (inverse ? 2 : 3) : (inverse ? 0 : 1));
                 color2 = X720Color(PAL_MODE0, pal ? (inverse ? 3 : 2) : (inverse ? 1 : 0));
-                // The font starts at char 0x20
-                int index = (uint8_t)(c - 0x20);
                 for (int j = 0; j < 12; j++) {
-                    rows[j] = index < 224 ? font[index * 12 + j] : 0;
+                    rows[j] = x720FontRow(c, j);
                 }
             } else {
                 // Semi-graphic char: 2x3 blocks (bits c..h), color in bits 6-7
@@ -408,45 +401,29 @@ static void RenderX720Window(void) {
             }
         }
 
-    } else if (mode == 3 || mode == 5) {
-        // 4 colors, 128 pixels wide (2 bits per pixel), 96 or 192 lines
-        int end = mode == 3 ? X720_VRAMSTART + 0xBFF : X720_VRAMEND;
-        int ySize = mode == 3 ? 2 : 1;
-        int x = 0, y = 0;
-        for (int addr = X720_VRAMSTART; addr <= end; addr++) {
-            uint8_t b = mem[translateX720Addr((uint16_t)addr)];
-            for (int j = 0; j < 4; j++) {
-                int pal = palette ? PAL_COLOR2 : PAL_COLOR1;
-                X720Fill((x + j) * 2, y * ySize, 2, ySize, X720Color(pal, b >> 6));
-                b <<= 2;
-            }
-            x += 4;
-            if (x >= X720_PIXELS_WIDTH / 2) {
-                x = 0;
-                y++;
-            }
-        }
-
-    } else if (mode == 4 || mode == 6) {
-        // Monochrome, 128 (mode 4) or 256 (mode 6) pixels wide
+    } else {
+        // Graphic mode: elements of 1 or 2 bits from 8000h, line by line
+        int perByte = 8 / graphic.bpp;
+        int bytesPerLine = graphic.width / perByte;
+        int xSize = X720_PIXELS_WIDTH / graphic.width;
+        int ySize = X720_PIXELS_HEIGHT / graphic.height;
+        int pal = palette ? PAL_COLOR2 : PAL_COLOR1;
         uint32_t ink = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
-        int start = mode == 6 ? X720_VRAMSTART : X720_MODE4_VRAMSTART;
-        int end = mode == 6 ? X720_VRAMEND : X720_MODE4_VRAMEND;
-        int width = mode == 6 ? X720_PIXELS_WIDTH : X720_PIXELS_WIDTH / 2;
-        int xSize = mode == 6 ? 1 : 2;
-        int x = 0, y = 0;
-        for (int addr = start; addr <= end; addr++) {
-            uint8_t b = mem[translateX720Addr((uint16_t)addr)];
-            for (int j = 0; j < 8; j++) {
-                if (b & 0x80) {
-                    X720Fill((x + j) * xSize, y, xSize, 1, ink);
+        for (int i = 0; i < bytesPerLine * graphic.height; i++) {
+            uint8_t b = mem[translateX720Addr((uint16_t)(X720_VRAMSTART + i))];
+            int line = i / bytesPerLine;
+            int first = (i % bytesPerLine) * perByte;
+            for (int j = 0; j < perByte; j++) {
+                int x = (first + j) * xSize;
+                if (graphic.bpp == 2) {
+                    X720Fill(x, line * ySize, xSize, ySize, X720Color(pal, b >> 6));
+                    b <<= 2;
+                } else {
+                    if (b & 0x80) {
+                        X720Fill(x, line * ySize, xSize, ySize, ink);
+                    }
+                    b <<= 1;
                 }
-                b <<= 1;
-            }
-            x += 8;
-            if (x >= width) {
-                x = 0;
-                y++;
             }
         }
     }
