@@ -19,6 +19,10 @@ It emulates:
 - the X-720 TV interface, in a second window: its text modes and the
   graphic modes of its MC6847, with the video frame timing.
 
+[The Canon X-720 TV interface](Docs/X-720.md) describes its hardware and
+how the NSC800 addresses it: memory map, I/O ports, frame interrupt,
+character generator and video RAM.
+
 ## ROMs
 
 The ROMs of the X-07 belong to Canon and are not part of this repository.
