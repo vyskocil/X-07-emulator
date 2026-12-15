@@ -928,6 +928,21 @@ final class X07SideMenu: UIViewController {
                          for: [.touchUpInside, .touchUpOutside])
         volume.widthAnchor.constraint(equalToConstant: 240).isActive = true
 
+        // The snow of the CPU accesses to the VRAM of the X-720, as on the
+        // real interface (off by default)
+        let snow = UISwitch()
+        snow.isOn = Emul.x720SnowSetting
+        snow.onTintColor = UIColor(red: 0.45, green: 0.65, blue: 0.85, alpha: 1)
+        snow.addTarget(self, action: #selector(snowChanged(_:)), for: .valueChanged)
+        let snowLabel = UILabel()
+        snowLabel.text = "X-720 TV snow"
+        snowLabel.font = .systemFont(ofSize: 17)
+        snowLabel.textColor = .white
+        let snowRow = UIStackView(arrangedSubviews: [snow, snowLabel])
+        snowRow.axis = .horizontal
+        snowRow.alignment = .center
+        snowRow.spacing = 12
+
         var resetConfiguration = configuration
         resetConfiguration.title = "Reset"
         let reset = UIButton(configuration: resetConfiguration)
@@ -945,21 +960,49 @@ final class X07SideMenu: UIViewController {
         labels.alignment = .leading
         labels.spacing = 6
 
-        let stack = UIStackView(arrangedSubviews: [title, insertTape, labels, card, cardLabel,
-                                                   volume, reset])
+        // First column: the tape, the card, the volume and Reset
+        let firstColumn = UIStackView(arrangedSubviews: [insertTape, labels, card, cardLabel,
+                                                         volume, reset])
+        firstColumn.axis = .vertical
+        firstColumn.alignment = .leading
+        firstColumn.spacing = 16
+        firstColumn.setCustomSpacing(32, after: labels)
+        firstColumn.setCustomSpacing(24, after: cardLabel)
+        firstColumn.setCustomSpacing(24, after: volume)
+
+        // Second column: the X-720 settings
+        let secondColumn = UIStackView(arrangedSubviews: [snowRow])
+        secondColumn.axis = .vertical
+        secondColumn.alignment = .leading
+        secondColumn.spacing = 16
+
+        let columns = UIStackView(arrangedSubviews: [firstColumn, secondColumn])
+        columns.axis = .horizontal
+        columns.alignment = .top
+        columns.spacing = 64
+
+        let stack = UIStackView(arrangedSubviews: [title, columns])
         stack.axis = .vertical
         stack.alignment = .leading
-        stack.spacing = 16
-        stack.setCustomSpacing(24, after: title)
-        stack.setCustomSpacing(32, after: labels)
-        stack.setCustomSpacing(24, after: cardLabel)
-        stack.setCustomSpacing(24, after: volume)
+        stack.spacing = 24
         stack.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(stack)
+        // The menu scrolls when it is taller than the screen, in landscape
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.alwaysBounceVertical = false
+        view.addSubview(scroll)
+        scroll.addSubview(stack)
+        let content = scroll.contentLayoutGuide
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -24),
-            stack.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 24),
+            scroll.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            stack.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
+            stack.trailingAnchor.constraint(lessThanOrEqualTo: content.trailingAnchor, constant: -24),
+            stack.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
         ])
     }
 
@@ -1001,6 +1044,10 @@ final class X07SideMenu: UIViewController {
 
     @objc private func volumeChanged(_ slider: UISlider) {
         emul?.volume = slider.value
+    }
+
+    @objc private func snowChanged(_ snow: UISwitch) {
+        emul?.setX720SnowEnabled(snow.isOn)
     }
 
     /// A short beep at the new volume, when the slider is released

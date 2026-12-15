@@ -1161,6 +1161,81 @@ static struct {
     uint32_t frameCount;    // number of frames since then
 } X720Sync;
 
+// Snow: the CPU accesses the VRAM without waiting for the MC6847. During
+// the display of a line, the VDG then gets the byte of the CPU instead of
+// its own, and shows it in a short bar on that line, for one frame.
+// FS falls at the end of the last of the 192 lines of the picture, so
+// these are lines 70 to 261 of the frame. On a line, the 32 bytes of 8
+// dots are fetched in 128 clocks, from about clock 52 (an estimate).
+#define X720_VDG_HZ             3579545UL
+#define X720_CLOCKS_PER_LINE    228
+#define X720_LINES_PER_FRAME    262
+#define X720_FIRST_PICTURE_LINE 70
+#define X720_PICTURE_CLOCK      52
+#define X720_SNOW_MAX           1024
+
+static int SnowEnabled = 0;
+static X720SnowBar SnowBars[X720_SNOW_MAX];     // the frame being made
+static int SnowCount = 0;
+static X720SnowBar SnowShown[X720_SNOW_MAX];    // the last complete frame
+static int SnowShownCount = 0;
+static pthread_mutex_t SnowLock = PTHREAD_MUTEX_INITIALIZER;
+
+void setX720Snow(int enabled) {
+    SnowEnabled = enabled ? 1 : 0;
+}
+
+int isX720SnowEnabled(void) {
+    return SnowEnabled;
+}
+
+int x720SnowBars(X720SnowBar *bars, int max) {
+    pthread_mutex_lock(&SnowLock);
+    int n = SnowShownCount < max ? SnowShownCount : max;
+    memcpy(bars, SnowShown, (size_t)n * sizeof(X720SnowBar));
+    pthread_mutex_unlock(&SnowLock);
+    return n;
+}
+
+// At the end of a frame, its bars replace those of the previous one. The
+// screen is drawn again when there are bars to show or to remove.
+static void x720SnowNewFrame(void) {
+    if (!SnowCount && !SnowShownCount) {
+        return;
+    }
+    pthread_mutex_lock(&SnowLock);
+    memcpy(SnowShown, SnowBars, (size_t)SnowCount * sizeof(X720SnowBar));
+    SnowShownCount = SnowCount;
+    pthread_mutex_unlock(&SnowLock);
+    SnowCount = 0;
+    if (refreshX720Screen) {
+        (*refreshX720Screen)(0);
+    }
+}
+
+static void x720FrameUpdate(void);
+
+// A CPU access to the VRAM: a bar if the MC6847 is fetching a byte of the
+// picture at that moment
+static void x720SnowAccess(uint8_t value) {
+    if (!SnowEnabled || SnowCount >= X720_SNOW_MAX) {
+        return;
+    }
+    x720FrameUpdate();
+    uint32_t cycles = X07.NSC800.Regs.Cycles - X720Sync.frameStart;
+    uint32_t clocks = (uint32_t)((uint64_t)cycles * X720_VDG_HZ / X07_CPU_HZ);
+    uint32_t line = clocks / X720_CLOCKS_PER_LINE;
+    uint32_t clock = clocks % X720_CLOCKS_PER_LINE;
+    if (line < X720_FIRST_PICTURE_LINE || line >= X720_LINES_PER_FRAME
+        || clock < X720_PICTURE_CLOCK || clock >= X720_PICTURE_CLOCK + 128) {
+        return;
+    }
+    X720SnowBar *bar = &SnowBars[SnowCount++];
+    bar->line = (uint8_t)(line - X720_FIRST_PICTURE_LINE);
+    bar->column = (uint8_t)((clock - X720_PICTURE_CLOCK) / 4);
+    bar->value = value;
+}
+
 // Move to the current frame. The cycle counter is reset with the CPU: the
 // frames start again from there.
 static void x720FrameUpdate(void) {
@@ -1172,6 +1247,7 @@ static void x720FrameUpdate(void) {
             X720Sync.frameStart += elapsed / X720_FRAME_CYCLES * X720_FRAME_CYCLES;
         }
         X720Sync.frameCount++;
+        x720SnowNewFrame();
         // The interrupt latch is set at the falling edge of FS while FSR
         // is set, and stays set until port 90h is written with FSR = 0
         if (X07.X720.FSR) {
@@ -1931,6 +2007,7 @@ void WrZ80(register uint16_t addr,register uint8_t value){
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
         X07.NSC800.Mem[trAddr] = value;
+        x720SnowAccess(value);
 
 #ifdef DEBUG_X720_VRAM
 #ifndef DEBUG_X720_FULL_VRAM
@@ -1956,7 +2033,8 @@ uint8_t RdZ80(register uint16_t addr){
     // X-720 extension VRAM
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
-        value = X07.NSC800.Mem[translateX720Addr(addr)];
+        value = X07.NSC800.Mem[trAddr];
+        x720SnowAccess(value);
         
 #ifdef DEBUG_X720_VRAM
 #ifndef DEBUG_X720_FULL_VRAM

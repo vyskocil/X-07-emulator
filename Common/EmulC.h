@@ -310,6 +310,19 @@ typedef struct {
 } X720GraphicMode;
 X720GraphicMode x720GraphicMode(int gm);
 
+// Snow of the X-720 (off by default): a CPU access to the VRAM while the
+// MC6847 displays the picture shows the CPU's byte instead of the VRAM's,
+// in a bar on the line being displayed, for one frame. x720SnowBars()
+// copies the bars of the last frame and returns their number.
+typedef struct {
+    uint8_t line;    // line of the picture, 0-191
+    uint8_t column;  // position on the line, 0-31, in 1/32 of its width
+    uint8_t value;   // byte the MC6847 got
+} X720SnowBar;
+void setX720Snow(int enabled);
+int isX720SnowEnabled(void);
+int x720SnowBars(X720SnowBar *bars, int max);
+
 int LoadState(char *);
 int SaveState(char *);
 #ifdef __cplusplus

@@ -56,6 +56,7 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
 
     HMENU setup = CreatePopupMenu();
     AppendMenuW(setup, MF_STRING, CMD_SETUP_X720, L"X-720 interface");
+    AppendMenuW(setup, MF_STRING, CMD_SETUP_X720_SNOW, L"X-720 snow");
 
     HMENU machine = CreatePopupMenu();
     AppendMenuW(machine, MF_STRING, CMD_MACHINE_ON, L"&ON / BREAK\tEsc");
@@ -77,7 +78,7 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     SDL_SetWindowSize(window, w, h);
 }
 
-void PlatformUpdateMenu(bool tapeInserted, bool x720Interface) {
+void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow) {
     if (!menuBar) {
         return;
     }
@@ -86,6 +87,8 @@ void PlatformUpdateMenu(bool tapeInserted, bool x720Interface) {
     EnableMenuItem(menuBar, CMD_TAPE_EJECT, tapeState);
     CheckMenuItem(menuBar, CMD_SETUP_X720, MF_BYCOMMAND | (x720Interface ? MF_CHECKED : MF_UNCHECKED));
     EnableMenuItem(menuBar, CMD_SHOW_X720, MF_BYCOMMAND | (x720Interface ? MF_ENABLED : MF_GRAYED));
+    CheckMenuItem(menuBar, CMD_SETUP_X720_SNOW, MF_BYCOMMAND | (x720Snow ? MF_CHECKED : MF_UNCHECKED));
+    EnableMenuItem(menuBar, CMD_SETUP_X720_SNOW, MF_BYCOMMAND | (x720Interface ? MF_ENABLED : MF_GRAYED));
 }
 
 // The emulator core sleeps 1 ms every 1000 cycles: Sleep() would wait up to

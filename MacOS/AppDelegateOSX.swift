@@ -250,6 +250,9 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         menu.addItem(withTitle: "X-720 interface",
                      action: #selector(toggleX720Interface(_:)), keyEquivalent: "")
             .target = self
+        menu.addItem(withTitle: "X-720 snow",
+                     action: #selector(toggleX720Snow(_:)), keyEquivalent: "")
+            .target = self
 
         let setupItem = NSMenuItem(title: "Setup", action: nil, keyEquivalent: "")
         setupItem.submenu = menu
@@ -308,6 +311,12 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         }
     }
 
+    /// The snow of the CPU accesses to the VRAM of the X-720, as on the real
+    /// interface (off by default)
+    @objc func toggleX720Snow(_ sender: NSMenuItem) {
+        emulator.setX720SnowEnabled(!Emul.x720SnowSetting)
+    }
+
     // MARK: - Helpers
 
     private func presentError(title: String, message: String) {
@@ -327,6 +336,9 @@ extension AppDelegateOSX {
         case #selector(toggleX720Interface(_:)):
             menuItem.state = Emul.x720InterfaceSetting ? .on : .off
             return true
+        case #selector(toggleX720Snow(_:)):
+            menuItem.state = Emul.x720SnowSetting ? .on : .off
+            return Emul.x720InterfaceSetting
         case #selector(toggleRamChip(_:)):
             menuItem.state = Emul.ramChipSetting ? .on : .off
             return true

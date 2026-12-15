@@ -62,8 +62,10 @@ macOS. See [SDL/README.md](SDL/README.md).
 - **Setup**: install or remove the internal 8K bytes RAM chip (the X-07 is
   reset), insert or remove a card (the X-07 switches off: switch it on again
   with ON; the X-07 asks "Create system?" when its RAM has changed), plug or
-  unplug the X-720 TV interface (the X-07 is reset). The XP-140 and XP-150
-  cards are listed when their ROM is in `Roms/`.
+  unplug the X-720 TV interface (the X-07 is reset), show the snow that the
+  real X-720 makes when a program accesses its video RAM during the display
+  (off by default; on iOS, in the side menu). The XP-140 and XP-150 cards
+  are listed when their ROM is in `Roms/`.
 
 The PC keyboard is mapped to the X-07 keyboard. Like on the X-07, letters are
 typed upper case by default and lower case with Shift. On macOS the keys of

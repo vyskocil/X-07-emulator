@@ -27,9 +27,10 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     (void)window;
     (void)commandEventType;
 }
-void PlatformUpdateMenu(bool tapeInserted, bool x720Interface) {
+void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow) {
     (void)tapeInserted;
     (void)x720Interface;
+    (void)x720Snow;
 }
 #endif
 
@@ -74,6 +75,7 @@ static Uint32 x720OpenEvent = 0;    // the X-720 ROM opens its screen
 static char *tapeName = NULL;
 static bool tapeWriting = false;
 static bool x720Setting = true;
+static bool x720SnowSetting = false;    // the snow of the real X-720, off by default
 static char *settingsPath = NULL;
 
 // MARK: - Buzzer
@@ -428,6 +430,58 @@ static void RenderX720Window(void) {
         }
     }
 
+    // Snow: the bytes the MC6847 got from the CPU during the last frame,
+    // each on one line of the picture
+    static X720SnowBar bars[1024];
+    int barCount = x720SnowBars(bars, 1024);
+    for (int n = 0; n < barCount; n++) {
+        const X720SnowBar *bar = &bars[n];
+        int y = bar->line;
+        uint8_t b = bar->value;
+        if (text) {
+            // A row of the character or of the semigraphic cell, in the
+            // colours of the cell's attribute
+            int cell = (y / 12) * X720_TEXT_COL + bar->column;
+            uint8_t a = mem[translateX720Addr((uint16_t)(X720_VRAMSTART + cell + 0x1000))];
+            int pal = (a & 0x02) >> 1;
+            int inverse = a & 0x01;
+            uint32_t color1, color2;
+            uint8_t row;
+            if (!(a & 0x04)) {
+                color1 = X720Color(PAL_MODE0, pal ? (inverse ? 2 : 3) : (inverse ? 0 : 1));
+                color2 = X720Color(PAL_MODE0, pal ? (inverse ? 3 : 2) : (inverse ? 1 : 0));
+                row = x720FontRow(b, y % 12);
+            } else {
+                color1 = pal ? X720Color(PAL_COLOR2, b >> 6) : X720Color(PAL_COLOR1, b >> 6);
+                color2 = X720Color(PAL_MONO, 0);
+                int shift = 5 - ((y % 12) / 4) * 2;
+                row = (uint8_t)((((b >> shift) & 1) ? 0xF0 : 0) | (((b >> (shift - 1)) & 1) ? 0x0F : 0));
+            }
+            for (int k = 0; k < 8; k++) {
+                X720Fill(bar->column * 8 + k, y, 1, 1, (row & 0x80) ? color1 : color2);
+                row <<= 1;
+            }
+        } else {
+            // The byte as the elements of the graphic mode
+            int perByte = 8 / graphic.bpp;
+            int bytesPerLine = graphic.width / perByte;
+            int xSize = X720_PIXELS_WIDTH / graphic.width;
+            int x = bar->column * bytesPerLine / 32 * perByte * xSize;
+            int pal = palette ? PAL_COLOR2 : PAL_COLOR1;
+            uint32_t ink = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
+            uint32_t paper = palette ? X720Color(PAL_MONO, 2) : X720Color(PAL_MONO, 0);
+            for (int j = 0; j < perByte; j++) {
+                if (graphic.bpp == 2) {
+                    X720Fill(x + j * xSize, y, xSize, 1, X720Color(pal, b >> 6));
+                    b <<= 2;
+                } else {
+                    X720Fill(x + j * xSize, y, xSize, 1, (b & 0x80) ? ink : paper);
+                    b <<= 1;
+                }
+            }
+        }
+    }
+
     SDL_UpdateTexture(x720Texture, NULL, x720Pixels, X720_TEX_W * (int)sizeof(uint32_t));
     SDL_RenderClear(x720Renderer);
     SDL_RenderTexture(x720Renderer, x720Texture, NULL, NULL);
@@ -453,6 +507,8 @@ static void LoadSettings(void) {
         int value;
         if (sscanf(line, " X720Interface = %d", &value) == 1) {
             x720Setting = value != 0;
+        } else if (sscanf(line, " X720Snow = %d", &value) == 1) {
+            x720SnowSetting = value != 0;
         }
     }
     fclose(f);
@@ -463,7 +519,8 @@ static void SaveSettings(void) {
     if (!f) {
         return;
     }
-    fprintf(f, "[Setup]\nX720Interface=%d\n", x720Setting ? 1 : 0);
+    fprintf(f, "[Setup]\nX720Interface=%d\nX720Snow=%d\n",
+            x720Setting ? 1 : 0, x720SnowSetting ? 1 : 0);
     fclose(f);
 }
 
@@ -478,7 +535,7 @@ static void UpdateTitleAndMenu(void) {
         SDL_snprintf(title, sizeof(title), "Canon X-07");
     }
     SDL_SetWindowTitle(mainWindow, title);
-    PlatformUpdateMenu(tapeName != NULL, x720Setting);
+    PlatformUpdateMenu(tapeName != NULL, x720Setting, x720SnowSetting);
 }
 
 static void SDLCALL DialogCallback(void *userdata, const char * const *files, int filter) {
@@ -585,6 +642,15 @@ static void ToggleX720Interface(void) {
     UpdateTitleAndMenu();
 }
 
+// The snow of the CPU accesses to the VRAM of the X-720, as on the real
+// interface
+static void ToggleX720Snow(void) {
+    x720SnowSetting = !x720SnowSetting;
+    setX720Snow(x720SnowSetting ? 1 : 0);
+    SaveSettings();
+    UpdateTitleAndMenu();
+}
+
 static void RunCommand(int command) {
     switch (command) {
         case CMD_OPEN:
@@ -633,6 +699,9 @@ static void RunCommand(int command) {
             break;
         case CMD_SETUP_X720:
             ToggleX720Interface();
+            break;
+        case CMD_SETUP_X720_SNOW:
+            ToggleX720Snow();
             break;
         case CMD_MACHINE_ON:
             OnPressed();
@@ -987,6 +1056,7 @@ int main(int argc, char *argv[]) {
     SDL_snprintf(romPath, sizeof(romPath), "%sroms", SDL_GetBasePath());
     LoadSettings();
     setX720Enabled(x720Setting ? 1 : 0);
+    setX720Snow(x720SnowSetting ? 1 : 0);
     if (InitX07(romPath)) {
         char message[1200];
         SDL_snprintf(message, sizeof(message), "The X-07 ROM (X07.bin) was not found in:\n%s",

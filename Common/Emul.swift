@@ -100,8 +100,10 @@ final class Emul: NSObject {
         Emul.resourcePath = resourcePath
         UserDefaults.standard.register(defaults: [Emul.ramChipKey: true,
                                                   Emul.cardKey: X07_CARD_NONE,
-                                                  Emul.volumeKey: Float(1)])
+                                                  Emul.volumeKey: Float(1),
+                                                  Emul.x720SnowKey: false])
         wavePlayer.volume = UserDefaults.standard.float(forKey: Emul.volumeKey)
+        setX720Snow(Emul.x720SnowSetting ? 1 : 0)
 #if os(iOS)
         // The ROMs of the cards are those copied into the Documents folder
         setCardRomPath(Emul.documentsPath)
@@ -222,6 +224,22 @@ final class Emul: NSObject {
         ReconfigureX07(enabled ? 1 : 0)
     }
 #endif
+
+    // MARK: - X-720 snow
+
+    /// Preference key of the snow of the X-720, off by default
+    static let x720SnowKey = "X720Snow"
+
+    /// Whether the X-720 shows the snow of the CPU accesses to its VRAM
+    @objc static var x720SnowSetting: Bool {
+        UserDefaults.standard.bool(forKey: x720SnowKey)
+    }
+
+    /// Shows or hides the snow, and saves the choice
+    @objc func setX720SnowEnabled(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Emul.x720SnowKey)
+        setX720Snow(enabled ? 1 : 0)
+    }
 
     // MARK: - Emulation lifecycle
 

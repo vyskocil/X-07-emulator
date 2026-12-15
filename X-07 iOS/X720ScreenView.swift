@@ -329,6 +329,58 @@ final class X720ScreenView: UIView {
             }
         }
 
+        // Snow: the bytes the MC6847 got from the CPU during the last frame,
+        // each on one line of the picture
+        var bars = [X720SnowBar](repeating: X720SnowBar(), count: 1024)
+        let barCount = Int(x720SnowBars(&bars, 1024))
+        for bar in bars.prefix(barCount) {
+            let y = Int(bar.line)
+            var b = bar.value
+            if mode == 1 {
+                // A row of the character or of the semigraphic cell, in the
+                // colours of the cell's attribute
+                let cell = (y / 12) * Int(X720_TEXT_COL) + Int(bar.column)
+                let a = mem[Int(translateX720Addr(UInt16(Int(X720_VRAMSTART) + cell + 0x1000)))]
+                let palette = (a & 0x02) >> 1
+                let inv = a & 0x01
+                let color1, color2: CGColor
+                var row: UInt8
+                if a & 0x04 == 0 {
+                    color1 = color(palette != 0 ? (inv != 0 ? 2 : 3) : (inv != 0 ? 0 : 1), .mode0)
+                    color2 = color(palette != 0 ? (inv != 0 ? 3 : 2) : (inv != 0 ? 1 : 0), .mode0)
+                    row = x720FontRow(b, Int32(y % 12))
+                } else {
+                    color1 = palette != 0 ? color(Int(b >> 6), .color2) : color(Int(b >> 6), .color1)
+                    color2 = color(0, .mono)
+                    let shift = 5 - ((y % 12) / 4) * 2
+                    row = ((b >> shift) & 1 != 0 ? 0xF0 : 0) | ((b >> (shift - 1)) & 1 != 0 ? 0x0F : 0)
+                }
+                for k in 0..<8 {
+                    ctx.setFillColor(row & 0x80 != 0 ? color1 : color2)
+                    ctx.fill(CGRect(x: CGFloat(Int(bar.column) * 8 + k) * pixelSize + borderX, y: CGFloat(pixelsHeight - y - 1) * pixelSize + borderY, width: pixelSize, height: pixelSize))
+                    row <<= 1
+                }
+            } else {
+                // The byte as the elements of the graphic mode
+                let perByte = 8 / Int(graphic.bpp)
+                let bytesPerLine = Int(graphic.width) / perByte
+                let xSize = Int(X720_PIXELS_WIDTH) / Int(graphic.width)
+                let x = Int(bar.column) * bytesPerLine / 32 * perByte * xSize
+                let palette = state.pointee.X720.palette
+                for j in 0..<perByte {
+                    if graphic.bpp == 2 {
+                        let n = Int(b >> 6)
+                        ctx.setFillColor(palette == 0 ? color(n, .color1) : color(n, .color2))
+                        b <<= 2
+                    } else {
+                        ctx.setFillColor(b & 0x80 != 0 ? (palette == 0 ? color(1, .mono) : color(3, .mono)) : (palette == 0 ? color(0, .mono) : color(2, .mono)))
+                        b <<= 1
+                    }
+                    ctx.fill(CGRect(x: CGFloat(x + j * xSize) * pixelSize + borderX, y: CGFloat(pixelsHeight - y - 1) * pixelSize + borderY, width: pixelSize * CGFloat(xSize), height: pixelSize))
+                }
+            }
+        }
+
         previousMode = mode
         layer.contents = ctx.makeImage()
     }
