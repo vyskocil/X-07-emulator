@@ -960,21 +960,20 @@ final class X07SideMenu: UIViewController {
         labels.alignment = .leading
         labels.spacing = 6
 
-        // First column: the tape, the card, the volume and Reset
+        // First column: the tape, the card and Reset
         let firstColumn = UIStackView(arrangedSubviews: [insertTape, labels, card, cardLabel,
-                                                         volume, reset])
+                                                         reset])
         firstColumn.axis = .vertical
         firstColumn.alignment = .leading
         firstColumn.spacing = 16
         firstColumn.setCustomSpacing(32, after: labels)
         firstColumn.setCustomSpacing(24, after: cardLabel)
-        firstColumn.setCustomSpacing(24, after: volume)
 
-        // Second column: the X-720 settings
-        let secondColumn = UIStackView(arrangedSubviews: [snowRow])
+        // Second column: the volume and the X-720 settings
+        let secondColumn = UIStackView(arrangedSubviews: [volume, snowRow])
         secondColumn.axis = .vertical
         secondColumn.alignment = .leading
-        secondColumn.spacing = 16
+        secondColumn.spacing = 24
 
         let columns = UIStackView(arrangedSubviews: [firstColumn, secondColumn])
         columns.axis = .horizontal
