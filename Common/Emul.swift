@@ -304,14 +304,12 @@ final class Emul: NSObject {
     @objc func keyUp(_ event: NSEvent) {
         let c = keyCode(from: event, pushed: false)
         setKeyHeld(c, false)
-        print("Key up event c=\(c)")
     }
 
     @objc func keyDown(_ event: NSEvent) {
         let repeatKeys = State().pointee.T6834.repeatKeys
         let c = keyCode(from: event, pushed: true)
         if c >= 0 && (setKeyHeld(c, true) || repeatKeys != 0) {
-            print("Key down event c=\(c)")
             KeyPressed(c)
         }
     }
