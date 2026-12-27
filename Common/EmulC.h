@@ -297,7 +297,8 @@ void GrphMode(void);
 uint16_t translateX720Addr(uint16_t addr);
 
 // Row 0-15 of a character of the X-720 CG ROM, as read on ports 80h-8Fh.
-// Only rows 0-11 of the codes 20h-FFh are known: the others read 00h.
+// Without its dump (X720CG.bin), only rows 0-11 of the codes 20h-FFh are
+// known: the others read 00h.
 uint8_t x720FontRow(uint8_t code, int row);
 
 // MC6847 graphic mode GM2-GM0 (A/G = 1): elements per line and per column,

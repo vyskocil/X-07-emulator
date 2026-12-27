@@ -1949,11 +1949,38 @@ static void paceEmulation(void) {
     }
 }
 
-uint8_t x720FontRow(uint8_t code, int row) {
-    if (code < 0x20 || row < 0 || row >= 12) {
-        return 0;
+// CG ROM of the X-720: 256 characters of 16 rows. The MC6847 displays rows
+// 0-11; rows 12-15 of three characters make one of the second set.
+#define X720_CGROM_CHARS    256
+#define X720_CGROM_ROWS     16
+static uint8_t X720CGRom[X720_CGROM_CHARS][X720_CGROM_ROWS];
+
+// Read the dump X720CG.bin. Without it, the built-in font gives rows 0-11
+// of the characters 20h-FFh, and the rest reads 00h.
+static void loadX720CGRom(const char *path) {
+    static uint8_t dump[sizeof(X720CGRom) + 1];
+    char pathBuf[512];
+    size_t len = 0;
+    
+    snprintf(pathBuf, sizeof(pathBuf), "%s/X720CG.bin", path);
+    FILE *f = fopen(pathBuf, "rb");
+    if (f != NULL) {
+        len = fread(dump, 1, sizeof(dump), f);
+        fclose(f);
     }
-    return font8x12[code - 0x20][row];
+    if (len == sizeof(X720CGRom)) {
+        memcpy(X720CGRom, dump, sizeof(X720CGRom));
+        printf("Loaded: X720CG.bin\n");
+        return;
+    }
+    memset(X720CGRom, 0, sizeof(X720CGRom));
+    for (int c = 0x20; c < X720_CGROM_CHARS; c++) {
+        memcpy(X720CGRom[c], font8x12[c - 0x20], sizeof(font8x12[0]));
+    }
+}
+
+uint8_t x720FontRow(uint8_t code, int row) {
+    return row < 0 || row >= X720_CGROM_ROWS ? 0 : X720CGRom[code][row];
 }
 
 X720GraphicMode x720GraphicMode(int gm) {
@@ -3013,6 +3040,7 @@ int InitX07(const char *path){
         printf("Loaded: X07.bin at 0x%x len 0x%x\n", NSC800_ROMSTART, NSC800_ROMEND - NSC800_ROMSTART + 1);
     }
     
+    loadX720CGRom(rscPath);
     applyMemoryConfig();
     applyX720Config();
     

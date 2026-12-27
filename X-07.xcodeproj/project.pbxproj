@@ -254,6 +254,7 @@
 				8D1107290486CEB800E47090 /* Resources */,
 				8D11072C0486CEB800E47090 /* Sources */,
 				8D11072E0486CEB800E47090 /* Frameworks */,
+				02A7AEF62F26C2C100203941 /* Copy the X-720 CG ROM */,
 			);
 			buildRules = (
 			);
@@ -272,6 +273,7 @@
 				E5429E531F1B992900839A60 /* Sources */,
 				E5429E541F1B992900839A60 /* Frameworks */,
 				E5429E551F1B992900839A60 /* Resources */,
+				02A7AEF72F26C2C100203941 /* Copy the X-720 CG ROM */,
 			);
 			buildRules = (
 			);
@@ -353,6 +355,43 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		02A7AEF62F26C2C100203941 /* Copy the X-720 CG ROM */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Roms/X720CG.bin",
+			);
+			name = "Copy the X-720 CG ROM";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/X720CG.bin",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The dump of the X-720 character generator is optional\nif [ -f \"$SCRIPT_INPUT_FILE_0\" ]; then\n    cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nelse\n    rm -f \"$SCRIPT_OUTPUT_FILE_0\"\nfi\n";
+		};
+		02A7AEF72F26C2C100203941 /* Copy the X-720 CG ROM */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/Roms/X720CG.bin",
+			);
+			name = "Copy the X-720 CG ROM";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/X720CG.bin",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# The dump of the X-720 character generator is optional\nif [ -f \"$SCRIPT_INPUT_FILE_0\" ]; then\n    cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\nelse\n    rm -f \"$SCRIPT_OUTPUT_FILE_0\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		8D11072C0486CEB800E47090 /* Sources */ = {

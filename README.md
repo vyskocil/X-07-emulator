@@ -33,6 +33,7 @@ Copy your own dumps into the `Roms/` folder before building:
 | `X07.bin` | 20 KB | X-07 BASIC and system ROM, at B000h |
 | `XP140.bin` | 8 KB | XP-140 Monitor Card ROM, at 6000h |
 | `X720.bin` | 4 KB | X-720 TV interface ROM, at A000h |
+| `X720CG.bin` | 4 KB | X-720 character generator ROM (optional: without it, the characters 00h-1Fh and the hiragana of the graphic modes are blank) |
 | `XP150.bin` | 8 KB | XP-150 Function Card ROM, at 6000h |
 
 The iOS app does not take the card ROMs from `Roms/`: copy `XP140.bin` and

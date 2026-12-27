@@ -181,7 +181,7 @@ final class Emul: NSObject {
     }
 
     /// The ROM files the emulator knows: they are not programs to load
-    static let romFileNames: Set<String> = ["x07.bin", "x720.bin", "xp140.bin", "xp150.bin"]
+    static let romFileNames: Set<String> = ["x07.bin", "x720.bin", "x720cg.bin", "xp140.bin", "xp150.bin"]
 
     /// Whether a card can be used: the ROM of a ROM card must be present,
     /// on iOS in the Documents folder

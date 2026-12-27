@@ -62,6 +62,13 @@ add_custom_command(TARGET X07 POST_BUILD
         ${X07_ROOT}/Roms/X07.bin ${X07_ROOT}/Roms/XP140.bin ${X07_ROOT}/Roms/X720.bin
         $<TARGET_FILE_DIR:X07>/roms
 )
+# The dump of the X-720 character generator is optional
+if(EXISTS ${X07_ROOT}/Roms/X720CG.bin)
+    add_custom_command(TARGET X07 POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+            ${X07_ROOT}/Roms/X720CG.bin $<TARGET_FILE_DIR:X07>/roms
+    )
+endif()
 if(WIN32)
     add_custom_command(TARGET X07 POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
