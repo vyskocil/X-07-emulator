@@ -21,7 +21,8 @@ final class X720View: NSView {
 
     // MARK: - Palettes
 
-    private enum Palette: Hashable {
+    /// In the order of X720_PALETTE_TEXT and the others
+    private enum Palette: Int {
         case mode0, mono, color1, color2
 
         /// RGB components, defined in the shared device color space so fills
@@ -248,18 +249,22 @@ final class X720View: NSView {
 
         var borderColor = color(0, .mono)
         var backgroundColor = color(0, .mono)
+        // Border of a graphic mode: color 0 with 4 colors, the ink with 2
+        func graphicBorder(_ set: Int) -> NSColor {
+            graphic.bpp == 2 ? color(0, set != 0 ? .color2 : .color1) : color(2 * set + 1, .mono)
+        }
+        var borderSet = mode == 1 ? 0 : Int(x720BorderSet(191))
 
         if mode == 1 {
             borderColor = color(0, .mono)
             backgroundColor = state.pointee.X720.palette != 0 ? color(2, .mode0) : color(0, .mode0)
         } else if graphic.bpp == 2 {
             // 4 colors: the border and the background are color 0
-            borderColor = state.pointee.X720.palette != 0 ? color(0, .color2) : color(0, .color1)
+            borderColor = graphicBorder(borderSet)
             backgroundColor = borderColor
         } else {
             // 2 colors: black background, border of the ink color
-            backgroundColor = state.pointee.X720.palette != 0 ? color(2, .mono) : color(0, .mono)
-            borderColor = state.pointee.X720.palette != 0 ? color(3, .mono) : color(1, .mono)
+            borderColor = graphicBorder(borderSet)
         }
 
         let fullRedraw = redrawAll != 0
@@ -304,7 +309,7 @@ final class X720View: NSView {
                 let grMode = a & 0x04
                 let b = mem[Int(it)]
                 let inv = a & 0x01
-                let palette = (a & 0x02) >> 1
+                let palette = x720ColorSet(a)
 
                 if fullRedraw || isAddrDirty(it) || isAddrDirty(it2) {
                     setAddrClean(it)
@@ -370,15 +375,29 @@ final class X720View: NSView {
             }
 
         } else {
+            if state.pointee.X720.CSS0 != 0 {
+                // The bytes choose the color set: the border changes with the
+                // lines, its left part following the line above
+                for y in 0..<Int(X720_PIXELS_HEIGHT) {
+                    let set = Int(x720BorderSet(Int32(y)))
+                    let bottom = CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY
+                    let right = borderX + CGFloat(X720_PIXELS_WIDTH) * pixelSize
+                    graphicBorder(borderSet).setFill()
+                    NSRect(x: 0, y: bottom, width: borderX, height: pixelSize).fill()
+                    graphicBorder(set).setFill()
+                    NSRect(x: right, y: bottom, width: borderX, height: pixelSize).fill()
+                    borderSet = set
+                }
+            }
+
             // Graphic mode: elements of 1 or 2 bits from 8000h, line by line
             let perByte = 8 / Int(graphic.bpp)
             let bytesPerLine = Int(graphic.width) / perByte
             let width = CGFloat(Int(X720_PIXELS_WIDTH) / Int(graphic.width)) * pixelSize
             let height = CGFloat(Int(X720_PIXELS_HEIGHT) / Int(graphic.height)) * pixelSize
-            let palette = state.pointee.X720.palette
-            let ink = palette == 0 ? color(1, .mono) : color(3, .mono)
             for i in 0..<(bytesPerLine * Int(graphic.height)) {
                 var b = mem[Int(translateX720Addr(UInt16(Int(X720_VRAMSTART) + i)))]
+                let set = Int(x720ColorSet(b))
                 let line = i / bytesPerLine
                 let first = (i % bytesPerLine) * perByte
                 for j in 0..<perByte {
@@ -387,12 +406,12 @@ final class X720View: NSView {
                                       width: width, height: height)
                     if graphic.bpp == 2 {
                         let n = Int(b >> 6)
-                        (palette == 0 ? color(n, .color1) : color(n, .color2)).setFill()
+                        color(n, set != 0 ? .color2 : .color1).setFill()
                         rect.fill()
                         b <<= 2
                     } else {
                         if b & 0x80 != 0 {
-                            ink.setFill()
+                            color(2 * set + 1, .mono).setFill()
                             rect.fill()
                         }
                         b <<= 1
@@ -403,53 +422,17 @@ final class X720View: NSView {
 
         // Snow: the bytes the MC6847 got from the CPU during the last frame,
         // each on one line of the picture
-        var bars = [X720SnowBar](repeating: X720SnowBar(), count: 1024)
-        let barCount = Int(x720SnowBars(&bars, 1024))
-        for bar in bars.prefix(barCount) {
-            let y = Int(bar.line)
-            var b = bar.value
-            if mode == 1 {
-                // A row of the character or of the semigraphic cell, in the
-                // colours of the cell's attribute
-                let cell = (y / 12) * Int(X720_TEXT_COL) + Int(bar.column)
-                let a = mem[Int(translateX720Addr(UInt16(Int(X720_VRAMSTART) + cell + 0x1000)))]
-                let palette = (a & 0x02) >> 1
-                let inv = a & 0x01
-                let color1, color2: NSColor
-                var row: UInt8
-                if a & 0x04 == 0 {
-                    color1 = color(palette != 0 ? (inv != 0 ? 2 : 3) : (inv != 0 ? 0 : 1), .mode0)
-                    color2 = color(palette != 0 ? (inv != 0 ? 3 : 2) : (inv != 0 ? 1 : 0), .mode0)
-                    row = x720FontRow(b, Int32(y % 12))
-                } else {
-                    color1 = palette != 0 ? color(Int(b >> 6), .color2) : color(Int(b >> 6), .color1)
-                    color2 = color(0, .mono)
-                    let shift = 5 - ((y % 12) / 4) * 2
-                    row = ((b >> shift) & 1 != 0 ? 0xF0 : 0) | ((b >> (shift - 1)) & 1 != 0 ? 0x0F : 0)
-                }
-                for k in 0..<8 {
-                    (row & 0x80 != 0 ? color1 : color2).setFill()
-                    NSRect(x: CGFloat(Int(bar.column) * 8 + k) * pixelSize + borderX, y: CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY, width: pixelSize, height: pixelSize).fill()
-                    row <<= 1
-                }
-            } else {
-                // The byte as the elements of the graphic mode
-                let perByte = 8 / Int(graphic.bpp)
-                let bytesPerLine = Int(graphic.width) / perByte
-                let xSize = Int(X720_PIXELS_WIDTH) / Int(graphic.width)
-                let x = Int(bar.column) * bytesPerLine / 32 * perByte * xSize
-                let palette = state.pointee.X720.palette
-                for j in 0..<perByte {
-                    if graphic.bpp == 2 {
-                        let n = Int(b >> 6)
-                        (palette == 0 ? color(n, .color1) : color(n, .color2)).setFill()
-                        b <<= 2
-                    } else {
-                        (b & 0x80 != 0 ? (palette == 0 ? color(1, .mono) : color(3, .mono)) : (palette == 0 ? color(0, .mono) : color(2, .mono))).setFill()
-                        b <<= 1
-                    }
-                    NSRect(x: CGFloat(x + j * xSize) * pixelSize + borderX, y: CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY, width: pixelSize * CGFloat(xSize), height: pixelSize).fill()
-                }
+        var bars = [X720SnowBar](repeating: X720SnowBar(), count: Int(X720_SNOW_MAX))
+        let barCount = Int(x720SnowBars(&bars, X720_SNOW_MAX))
+        var dots = [UInt8](repeating: 0, count: 16)
+        for i in 0..<barCount {
+            let y = Int(bars[i].line)
+            let count = Int(x720SnowDots(&bars[i], &dots))
+            for k in 0..<count {
+                color(Int(dots[k] & 3), Palette(rawValue: Int(dots[k] >> 2))!).setFill()
+                NSRect(x: CGFloat(Int(bars[i].column) * 8 + k) * pixelSize + borderX,
+                       y: CGFloat(Int(X720_PIXELS_HEIGHT) - y - 1) * pixelSize + borderY,
+                       width: pixelSize, height: pixelSize).fill()
             }
         }
 

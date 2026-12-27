@@ -1144,14 +1144,15 @@ static uint64_t monotonicMs(void) {
     return (uint64_t)ts.tv_sec*1000 + ts.tv_nsec/1000000;
 }
 
-// X-720 video frame, made by its MC6847 (NTSC): 262 lines of 228 clocks at
-// 3.579545 MHz = 16688 us. The field sync FS is low during 32 lines (2038 us)
-// of vertical blanking and retrace: bit 7 of IN(90h) reads FS, and its
+// X-720 video frame, measured on a French X-720: 314 lines of 228 clocks at
+// 3.579545 MHz = 20000 us, 50 Hz. The field sync FS is low during 32 lines
+// (2038 us), as in the 262 lines of a NTSC MC6847: the 52 lines more are
+// added while FS is high. Bit 7 of IN(90h) reads FS, and its
 // falling edge raises RST C when FSR is set. The ROM and the games write the
 // VRAM while FS is low.
 // The frame is counted in CPU cycles, so that the CPU does as much work per
 // frame as the real one, whatever the speed of the emulation.
-#define X720_FRAME_US           16688
+#define X720_FRAME_US           20000
 #define X720_BLANKING_US        2038
 #define X720_FRAME_CYCLES       ((uint32_t)((uint64_t)X07_CPU_HZ * X720_FRAME_US / 1000000))
 #define X720_BLANKING_CYCLES    ((uint32_t)((uint64_t)X07_CPU_HZ * X720_BLANKING_US / 1000000))
@@ -1161,18 +1162,24 @@ static struct {
     uint32_t frameCount;    // number of frames since then
 } X720Sync;
 
-// Snow: the CPU accesses the VRAM without waiting for the MC6847. During
-// the display of a line, the VDG then gets the byte of the CPU instead of
-// its own, and shows it in a short bar on that line, for one frame.
-// FS falls at the end of the last of the 192 lines of the picture, so
-// these are lines 70 to 261 of the frame. On a line, the 32 bytes of 8
-// dots are fetched in 128 clocks, from about clock 52 (an estimate).
+// Snow: the CPU accesses the VRAM and the CG ROM without waiting for the
+// MC6847. During the display of a line, the VDG then gets the byte of the CPU
+// instead of its own, and shows it in a short bar on that line, for one frame.
+// FS falls at the end of the last of the 192 lines of the picture, so these
+// are taken as the last lines of the frame. On a line, the 32 bytes of 8 dots
+// are fetched in 128 clocks, from about clock 52 (an estimate).
+// The CPU holds the VRAM for 3 cycles of the real X-07 (1.56 us, 5.6 clocks)
+// and the VDG fetches a byte every 4 clocks: it gets the CPU's byte once, or
+// twice in 40 % of the cases. The CG ROM is held for less time (twice in 17 %
+// of the cases, an estimate).
+// The times on a line are counted in tenths of a clock.
 #define X720_VDG_HZ             3579545UL
 #define X720_CLOCKS_PER_LINE    228
-#define X720_LINES_PER_FRAME    262
-#define X720_FIRST_PICTURE_LINE 70
+#define X720_LINES_PER_FRAME    314
+#define X720_FIRST_PICTURE_LINE (X720_LINES_PER_FRAME - 192)
 #define X720_PICTURE_CLOCK      52
-#define X720_SNOW_MAX           1024
+#define X720_SNOW_HOLD          56
+#define X720_SNOW_HOLD_CG       47
 
 static int SnowEnabled = 0;
 static X720SnowBar SnowBars[X720_SNOW_MAX];     // the frame being made
@@ -1214,26 +1221,46 @@ static void x720SnowNewFrame(void) {
 }
 
 static void x720FrameUpdate(void);
+static int x720WideBytes(void);
 
-// A CPU access to the VRAM: a bar if the MC6847 is fetching a byte of the
-// picture at that moment
-static void x720SnowAccess(uint8_t value) {
-    if (!SnowEnabled || SnowCount >= X720_SNOW_MAX) {
+static void x720SnowBar(uint32_t line, uint32_t column, uint8_t value, uint8_t kind) {
+    if (SnowCount < X720_SNOW_MAX) {
+        X720SnowBar *bar = &SnowBars[SnowCount++];
+        bar->line = (uint8_t)line;
+        bar->column = (uint8_t)column;
+        bar->value = value;
+        bar->kind = kind;
+    }
+}
+
+// A CPU access to the VRAM or to the CG ROM: the MC6847 gets the CPU's byte
+// if it is fetching the picture at that moment
+static void x720SnowAccess(uint8_t value, uint8_t kind) {
+    if (!SnowEnabled) {
         return;
     }
     x720FrameUpdate();
     uint32_t cycles = X07.NSC800.Regs.Cycles - X720Sync.frameStart;
-    uint32_t clocks = (uint32_t)((uint64_t)cycles * X720_VDG_HZ / X07_CPU_HZ);
-    uint32_t line = clocks / X720_CLOCKS_PER_LINE;
-    uint32_t clock = clocks % X720_CLOCKS_PER_LINE;
+    uint32_t time = (uint32_t)((uint64_t)cycles * X720_VDG_HZ * 10 / X07_CPU_HZ);
+    uint32_t line = time / (10 * X720_CLOCKS_PER_LINE);
+    time %= 10 * X720_CLOCKS_PER_LINE;
     if (line < X720_FIRST_PICTURE_LINE || line >= X720_LINES_PER_FRAME
-        || clock < X720_PICTURE_CLOCK || clock >= X720_PICTURE_CLOCK + 128) {
+        || time < 10 * X720_PICTURE_CLOCK) {
         return;
     }
-    X720SnowBar *bar = &SnowBars[SnowCount++];
-    bar->line = (uint8_t)(line - X720_FIRST_PICTURE_LINE);
-    bar->column = (uint8_t)((clock - X720_PICTURE_CLOCK) / 4);
-    bar->value = value;
+    line -= X720_FIRST_PICTURE_LINE;
+    time -= 10 * X720_PICTURE_CLOCK;
+    
+    // The access ends now: the VDG got the CPU's byte at each fetch made
+    // since it began. The modes of 16 bytes a line fetch every two columns.
+    uint32_t columns = x720WideBytes() ? 2 : 1;
+    uint32_t period = 40 * columns;
+    uint32_t hold = kind == X720_SNOW_CGROM ? X720_SNOW_HOLD_CG : X720_SNOW_HOLD;
+    for (uint32_t fetch = 0; fetch * columns < 32 && fetch * period <= time; fetch++) {
+        if (time - fetch * period < hold) {
+            x720SnowBar(line, fetch * columns, value, kind);
+        }
+    }
 }
 
 // Move to the current frame. The cycle counter is reset with the CPU: the
@@ -1997,6 +2024,66 @@ X720GraphicMode x720GraphicMode(int gm) {
     return modes[gm & 7];
 }
 
+// The graphic modes of 16 bytes a line: each byte covers two columns
+static int x720WideBytes(void) {
+    X720GraphicMode mode = x720GraphicMode(X07.X720.grMode);
+    return X07.X720.graph && mode.width * mode.bpp == 128;
+}
+
+int x720ColorSet(uint8_t byte) {
+    uint8_t bit = X07.X720.graph ? byte >> 7 : (byte >> 1) & 1;
+    return X07.X720.palette ^ (X07.X720.CSS0 & bit);
+}
+
+int x720BorderSet(int line) {
+    X720GraphicMode mode = x720GraphicMode(X07.X720.grMode);
+    int bytesPerLine = mode.width * mode.bpp / 8;
+    int end = (line * mode.height / 192 + 1) * bytesPerLine - 1;
+    return x720ColorSet(X07.NSC800.Mem[translateX720Addr((uint16_t)(X720_VRAMSTART + end))]);
+}
+
+int x720SnowDots(const X720SnowBar *bar, uint8_t colors[16]) {
+    uint8_t b = bar->value;
+    
+    if (X07.X720.graph) {
+        // The byte as the elements of the graphic mode
+        X720GraphicMode mode = x720GraphicMode(X07.X720.grMode);
+        int count = x720WideBytes() ? 16 : 8;
+        int size = count * mode.bpp / 8;
+        int set = x720ColorSet(b);
+        for (int i = 0; i < count; i++) {
+            int e = i / size;
+            colors[i] = mode.bpp == 2
+                ? X720_COLOR(X720_PALETTE_SET0 + set, (b >> (6 - 2*e)) & 3)
+                : X720_COLOR(X720_PALETTE_MONO, 2*set + ((b >> (7 - e)) & 1));
+        }
+        return count;
+    }
+    
+    // Text: a byte of 8000h takes the place of the character, a byte of 9000h
+    // that of the character and of its attribute, a byte of the CG ROM that
+    // of the dots
+    int row = bar->line % 12;
+    uint16_t cell = (uint16_t)(X720_VRAMSTART + bar->line / 12 * X720_TEXT_COL + bar->column);
+    uint8_t c = bar->kind == X720_SNOW_CGROM ? X07.NSC800.Mem[translateX720Addr(cell)] : b;
+    uint8_t a = bar->kind == X720_SNOW_ATTRIBUTE ? b : X07.NSC800.Mem[translateX720Addr(cell + 0x1000)];
+    int set = x720ColorSet(a);
+    if (a & 0x04) {
+        // Semigraphic: the CG ROM is not used
+        int pair = c >> (4 - row / 4 * 2);
+        for (int i = 0; i < 8; i++) {
+            colors[i] = (pair >> (i < 4 ? 1 : 0)) & 1 ? X720_COLOR(X720_PALETTE_SET0 + set, c >> 6)
+                                                      : X720_COLOR(X720_PALETTE_MONO, 0);
+        }
+    } else {
+        uint8_t dots = bar->kind == X720_SNOW_CGROM ? b : x720FontRow(c, row);
+        for (int i = 0; i < 8; i++) {
+            colors[i] = X720_COLOR(X720_PALETTE_TEXT, 2*set + (((dots >> (7 - i)) ^ a) & 1));
+        }
+    }
+    return 8;
+}
+
 uint16_t translateX720Addr(uint16_t addr) {
     if (X07.X720.page) {
         return addr;
@@ -2034,7 +2121,7 @@ void WrZ80(register uint16_t addr,register uint8_t value){
     } else if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
         X07.NSC800.Mem[trAddr] = value;
-        x720SnowAccess(value);
+        x720SnowAccess(value, addr >= X720_VRAMSTART + 0x1000 ? X720_SNOW_ATTRIBUTE : X720_SNOW_BYTE);
 
 #ifdef DEBUG_X720_VRAM
 #ifndef DEBUG_X720_FULL_VRAM
@@ -2061,7 +2148,7 @@ uint8_t RdZ80(register uint16_t addr){
     if (addr>=X720_VRAMSTART && addr<=X720_VRAMEND && X07.X720.useX720) {
         uint16_t trAddr = translateX720Addr(addr);
         value = X07.NSC800.Mem[trAddr];
-        x720SnowAccess(value);
+        x720SnowAccess(value, addr >= X720_VRAMSTART + 0x1000 ? X720_SNOW_ATTRIBUTE : X720_SNOW_BYTE);
         
 #ifdef DEBUG_X720_VRAM
 #ifndef DEBUG_X720_FULL_VRAM
@@ -2089,28 +2176,86 @@ uint8_t RdZ80(register uint16_t addr){
 
 // The T6834 is a slow sub-CPU: after each byte the CPU sends it, it clears
 // the bit 1 of port F2 (ready to receive) until it has dealt with the byte.
-// The ROM and the programs wait for this bit before each byte, so that the
-// graphics take as long as on a real X-07. 1000 PSET(10,10) in BASIC take
-// 10.5 s on a real X-07 (3 s without the PSET) and took 9 s when the T6834
-// was never busy: the 3 bytes of a PSET take 1.5 ms more. With 500 us per
-// byte, they take 10.2 s (part of the busy time overlaps the work of the ROM
-// between two bytes).
-#define T6834_BYTE_US       500UL
-#define T6834_BYTE_CYCLES   ((uint32_t)(T6834_BYTE_US * X07_CPU_HZ / 1000000UL))
+// After the last byte of a command, it also carries the command out. The ROM
+// and the programs wait for this bit before each byte, so that the display
+// takes as long as on a real X-07.
+// These times are fitted on Listings/Vitesse3.lst and Vitesse4.lst, run on a
+// real X-07.
+#define T6834_BYTE_US           200     // a byte
+#define T6834_DOT_US            2950    // Pset, Preset, Peor
+#define T6834_LINE_US           2250    // Line, per dot
+#define T6834_CIRCLE_US         19000   // Circle...
+#define T6834_CIRCLE_RADIUS_US  9480    // ...and per unit of its radius
+#define T6834_LOCATE_US         6360    // Locate: a character or the cursor
+#define T6834_SCROLL_US         98600   // Scroll Exet
+#define T6834_CLEAR_US          20700   // Line Clear, per line
+#define T6834_POINT_US          5750    // Point
+#define T6834_STICK_US          3850    // Stick, Strig, Strig1
+#define T6834_TEST_KEY_US       4540    // Test Key
+#define T6834_RAM_READ_US       6400    // Ram Read
+#define T6834_RAM_WRITE_US      4470    // Ram Write
+#define T6834_TIME_US           550     // Time Call
+#define T6834_OTHER_US          4000    // the others: not measured, estimated
 static int t6834Busy;
 static uint32_t t6834BusyStart;
+static uint32_t t6834BusyCycles;
 
+// Time the T6834 takes to carry out the command that it has just received
+static uint32_t T6834CommandUs(void) {
+    const uint8_t *b = X07.T6834.BufIn;
+    switch (b[0]) {
+        case 0x01:
+            return T6834_TIME_US;
+        case 0x02: case 0x03: case 0x04:
+            return T6834_STICK_US;
+        case 0x05:
+            return T6834_RAM_READ_US;
+        case 0x06:
+            return T6834_RAM_WRITE_US;
+        case 0x08:
+            return T6834_SCROLL_US;
+        case 0x09:
+            return T6834_CLEAR_US;
+        case 0x10:
+            return T6834_POINT_US;
+        case 0x11: case 0x12: case 0x13:
+            return T6834_DOT_US;
+        case 0x14: {
+            int dx = abs(b[3] - b[1]);
+            int dy = abs(b[4] - b[2]);
+            return (uint32_t)((dx > dy ? dx : dy) + 1) * T6834_LINE_US;
+        }
+        case 0x15:
+            return T6834_CIRCLE_US + b[3] * T6834_CIRCLE_RADIUS_US;
+        case 0x24:
+            return T6834_LOCATE_US;
+        case 0x27:
+            return T6834_TEST_KEY_US;
+        case 0x2E:
+            return 4 * T6834_CLEAR_US;
+        default:
+            return T6834_OTHER_US;
+    }
+}
+
+// The T6834 has received a byte. BufInPtr is back to 0 when it was the last
+// one of a command.
 static void T6834StartBusy(void) {
+    uint32_t us = T6834_BYTE_US;
+    if (X07.T6834.BufInPtr == 0) {
+        us += T6834CommandUs();
+    }
     X07.T6834.OutF2 &= ~0x02;
     t6834Busy = 1;
     t6834BusyStart = X07.NSC800.Regs.Cycles;
+    t6834BusyCycles = (uint32_t)((uint64_t)us * X07_CPU_HZ / 1000000);
 }
 
 static void T6834UpdateBusy(void) {
     // The cycle counter restarts with the CPU: a counter below the start
     // of the busy time also ends it
     uint32_t elapsed = X07.NSC800.Regs.Cycles - t6834BusyStart;
-    if (t6834Busy && (elapsed >= T6834_BYTE_CYCLES || elapsed > 0x80000000UL)) {
+    if (t6834Busy && (elapsed >= t6834BusyCycles || elapsed > 0x80000000UL)) {
         t6834Busy = 0;
         X07.T6834.OutF2 |= 0x02;
     }
@@ -2146,6 +2291,8 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
         case 0x90: case 0x91: case 0x92: case 0x93:
         case 0x94: case 0x95: case 0x96: case 0x97:
             if (!X07.X720.useX720) break;
+            uint8_t before = (uint8_t)(X07.X720.graph << 6 | X07.X720.page << 5 | X07.X720.grMode << 2
+                                       | !X07.X720.palette << 1 | X07.X720.CSS0);
             X07.X720.FSR = (Value & 0x80) >> 7;
             if (!X07.X720.FSR) {
                 X07.X720.intLatch = 0;
@@ -2158,14 +2305,14 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
                 X07.NSC800.IntVect = INT_NONE;
             }
             X07.X720.graph = (Value & 0x40) >> 6;
-            uint8_t page = (Value & 0x20) >> 5;
-            if (page != X07.X720.page) {
-                X07.X720.page = page;
-                (*refreshX720Screen)(0);
-            }
+            X07.X720.page = (Value & 0x20) >> 5;
             X07.X720.grMode = (Value & 0x1C) >> 2;
             X07.X720.palette = (0x02 - (Value & 0x02)) >> 1;
             X07.X720.CSS0 = Value & 0x01;
+            // The page, the mode and the colour set change the whole picture
+            if ((Value ^ before) & 0x7F) {
+                (*refreshX720Screen)(0);
+            }
             
             if (!X07.X720.isWindowOpen) {
                 X07.X720.isWindowOpen = 1;
@@ -2363,6 +2510,7 @@ uint8_t InZ80(register uint16_t Port){
         case 0x88: case 0x89: case 0x8A: case 0x8B:
         case 0x8C: case 0x8D: case 0x8E: case 0x8F:
             retval = x720FontRow(X07.X720.port80, Port & 0x0F);
+            x720SnowAccess(retval, X720_SNOW_CGROM);
             break;
             
         // Bit 7: field sync, bit 6: frame interrupt request; 91h-97h are
@@ -2570,6 +2718,14 @@ uint16_t LoopZ80(register Z80 *R){
             slice = next < 50 ? 50 : next;
         }
     }
+    // A response of the T6834 is due at the end of its busy time
+    if (t6834Busy && (p->OutF2 & 0x01)) {
+        uint32_t elapsed = R->Cycles - t6834BusyStart;
+        uint32_t next = elapsed < t6834BusyCycles ? t6834BusyCycles - elapsed : 1;
+        if (next < slice) {
+            slice = next < 50 ? 50 : next;
+        }
+    }
     X07.NSC800.Regs.IPeriod = slice;
 
     return IntVect;
@@ -2655,8 +2811,10 @@ void T6834Update(void) {
         return;
     }
     
-    // Is the T6834 sending a response to the CPU ?
-    if (p->OutF2 & 0x01) {
+    // Is the T6834 sending a response to the CPU ? It first has to carry the
+    // command out.
+    T6834UpdateBusy();
+    if ((p->OutF2 & 0x01) && !t6834Busy) {
         X07.NSC800.IntVect = T6834DataRead();
         if (X07.NSC800.IntVect != INT_NONE) {
             p->replyPending = 1;
@@ -2954,6 +3112,10 @@ int LoadState(char *fileName){
     if (f != NULL){
         fread(&X07, 1, sizeof(X07State), f);
         fclose(f);
+        // The busy time of the T6834 is not saved: without this, a state saved
+        // while it draws would wait for it forever
+        t6834Busy = 0;
+        X07.T6834.OutF2 |= 0x02;
         return 0;
     } else {
         return 1;

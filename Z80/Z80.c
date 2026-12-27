@@ -94,6 +94,12 @@ INLINE byte RdZ80(word A)
 #define M_SET(Bit,Rg) Rg|=1<<Bit
 #define M_RES(Bit,Rg) Rg&=~(1<<Bit)
 
+/* Cycles that are not in the tables: jumps taken, and the    */
+/* repeats of the block instructions. Count them both in the  */
+/* slice (ICount) and in the clock of the CPU (Cycles).       */
+#define M_CYCLES(N)    \
+  do { R->ICount-=(N);R->Cycles+=(N); } while(0)
+
 #define M_POP(Rg)      \
   R->Rg.B.l=RdZ80(R->SP.W++);R->Rg.B.h=RdZ80(R->SP.W++)
 #define M_PUSH(Rg)     \

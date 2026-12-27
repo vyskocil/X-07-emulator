@@ -140,11 +140,11 @@ case INIR:
   do
   {
     WrZ80(R->HL.W++,InZ80(R->BC.B.l));
-    R->BC.B.h--;R->ICount-=21;
+    R->BC.B.h--;M_CYCLES(21);
   }
   while(R->BC.B.h&&(R->ICount>0));
   if(R->BC.B.h) { R->AF.B.l=N_FLAG;R->PC.W-=2; }
-  else { R->AF.B.l=Z_FLAG|N_FLAG;R->ICount+=5; }
+  else { R->AF.B.l=Z_FLAG|N_FLAG;M_CYCLES(-5); }
   break;
 
 case IND:
@@ -157,11 +157,11 @@ case INDR:
   do
   {
     WrZ80(R->HL.W--,InZ80(R->BC.B.l));
-    R->BC.B.h--;R->ICount-=21;
+    R->BC.B.h--;M_CYCLES(21);
   }
   while(R->BC.B.h&&(R->ICount>0));
   if(R->BC.B.h) { R->AF.B.l=N_FLAG;R->PC.W-=2; }
-  else { R->AF.B.l=Z_FLAG|N_FLAG;R->ICount+=5; }
+  else { R->AF.B.l=Z_FLAG|N_FLAG;M_CYCLES(-5); }
   break;
 
 case OUTI:
@@ -174,11 +174,11 @@ case OTIR:
   do
   {
     OutZ80(R->BC.B.l,RdZ80(R->HL.W++));
-    R->BC.B.h--;R->ICount-=21;
+    R->BC.B.h--;M_CYCLES(21);
   }
   while(R->BC.B.h&&(R->ICount>0));
   if(R->BC.B.h) { R->AF.B.l=N_FLAG;R->PC.W-=2; }
-  else { R->AF.B.l=Z_FLAG|N_FLAG;R->ICount+=5; }
+  else { R->AF.B.l=Z_FLAG|N_FLAG;M_CYCLES(-5); }
   break;
 
 case OUTD:
@@ -191,11 +191,11 @@ case OTDR:
   do
   {
     OutZ80(R->BC.B.l,RdZ80(R->HL.W--));
-    R->BC.B.h--;R->ICount-=21;
+    R->BC.B.h--;M_CYCLES(21);
   }
   while(R->BC.B.h&&(R->ICount>0));
   if(R->BC.B.h) { R->AF.B.l=N_FLAG;R->PC.W-=2; }
-  else { R->AF.B.l=Z_FLAG|N_FLAG;R->ICount+=5; }
+  else { R->AF.B.l=Z_FLAG|N_FLAG;M_CYCLES(-5); }
   break;
 
 case LDI:
@@ -208,12 +208,12 @@ case LDIR:
   do
   {
     WrZ80(R->DE.W++,RdZ80(R->HL.W++));
-    R->BC.W--;R->ICount-=21;
+    R->BC.W--;M_CYCLES(21);
   }
   while(R->BC.W&&(R->ICount>0));
   R->AF.B.l&=~(N_FLAG|H_FLAG|P_FLAG);
   if(R->BC.W) { R->AF.B.l|=N_FLAG;R->PC.W-=2; }
-  else R->ICount+=5;
+  else M_CYCLES(-5);
   break;
 
 case LDD:
@@ -226,12 +226,12 @@ case LDDR:
   do
   {
     WrZ80(R->DE.W--,RdZ80(R->HL.W--));
-    R->BC.W--;R->ICount-=21;
+    R->BC.W--;M_CYCLES(21);
   }
   while(R->BC.W&&(R->ICount>0));
   R->AF.B.l&=~(N_FLAG|H_FLAG|P_FLAG);
   if(R->BC.W) { R->AF.B.l|=N_FLAG;R->PC.W-=2; }
-  else R->ICount+=5;
+  else M_CYCLES(-5);
   break;
 
 case CPI:
@@ -248,13 +248,13 @@ case CPIR:
   {
     I=RdZ80(R->HL.W++);
     J.B.l=R->AF.B.h-I;
-    R->BC.W--;R->ICount-=21;
+    R->BC.W--;M_CYCLES(21);
   }  
   while(R->BC.W&&J.B.l&&(R->ICount>0));
   R->AF.B.l =
     N_FLAG|(R->AF.B.l&C_FLAG)|ZSTable[J.B.l]|
     ((R->AF.B.h^I^J.B.l)&H_FLAG)|(R->BC.W? P_FLAG:0);
-  if(R->BC.W&&J.B.l) R->PC.W-=2; else R->ICount+=5;
+  if(R->BC.W&&J.B.l) R->PC.W-=2; else M_CYCLES(-5);
   break;  
 
 case CPD:
@@ -271,11 +271,11 @@ case CPDR:
   {
     I=RdZ80(R->HL.W--);
     J.B.l=R->AF.B.h-I;
-    R->BC.W--;R->ICount-=21;
+    R->BC.W--;M_CYCLES(21);
   }
   while(R->BC.W&&J.B.l);
   R->AF.B.l =
     N_FLAG|(R->AF.B.l&C_FLAG)|ZSTable[J.B.l]|
     ((R->AF.B.h^I^J.B.l)&H_FLAG)|(R->BC.W? P_FLAG:0);
-  if(R->BC.W&&J.B.l) R->PC.W-=2; else R->ICount+=5;
+  if(R->BC.W&&J.B.l) R->PC.W-=2; else M_CYCLES(-5);
   break;

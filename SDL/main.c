@@ -311,7 +311,8 @@ static void RenderMainWindow(void) {
     SDL_RenderPresent(mainRenderer);
 }
 
-// X-720 palettes, the same as the macOS X720View
+// X-720 palettes, the same as the macOS X720View, in the order of
+// X720_PALETTE_TEXT and the others
 enum { PAL_MODE0, PAL_MONO, PAL_COLOR1, PAL_COLOR2 };
 static const float x720Palettes[4][4][3] = {
     { {0.0f, 0.48f, 0.0f}, {0.19f, 0.82f, 0.0f}, {0.42f, 0.15f, 0.0f}, {1.0f, 0.71f, 0.0f} },
@@ -348,19 +349,33 @@ static void RenderX720Window(void) {
 
     uint32_t border = X720Color(PAL_MONO, 0);
     uint32_t background = X720Color(PAL_MONO, 0);
+    int borderSet = text ? 0 : x720BorderSet(191);
     if (text) {
         background = palette ? X720Color(PAL_MODE0, 2) : X720Color(PAL_MODE0, 0);
     } else if (graphic.bpp == 2) {
         // 4 colors: the border and the background are color 0
-        border = palette ? X720Color(PAL_COLOR2, 0) : X720Color(PAL_COLOR1, 0);
+        border = X720Color(PAL_COLOR1 + borderSet, 0);
         background = border;
     } else {
         // 2 colors: black background, border of the ink color
-        background = palette ? X720Color(PAL_MONO, 2) : X720Color(PAL_MONO, 0);
-        border = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
+        border = X720Color(PAL_MONO, 2 * borderSet + 1);
     }
     for (int i = 0; i < X720_TEX_W * X720_TEX_H; i++) {
         x720Pixels[i] = border;
+    }
+    if (!text && state->X720.CSS0) {
+        // The bytes choose the color set: the border changes with the lines
+        for (int y = 0; y < X720_PIXELS_HEIGHT; y++) {
+            int set = x720BorderSet(y);
+            uint32_t *row = &x720Pixels[(y + X720_BORDER) * X720_TEX_W];
+            uint32_t left = graphic.bpp == 2 ? X720Color(PAL_COLOR1 + borderSet, 0) : X720Color(PAL_MONO, 2 * borderSet + 1);
+            uint32_t right = graphic.bpp == 2 ? X720Color(PAL_COLOR1 + set, 0) : X720Color(PAL_MONO, 2 * set + 1);
+            for (int i = 0; i < X720_BORDER; i++) {
+                row[i] = left;
+                row[X720_BORDER + X720_PIXELS_WIDTH + i] = right;
+            }
+            borderSet = set;    // the left of the next line
+        }
     }
     X720Fill(0, 0, X720_PIXELS_WIDTH, X720_PIXELS_HEIGHT, background);
 
@@ -373,7 +388,7 @@ static void RenderX720Window(void) {
             uint8_t c = mem[translateX720Addr((uint16_t)(X720_VRAMSTART + n))];
             int graphic = a & 0x04;
             int inverse = a & 0x01;
-            int pal = (a & 0x02) >> 1;
+            int pal = x720ColorSet(a);
             uint32_t color1, color2;
             uint8_t rows[12];
 
@@ -409,20 +424,19 @@ static void RenderX720Window(void) {
         int bytesPerLine = graphic.width / perByte;
         int xSize = X720_PIXELS_WIDTH / graphic.width;
         int ySize = X720_PIXELS_HEIGHT / graphic.height;
-        int pal = palette ? PAL_COLOR2 : PAL_COLOR1;
-        uint32_t ink = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
         for (int i = 0; i < bytesPerLine * graphic.height; i++) {
             uint8_t b = mem[translateX720Addr((uint16_t)(X720_VRAMSTART + i))];
+            int set = x720ColorSet(b);
             int line = i / bytesPerLine;
             int first = (i % bytesPerLine) * perByte;
             for (int j = 0; j < perByte; j++) {
                 int x = (first + j) * xSize;
                 if (graphic.bpp == 2) {
-                    X720Fill(x, line * ySize, xSize, ySize, X720Color(pal, b >> 6));
+                    X720Fill(x, line * ySize, xSize, ySize, X720Color(PAL_COLOR1 + set, b >> 6));
                     b <<= 2;
                 } else {
                     if (b & 0x80) {
-                        X720Fill(x, line * ySize, xSize, ySize, ink);
+                        X720Fill(x, line * ySize, xSize, ySize, X720Color(PAL_MONO, 2 * set + 1));
                     }
                     b <<= 1;
                 }
@@ -432,53 +446,13 @@ static void RenderX720Window(void) {
 
     // Snow: the bytes the MC6847 got from the CPU during the last frame,
     // each on one line of the picture
-    static X720SnowBar bars[1024];
-    int barCount = x720SnowBars(bars, 1024);
+    static X720SnowBar bars[X720_SNOW_MAX];
+    int barCount = x720SnowBars(bars, X720_SNOW_MAX);
     for (int n = 0; n < barCount; n++) {
-        const X720SnowBar *bar = &bars[n];
-        int y = bar->line;
-        uint8_t b = bar->value;
-        if (text) {
-            // A row of the character or of the semigraphic cell, in the
-            // colours of the cell's attribute
-            int cell = (y / 12) * X720_TEXT_COL + bar->column;
-            uint8_t a = mem[translateX720Addr((uint16_t)(X720_VRAMSTART + cell + 0x1000))];
-            int pal = (a & 0x02) >> 1;
-            int inverse = a & 0x01;
-            uint32_t color1, color2;
-            uint8_t row;
-            if (!(a & 0x04)) {
-                color1 = X720Color(PAL_MODE0, pal ? (inverse ? 2 : 3) : (inverse ? 0 : 1));
-                color2 = X720Color(PAL_MODE0, pal ? (inverse ? 3 : 2) : (inverse ? 1 : 0));
-                row = x720FontRow(b, y % 12);
-            } else {
-                color1 = pal ? X720Color(PAL_COLOR2, b >> 6) : X720Color(PAL_COLOR1, b >> 6);
-                color2 = X720Color(PAL_MONO, 0);
-                int shift = 5 - ((y % 12) / 4) * 2;
-                row = (uint8_t)((((b >> shift) & 1) ? 0xF0 : 0) | (((b >> (shift - 1)) & 1) ? 0x0F : 0));
-            }
-            for (int k = 0; k < 8; k++) {
-                X720Fill(bar->column * 8 + k, y, 1, 1, (row & 0x80) ? color1 : color2);
-                row <<= 1;
-            }
-        } else {
-            // The byte as the elements of the graphic mode
-            int perByte = 8 / graphic.bpp;
-            int bytesPerLine = graphic.width / perByte;
-            int xSize = X720_PIXELS_WIDTH / graphic.width;
-            int x = bar->column * bytesPerLine / 32 * perByte * xSize;
-            int pal = palette ? PAL_COLOR2 : PAL_COLOR1;
-            uint32_t ink = palette ? X720Color(PAL_MONO, 3) : X720Color(PAL_MONO, 1);
-            uint32_t paper = palette ? X720Color(PAL_MONO, 2) : X720Color(PAL_MONO, 0);
-            for (int j = 0; j < perByte; j++) {
-                if (graphic.bpp == 2) {
-                    X720Fill(x + j * xSize, y, xSize, 1, X720Color(pal, b >> 6));
-                    b <<= 2;
-                } else {
-                    X720Fill(x + j * xSize, y, xSize, 1, (b & 0x80) ? ink : paper);
-                    b <<= 1;
-                }
-            }
+        uint8_t dots[16];
+        int count = x720SnowDots(&bars[n], dots);
+        for (int k = 0; k < count; k++) {
+            X720Fill(bars[n].column * 8 + k, bars[n].line, 1, 1, X720Color(dots[k] >> 2, dots[k] & 3));
         }
     }
 

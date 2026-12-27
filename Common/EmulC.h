@@ -22,9 +22,9 @@ extern "C"
 //#define DEBUG_X720_VRAM 1
 //#define DEBUG_X720_FULL_VRAM 1
 
-// Effective speed of the CPU: FOR I=1 TO 1000:NEXT runs 4.32 million
-// cycles, and lasts 3 s on a real X-07
-#define X07_CPU_HZ 1440000UL
+// Speed of the CPU, measured on a real X-07 (Listings/Vitesse2.lst): code in
+// RAM and code in ROM both run at 1.92 MHz, without wait states
+#define X07_CPU_HZ 1920000UL
 // The baud rate generator divides 384 kHz by the value written in ports F2
 // and F3. When BIE is set it raises RST B at that rate, and the buzzer plays
 // half of it (BEEP counts duration x 19200/divisor RST B: 50 ms per unit).
@@ -311,18 +311,42 @@ typedef struct {
 } X720GraphicMode;
 X720GraphicMode x720GraphicMode(int gm);
 
-// Snow of the X-720 (off by default): a CPU access to the VRAM while the
-// MC6847 displays the picture shows the CPU's byte instead of the VRAM's,
-// in a bar on the line being displayed, for one frame. x720SnowBars()
-// copies the bars of the last frame and returns their number.
+// The palettes of the X-720 screens, 4 colors each, in this order
+enum {
+    X720_PALETTE_TEXT,  // text: dark green, green, dark orange, orange
+    X720_PALETTE_MONO,  // 2-color modes: black, green, black, buff
+    X720_PALETTE_SET0,  // green, yellow, blue, red
+    X720_PALETTE_SET1,  // buff, cyan, magenta, orange
+};
+#define X720_COLOR(palette, n) ((uint8_t)(4*(palette) + (n)))
+
+// Color set (0 or 1) of a text cell, from its attribute byte, or of a byte of
+// a graphic mode. CSS1 of port 90h chooses the set; CSS0 lets bit 1 of the
+// attribute, or bit 7 of the graphic byte, change it.
+int x720ColorSet(uint8_t byte);
+// Color set of the border in a graphic mode: that of the last byte of the
+// line (0-191). The right border follows its own line, the left one the line
+// above, the top and the bottom line 191.
+int x720BorderSet(int line);
+
+// Snow of the X-720 (off by default): a CPU access to the VRAM or to the CG
+// ROM while the MC6847 displays the picture shows the CPU's byte instead of
+// its own, in a bar on the line being displayed, for one frame.
+// x720SnowBars() copies the bars of the last frame and returns their number.
+#define X720_SNOW_MAX 4096
+enum { X720_SNOW_BYTE, X720_SNOW_ATTRIBUTE, X720_SNOW_CGROM };
 typedef struct {
     uint8_t line;    // line of the picture, 0-191
     uint8_t column;  // position on the line, 0-31, in 1/32 of its width
     uint8_t value;   // byte the MC6847 got
+    uint8_t kind;    // from 8000h-8FFFh, 9000h-97FFh or the CG ROM
 } X720SnowBar;
 void setX720Snow(int enabled);
 int isX720SnowEnabled(void);
 int x720SnowBars(X720SnowBar *bars, int max);
+// The dots of a bar, from x = 8 * column, as X720_COLOR() values. Returns
+// their number, 8 or 16.
+int x720SnowDots(const X720SnowBar *bar, uint8_t colors[16]);
 
 int LoadState(char *);
 int SaveState(char *);
