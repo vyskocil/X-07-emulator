@@ -649,9 +649,10 @@ void T6834PutKeyInBuf(uint8_t chr){
 	uint16_t start = T6834PeekW(T6834KEYBUFSTART);
 	uint16_t end = T6834PeekW(T6834KEYBUFEND);
 	uint16_t len = (start<=end ? end-start : T6834KEYBUFLEN-start+end);
-	if(len<T6834KEYBUFLEN){
+	// A full ring keeps one free place: start = end means empty
+	if(len<T6834KEYBUFLEN-1){
 		T6834Poke(end++,chr);
-		if(end>T6834KEYBUF+T6834KEYBUFLEN){
+		if(end>=T6834KEYBUF+T6834KEYBUFLEN){
 			end = T6834KEYBUF;
 		}
 		T6834PokeW(T6834KEYBUFEND, end);
@@ -670,7 +671,7 @@ int T6834GetKeyFromBuf(void){
 	int key = -1;
 	if(len>0){
 		key = T6834Peek(start++);
-		if(start>T6834KEYBUF+T6834KEYBUFLEN){
+		if(start>=T6834KEYBUF+T6834KEYBUFLEN){
 			start = T6834KEYBUF;
 		}
 		T6834PokeW(T6834KEYBUFSTART, start);
