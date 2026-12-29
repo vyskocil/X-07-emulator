@@ -27,6 +27,7 @@ add_executable(X07 WIN32
     main.c
     platform.h
     ${X07_ROOT}/Common/EmulC.c
+    ${X07_ROOT}/Common/sd_port.c
     ${X07_ROOT}/Z80/Z80.c
     ${X07_ROOT}/MacOS/X720Fonts.c
 )
@@ -60,6 +61,7 @@ add_custom_command(TARGET X07 POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:X07>/roms
     COMMAND ${CMAKE_COMMAND} -E copy
         ${X07_ROOT}/Roms/X07.bin ${X07_ROOT}/Roms/XP140.bin ${X07_ROOT}/Roms/X720.bin
+        ${X07_ROOT}/Roms/X720SD.bin
         $<TARGET_FILE_DIR:X07>/roms
 )
 # The dump of the X-720 character generator is optional

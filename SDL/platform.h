@@ -27,6 +27,9 @@ enum {
     CMD_MACHINE_OFF,
     CMD_SHOW_X720,
     CMD_SETUP_X720_SNOW,
+    CMD_SETUP_SD_FOLDER,
+    CMD_SETUP_SD_REMOVE,
+    CMD_SETUP_SD_ROM,
 };
 
 // Adds the menu bar to the window. A menu command pushes an SDL event of
@@ -34,6 +37,7 @@ enum {
 void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType);
 
 // Enables or checks the menu items that depend on the emulator state
-void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow);
+void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow,
+                        bool basicExtension, bool sdCard);
 
 #endif

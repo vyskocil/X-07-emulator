@@ -52,6 +52,9 @@ extern "C"
 #define X720_ROMEND (X720_ROMSTART + 0x1000 - 1)
 #define X720_VRAMSTART 0x8000
 #define X720_VRAMEND 0x97FF
+// ROM of the SD card commands (X720SD.bin)
+#define SDCARD_ROMSTART 0x9800
+#define SDCARD_ROMEND 0x9FFF
 #define X720_TEXT_COL 32
 #define X720_TEXT_ROW 16
 
@@ -342,6 +345,15 @@ typedef struct {
     uint8_t kind;    // from 8000h-8FFFh, 9000h-97FFh or the CG ROM
 } X720SnowBar;
 void setX720Snow(int enabled);
+
+// The folder of the host whose .cas files LOAD"SD:NAME", SAVE"SD:NAME" and
+// @DIR use, NULL for no SD card. It can be changed at any time.
+void setSdFolder(const char *path);
+
+// ROM of these commands, wanted by default: setSdRomEnabled() before InitX07(),
+// ReconfigureSdRom() once running adds or removes it and resets the X-07
+void setSdRomEnabled(int enabled);
+void ReconfigureSdRom(int enabled);
 int isX720SnowEnabled(void);
 int x720SnowBars(X720SnowBar *bars, int max);
 // The dots of a bar, from x = 8 * column, as X720_COLOR() values. Returns

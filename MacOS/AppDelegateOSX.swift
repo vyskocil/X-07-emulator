@@ -254,6 +254,17 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
                      action: #selector(toggleX720Snow(_:)), keyEquivalent: "")
             .target = self
 
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "SD card BASIC extension",
+                     action: #selector(toggleBasicExtension(_:)), keyEquivalent: "")
+            .target = self
+        menu.addItem(withTitle: "SD Card Folder…",
+                     action: #selector(chooseSDFolder(_:)), keyEquivalent: "")
+            .target = self
+        menu.addItem(withTitle: "Remove SD Card",
+                     action: #selector(removeSDCard(_:)), keyEquivalent: "")
+            .target = self
+
         let setupItem = NSMenuItem(title: "Setup", action: nil, keyEquivalent: "")
         setupItem.submenu = menu
         // Put the Setup menu right after the Tape menu
@@ -317,6 +328,50 @@ final class AppDelegateOSX: NSObject, NSApplicationDelegate, NSMenuItemValidatio
         emulator.setX720SnowEnabled(!Emul.x720SnowSetting)
     }
 
+    /// Adding or removing the ROM of the SD card commands resets the X-07, so
+    /// ask first
+    @objc func toggleBasicExtension(_ sender: NSMenuItem) {
+        let enable = !Emul.basicExtensionSetting
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = enable ? "Enable the SD card BASIC extension?"
+                                   : "Disable the SD card BASIC extension?"
+        alert.informativeText = "If you click OK, the X-07 will be reset to "
+            + (enable ? "add" : "remove")
+            + " the ROM of LOAD\"SD:NAME\", SAVE\"SD:NAME\" and @DIR. The program in memory will be lost."
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: "Cancel")
+
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self else { return }
+            self.emulator.setBasicExtension(enable)
+        }
+    }
+
+    /// The folder that plays the SD card: LOAD"SD:NAME", SAVE"SD:NAME" and
+    /// @DIR use its .cas files, and nothing else
+    @objc func chooseSDFolder(_ sender: NSMenuItem) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.message = "The X-07 reads the .cas files of this folder with LOAD\"SD:NAME\", writes them with SAVE\"SD:NAME\" and lists them with @DIR."
+        panel.prompt = "Choose"
+        if let folder = Emul.sdFolderSetting {
+            panel.directoryURL = URL(fileURLWithPath: folder, isDirectory: true)
+        }
+
+        panel.beginSheetModal(for: window) { [weak self] result in
+            guard result == .OK, let self, let url = panel.url else { return }
+            self.emulator.setSDFolder(url.path)
+        }
+    }
+
+    @objc func removeSDCard(_ sender: NSMenuItem) {
+        emulator.setSDFolder(nil)
+    }
+
     // MARK: - Helpers
 
     private func presentError(title: String, message: String) {
@@ -339,6 +394,15 @@ extension AppDelegateOSX {
         case #selector(toggleX720Snow(_:)):
             menuItem.state = Emul.x720SnowSetting ? .on : .off
             return Emul.x720InterfaceSetting
+        case #selector(chooseSDFolder(_:)):
+            menuItem.state = Emul.sdFolderSetting != nil ? .on : .off
+            menuItem.toolTip = Emul.sdFolderSetting
+            return Emul.basicExtensionSetting
+        case #selector(removeSDCard(_:)):
+            return Emul.basicExtensionSetting && Emul.sdFolderSetting != nil
+        case #selector(toggleBasicExtension(_:)):
+            menuItem.state = Emul.basicExtensionSetting ? .on : .off
+            return true
         case #selector(toggleRamChip(_:)):
             menuItem.state = Emul.ramChipSetting ? .on : .off
             return true

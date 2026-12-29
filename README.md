@@ -17,7 +17,9 @@ It emulates:
   XM-100 (4 KB of RAM), XM-101 (8 KB of RAM), XP-140 Monitor Card and XP-150
   Function Card (8 KB of ROM and 4 KB of RAM);
 - the X-720 TV interface, in a second window: its text modes and the
-  graphic modes of its MC6847, with the video frame timing.
+  graphic modes of its MC6847, with the video frame timing;
+- an SD card, which the real X-07 does not have: `LOAD"SD:NAME"`,
+  `SAVE"SD:NAME"` and `@DIR` use the `.cas` files of a folder of the computer.
 
 [The Canon X-720 TV interface](Docs/X-720.md) describes its hardware and
 how the NSC800 addresses it: memory map, I/O ports, frame interrupt,
@@ -35,6 +37,10 @@ Copy your own dumps into the `Roms/` folder before building:
 | `X720.bin` | 4 KB | X-720 TV interface ROM, at A000h |
 | `X720CG.bin` | 4 KB | X-720 character generator ROM (optional: without it, the characters 00h-1Fh and the hiragana of the graphic modes are blank) |
 | `XP150.bin` | 8 KB | XP-150 Function Card ROM, at 6000h |
+
+`X720SD.bin` (2 KB, at 9800h) is not a Canon ROM: it was written for the FPGA
+version of the X-720 and adds the SD card commands to the BASIC. The emulator
+works without it.
 
 The iOS app does not take the card ROMs from `Roms/`: copy `XP140.bin` and
 `XP150.bin` into the X-07 iOS folder of the Files app (On My iPhone). Its
@@ -66,7 +72,38 @@ macOS. See [SDL/README.md](SDL/README.md).
   unplug the X-720 TV interface (the X-07 is reset), show the snow that the
   real X-720 makes when a program accesses its video RAM during the display
   (off by default; on iOS, in the side menu). The XP-140 and XP-150 cards
-  are listed when their ROM is in `Roms/`.
+  are listed when their ROM is in `Roms/`. Enable or disable the
+  ROM of the SD card commands (on by default, the X-07 is reset; on iOS, in
+  the side menu), choose the folder of the SD card, or remove the card.
+
+### SD card
+
+| Command | Effect |
+| --- | --- |
+| `LOAD"SD:NAME"` | loads the program `NAME.cas` in place of the one in memory |
+| `SAVE"SD:NAME"` | saves the program in memory as `NAME.cas`; **a file that has this name is replaced without asking** |
+| `@DIR` | lists the programs and their size; a key stops and resumes the list, `BREAK` ends it |
+
+The folder is chosen in the Setup menu, **SD Card Folder…**, and is kept
+between launches. On iOS it is the folder of the app in the Files app, where
+the tapes are. It is read again at each command, without a reset.
+
+The X-07 only reaches the `.cas` files of 1 to 65535 bytes of this folder: not
+its subfolders, nor its hidden files. The name is typed without `.cas`, in upper
+or lower case; its first 26 letters count.
+
+The name of a new file has 1 to 26 letters, without `" * / : < > ? \ |` nor the
+graphic characters of the X-07, and does not start with a point or a space. A
+program is written at the end of `SAVE`: `BREAK` before that leaves the old file
+as it was.
+
+`NE Error`: no such file, or the folder is gone. `IO Error`: no SD card, or the
+file cannot be read or written. `BF Error`: not a `.cas` file. `FC Error`:
+`SAVE` refuses this name, or cannot replace this file. `OM Error`: more than
+32768 bytes to save.
+
+Without the **SD card BASIC extension** of the menu, the X-07 is as it left the
+factory: it does not know these commands.
 
 The PC keyboard is mapped to the X-07 keyboard. Like on the X-07, letters are
 typed upper case by default and lower case with Shift. On macOS the keys of

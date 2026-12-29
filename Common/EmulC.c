@@ -18,6 +18,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #include <pthread.h>
+#include "sd_port.h"
 #include "Z80.h"
 #include "EmulC.h"
 #include "defines.h"
@@ -73,6 +74,31 @@ typedef struct _Tape {
 } Tape;
 static Tape TapeDeck;
 static pthread_mutex_t TapeLock = PTHREAD_MUTEX_INITIALIZER;
+
+// The ROM X720SD.bin (LOAD"SD:NAME", SAVE"SD:NAME", @DIR) is loaded at 9800h.
+// Its ports 9Ch and 9Dh read and write the .cas files of a folder of the host
+// (sd_port.c), which the user can change while the emulation thread uses it.
+static int SdRomWanted = 1;
+static int SdRomLoaded = 0;
+static void applySdConfig(void);
+static pthread_mutex_t SdLock = PTHREAD_MUTEX_INITIALIZER;
+
+static int isSdPort(uint16_t port) {
+    return SdRomLoaded && (port == 0x9C || port == 0x9D);
+}
+
+static void resetSdPort(void) {
+    pthread_mutex_lock(&SdLock);
+    sdPortReset();
+    pthread_mutex_unlock(&SdLock);
+}
+
+// The folder that plays the SD card, NULL for no card
+void setSdFolder(const char *path) {
+    pthread_mutex_lock(&SdLock);
+    sdPortSetFolder(path);
+    pthread_mutex_unlock(&SdLock);
+}
 
 // Minimum free room in the ROM serial ring buffer to deliver a byte
 #define TAPE_RX_MIN_FREE 2
@@ -2276,6 +2302,14 @@ void OutZ80(register uint16_t Port,register uint8_t Value){
     }
 #endif
     
+    // SD card: with or without the X-720
+    if (isSdPort(Port)) {
+        pthread_mutex_lock(&SdLock);
+        sdPortOut((uint8_t)Port, Value);
+        pthread_mutex_unlock(&SdLock);
+        return;
+    }
+
     switch(Port) {
             
         // X-720
@@ -2500,6 +2534,14 @@ uint8_t InZ80(register uint16_t Port){
     uint8_t retval = 0;
     T6834 *p=&X07.T6834;
     
+    // SD card: with or without the X-720
+    if (isSdPort(Port)) {
+        pthread_mutex_lock(&SdLock);
+        retval = sdPortIn((uint8_t)Port);
+        pthread_mutex_unlock(&SdLock);
+        return retval;
+    }
+
     // Without the X-720 interface nothing answers on its ports
     int x720Port = Port >= 0x80 && Port <= 0x9F;
     
@@ -2644,6 +2686,7 @@ uint16_t LoopZ80(register Z80 *R){
         PowerOnRequest = 0;
         CardChangeRequest = 0;
         applyX720Config();
+        applySdConfig();
         applyMemoryConfig();
         (*LcdOffCallback)();
         ResetX07();
@@ -3206,6 +3249,7 @@ int InitX07(const char *path){
     loadX720CGRom(rscPath);
     applyMemoryConfig();
     applyX720Config();
+    applySdConfig();
     
     ResetX07();
     
@@ -3216,6 +3260,7 @@ void ResetX07(void) {
     ResetZ80(&X07.NSC800.Regs);
     // Also clears the divider and phase of the tone generator
     ResetT6834(&X07.T6834);
+    resetSdPort();
     // A tone or the bell that was playing stops with the X-07
     BelEndMs = 0;
     SpeakerFreq = 0;
@@ -3296,6 +3341,19 @@ int isX720Enabled(void) {
 // cleared by the ROM cold start)
 void ReconfigureX07(int useX720) {
     X720Wanted = useX720 ? 1 : 0;
+    ReconfigureRequest = 1;
+    X07.NSC800.isHalted = 0;
+}
+
+// Choose whether the ROM of the SD card commands is there, before InitX07()
+void setSdRomEnabled(int enabled) {
+    SdRomWanted = enabled ? 1 : 0;
+}
+
+// Add or remove the ROM of the SD card commands and reset the X-07, which only
+// looks for the ROMs of its extensions when it starts
+void ReconfigureSdRom(int enabled) {
+    SdRomWanted = enabled ? 1 : 0;
     ReconfigureRequest = 1;
     X07.NSC800.isHalted = 0;
 }
@@ -3401,6 +3459,19 @@ static void applyMemoryConfig(void) {
            RamChip ? "installed" : "removed", Card);
 }
 
+// Load the ROM of the SD card commands when it is wanted, otherwise remove it.
+// The X-07 finds it by itself at 9800h, as the ROM of an extension.
+static void applySdConfig(void) {
+    char pathBuf[512];
+    snprintf(pathBuf, sizeof(pathBuf), "%s/X720SD.bin", rscPath);
+    memset(X07.NSC800.Mem + SDCARD_ROMSTART, 0, SDCARD_ROMEND - SDCARD_ROMSTART + 1);
+    SdRomLoaded = SdRomWanted
+        && !LoadROM(pathBuf, SDCARD_ROMSTART, SDCARD_ROMEND - SDCARD_ROMSTART + 1);
+    if (SdRomLoaded) {
+        printf("Loaded: X720SD.bin at 0x%x\n", SDCARD_ROMSTART);
+    }
+}
+
 // Load the X-720 ROM when the interface is wanted, otherwise remove it so
 // that the X-07 ROM doesn't find its "love" signature at A000h
 static void applyX720Config(void) {
@@ -3442,6 +3513,7 @@ static void PowerOnCPU(void) {
     p->OutF2 &= ~0x01;
     p->SystemCmd = 0;
     p->replyPending = 0;
+    resetSdPort();
 }
     
 void setOutZ80Callback(void (*cb)(word, byte, char*, void *), void *data){

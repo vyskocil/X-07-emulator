@@ -74,7 +74,10 @@ The menus (Windows) and their shortcuts:
   a blank tape to write with `CSAVE` or `SAVE"CASO:name"` (Ctrl+Shift+T),
   rewind it (Ctrl+R, a recorded tape is then played back) or eject it (Ctrl+E).
 - **Setup**: plug or unplug the X-720 TV interface. The X-07 is reset and
-  the choice is saved in `%APPDATA%\bleuazur\X-07\X-07.ini`.
+  the choice is saved in `%APPDATA%\bleuazur\X-07\X-07.ini`. Enable or
+  disable the ROM of the SD card commands (the X-07 is reset), choose the folder
+  of the SD card that `LOAD"SD:NAME"`, `SAVE"SD:NAME"` and `@DIR` use (Ctrl+D),
+  or remove the card (Ctrl+Shift+D); the choice is saved in the same file.
 - **Machine**: ON, OFF and show the X-720 screen again after closing it.
 
 ## Credits

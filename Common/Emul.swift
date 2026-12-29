@@ -101,15 +101,20 @@ final class Emul: NSObject {
         UserDefaults.standard.register(defaults: [Emul.ramChipKey: true,
                                                   Emul.cardKey: X07_CARD_NONE,
                                                   Emul.volumeKey: Float(1),
-                                                  Emul.x720SnowKey: false])
+                                                  Emul.x720SnowKey: false,
+                                                  Emul.basicExtensionKey: true])
         wavePlayer.volume = UserDefaults.standard.float(forKey: Emul.volumeKey)
         setX720Snow(Emul.x720SnowSetting ? 1 : 0)
+        setSdRomEnabled(Emul.basicExtensionSetting ? 1 : 0)
 #if os(iOS)
         // The ROMs of the cards are those copied into the Documents folder
         setCardRomPath(Emul.documentsPath)
+        // LOAD"SD:NAME", SAVE"SD:NAME" and @DIR use the same folder
+        setSdFolder(Emul.documentsPath)
 #else
         UserDefaults.standard.register(defaults: [Emul.x720InterfaceKey: true])
         setX720Enabled(Emul.x720InterfaceSetting ? 1 : 0)
+        setSdFolder(Emul.sdFolderSetting)
 #endif
         // A ROM card whose ROM is gone is no longer in the slot
         if !Emul.isCardAvailable(Emul.cardSetting) {
@@ -181,7 +186,8 @@ final class Emul: NSObject {
     }
 
     /// The ROM files the emulator knows: they are not programs to load
-    static let romFileNames: Set<String> = ["x07.bin", "x720.bin", "x720cg.bin", "xp140.bin", "xp150.bin"]
+    static let romFileNames: Set<String> = ["x07.bin", "x720.bin", "x720cg.bin", "x720sd.bin",
+                                            "xp140.bin", "xp150.bin"]
 
     /// Whether a card can be used: the ROM of a ROM card must be present,
     /// on iOS in the Documents folder
@@ -203,6 +209,24 @@ final class Emul: NSObject {
 #endif
 
 #if !os(iOS)
+    // MARK: - SD card
+
+    /// Preference key, saved in the app's standard defaults
+    static let sdFolderKey = "SDFolder"
+
+    /// The folder whose .cas files LOAD"SD:NAME", SAVE"SD:NAME" and @DIR
+    /// use, nil for no SD card
+    static var sdFolderSetting: String? {
+        UserDefaults.standard.string(forKey: sdFolderKey)
+    }
+
+    /// Chooses the folder of the SD card (nil removes the card) and saves
+    /// the choice: the next command uses it, without a reset
+    func setSDFolder(_ path: String?) {
+        UserDefaults.standard.set(path, forKey: Emul.sdFolderKey)
+        setSdFolder(path)
+    }
+
     // MARK: - X-720 TV interface
 
     /// Preference key, saved in the app's standard defaults
@@ -224,6 +248,24 @@ final class Emul: NSObject {
         ReconfigureX07(enabled ? 1 : 0)
     }
 #endif
+
+    // MARK: - BASIC extension ROM
+
+    /// Preference key of the ROM that adds LOAD, SAVE"SD:NAME" and @DIR, on by
+    /// default
+    static let basicExtensionKey = "BasicExtension"
+
+    /// Whether the user wants the BASIC extension ROM
+    static var basicExtensionSetting: Bool {
+        UserDefaults.standard.bool(forKey: basicExtensionKey)
+    }
+
+    /// Adds or removes the BASIC extension ROM, saves the choice and resets
+    /// the X-07: the ROM cold start clears the program in memory.
+    func setBasicExtension(_ enabled: Bool) {
+        UserDefaults.standard.set(enabled, forKey: Emul.basicExtensionKey)
+        ReconfigureSdRom(enabled ? 1 : 0)
+    }
 
     // MARK: - X-720 snow
 

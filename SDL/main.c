@@ -27,10 +27,13 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     (void)window;
     (void)commandEventType;
 }
-void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow) {
+void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow,
+                        bool basicExtension, bool sdCard) {
     (void)tapeInserted;
     (void)x720Interface;
     (void)x720Snow;
+    (void)basicExtension;
+    (void)sdCard;
 }
 #endif
 
@@ -76,6 +79,8 @@ static char *tapeName = NULL;
 static bool tapeWriting = false;
 static bool x720Setting = true;
 static bool x720SnowSetting = false;    // the snow of the real X-720, off by default
+static bool basicExtension = true;      // the ROM of LOAD, SAVE"SD:NAME" and @DIR
+static char *sdFolder = NULL;           // plays the SD card, NULL for no card
 static char *settingsPath = NULL;
 
 // MARK: - Buzzer
@@ -476,13 +481,19 @@ static void LoadSettings(void) {
     if (!f) {
         return;
     }
-    char line[256];
+    char line[2048];
     while (fgets(line, sizeof(line), f)) {
         int value;
         if (sscanf(line, " X720Interface = %d", &value) == 1) {
             x720Setting = value != 0;
         } else if (sscanf(line, " X720Snow = %d", &value) == 1) {
             x720SnowSetting = value != 0;
+        } else if (sscanf(line, " BasicExtension = %d", &value) == 1) {
+            basicExtension = value != 0;
+        } else if (SDL_strncmp(line, "SDFolder=", 9) == 0) {
+            line[strcspn(line, "\r\n")] = 0;
+            SDL_free(sdFolder);
+            sdFolder = line[9] ? SDL_strdup(line + 9) : NULL;
         }
     }
     fclose(f);
@@ -493,8 +504,11 @@ static void SaveSettings(void) {
     if (!f) {
         return;
     }
-    fprintf(f, "[Setup]\nX720Interface=%d\nX720Snow=%d\n",
-            x720Setting ? 1 : 0, x720SnowSetting ? 1 : 0);
+    fprintf(f, "[Setup]\nX720Interface=%d\nX720Snow=%d\nBasicExtension=%d\n",
+            x720Setting ? 1 : 0, x720SnowSetting ? 1 : 0, basicExtension ? 1 : 0);
+    if (sdFolder) {
+        fprintf(f, "SDFolder=%s\n", sdFolder);
+    }
     fclose(f);
 }
 
@@ -509,7 +523,8 @@ static void UpdateTitleAndMenu(void) {
         SDL_snprintf(title, sizeof(title), "Canon X-07");
     }
     SDL_SetWindowTitle(mainWindow, title);
-    PlatformUpdateMenu(tapeName != NULL, x720Setting, x720SnowSetting);
+    PlatformUpdateMenu(tapeName != NULL, x720Setting, x720SnowSetting, basicExtension,
+                       sdFolder != NULL);
 }
 
 static void SDLCALL DialogCallback(void *userdata, const char * const *files, int filter) {
@@ -625,6 +640,43 @@ static void ToggleX720Snow(void) {
     UpdateTitleAndMenu();
 }
 
+// Adding or removing the ROM of the SD card commands resets the X-07: asks
+// first
+static void ToggleBasicExtension(void) {
+    bool enable = !basicExtension;
+    const SDL_MessageBoxButtonData buttons[] = {
+        { SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "OK" },
+        { SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Cancel" },
+    };
+    char message[256];
+    SDL_snprintf(message, sizeof(message),
+                 "If you click OK, the X-07 will be reset to %s the ROM of LOAD\"SD:NAME\", "
+                 "SAVE\"SD:NAME\" and @DIR. The program in memory will be lost.", enable ? "add" : "remove");
+    const SDL_MessageBoxData data = {
+        SDL_MESSAGEBOX_WARNING, mainWindow,
+        enable ? "Enable the SD card BASIC extension?" : "Disable the SD card BASIC extension?",
+        message, 2, buttons, NULL
+    };
+    int button = 0;
+    if (!SDL_ShowMessageBox(&data, &button) || button != 1) {
+        return;
+    }
+    basicExtension = enable;
+    SaveSettings();
+    ReconfigureSdRom(enable ? 1 : 0);
+    UpdateTitleAndMenu();
+}
+
+// The folder that plays the SD card: LOAD"SD:NAME", SAVE"SD:NAME" and @DIR
+// use its .cas files, and nothing else. NULL removes the card.
+static void ChooseSdFolder(const char *path) {
+    SDL_free(sdFolder);
+    sdFolder = path ? SDL_strdup(path) : NULL;
+    setSdFolder(sdFolder);
+    SaveSettings();
+    UpdateTitleAndMenu();
+}
+
 static void RunCommand(int command) {
     switch (command) {
         case CMD_OPEN:
@@ -677,6 +729,16 @@ static void RunCommand(int command) {
         case CMD_SETUP_X720_SNOW:
             ToggleX720Snow();
             break;
+        case CMD_SETUP_SD_FOLDER:
+            SDL_ShowOpenFolderDialog(DialogCallback, (void *)(intptr_t)CMD_SETUP_SD_FOLDER,
+                                     mainWindow, sdFolder, false);
+            break;
+        case CMD_SETUP_SD_ROM:
+            ToggleBasicExtension();
+            break;
+        case CMD_SETUP_SD_REMOVE:
+            ChooseSdFolder(NULL);
+            break;
         case CMD_MACHINE_ON:
             OnPressed();
             break;
@@ -723,6 +785,9 @@ static void FileChosen(int command, const char *path) {
             break;
         case CMD_SAVE_AS:
             saveCasFile(path);
+            break;
+        case CMD_SETUP_SD_FOLDER:
+            ChooseSdFolder(path);
             break;
         case CMD_DUMP_RAM: {
             FILE *f = fopen(path, "wb");
@@ -808,6 +873,7 @@ static bool HandleShortcut(const SDL_KeyboardEvent *key) {
         case SDLK_T: RunCommand(shift ? CMD_TAPE_INSERT_BLANK : CMD_TAPE_INSERT); return true;
         case SDLK_R: RunCommand(CMD_TAPE_REWIND); return true;
         case SDLK_E: RunCommand(CMD_TAPE_EJECT); return true;
+        case SDLK_D: RunCommand(shift ? CMD_SETUP_SD_REMOVE : CMD_SETUP_SD_FOLDER); return true;
         case SDLK_Q: RunCommand(CMD_QUIT); return true;
         default: return true;   // no X-07 key with Ctrl
     }
@@ -1031,6 +1097,8 @@ int main(int argc, char *argv[]) {
     LoadSettings();
     setX720Enabled(x720Setting ? 1 : 0);
     setX720Snow(x720SnowSetting ? 1 : 0);
+    setSdRomEnabled(basicExtension ? 1 : 0);
+    setSdFolder(sdFolder);
     if (InitX07(romPath)) {
         char message[1200];
         SDL_snprintf(message, sizeof(message), "The X-07 ROM (X07.bin) was not found in:\n%s",

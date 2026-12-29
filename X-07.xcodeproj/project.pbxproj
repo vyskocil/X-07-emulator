@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		02F100000000000000000101 /* sd_port.c in Sources */ = {isa = PBXBuildFile; fileRef = 02F100000000000000000001 /* sd_port.c */; };
+		02F100000000000000000102 /* sd_port.c in Sources */ = {isa = PBXBuildFile; fileRef = 02F100000000000000000001 /* sd_port.c */; };
+		02F100000000000000000103 /* X720SD.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02F100000000000000000003 /* X720SD.bin */; };
+		02F100000000000000000104 /* X720SD.bin in Resources */ = {isa = PBXBuildFile; fileRef = 02F100000000000000000003 /* X720SD.bin */; };
 		02E100000000000000000101 /* X720View.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E100000000000000000001 /* X720View.swift */; };
 		02E100000000000000000102 /* X720Fonts.c in Sources */ = {isa = PBXBuildFile; fileRef = 02E100000000000000000002 /* X720Fonts.c */; };
 		02A100000000000000000003 /* AppDelegateOSX.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02A100000000000000000004 /* AppDelegateOSX.swift */; };
@@ -47,6 +51,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		02F100000000000000000001 /* sd_port.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = sd_port.c; sourceTree = "<group>"; };
+		02F100000000000000000002 /* sd_port.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = sd_port.h; sourceTree = "<group>"; };
+		02F100000000000000000003 /* X720SD.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; name = X720SD.bin; path = ../Roms/X720SD.bin; sourceTree = "<group>"; };
 		02E100000000000000000001 /* X720View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = X720View.swift; sourceTree = "<group>"; };
 		02E100000000000000000002 /* X720Fonts.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = X720Fonts.c; sourceTree = "<group>"; };
 		02A100000000000000000004 /* AppDelegateOSX.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegateOSX.swift; sourceTree = "<group>"; };
@@ -124,6 +131,7 @@
 				F58CEB041307418B00421DDD /* X07.bin */,
 				02348DAD2F19C399003CEF13 /* XP140.bin */,
 				02A7AEF32F26C2C100203941 /* X720.bin */,
+				02F100000000000000000003 /* X720SD.bin */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -155,6 +163,8 @@
 				02C100000000000000000001 /* Emul.swift */,
 				021791F32FDB455800EC9460 /* EmulC.h */,
 				021791F42FDB455800EC9460 /* EmulC.c */,
+				02F100000000000000000002 /* sd_port.h */,
+				02F100000000000000000001 /* sd_port.c */,
 				02C100000000000000000002 /* LcdView.swift */,
 				02C100000000000000000003 /* SquareWavePlayer.swift */,
 				F5D60CD513068BEC0058C9B5 /* Z80 */,
@@ -331,6 +341,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				02A7AEF42F26C2C100203941 /* X720.bin in Resources */,
+				02F100000000000000000103 /* X720SD.bin in Resources */,
 				8D11072B0486CEB800E47090 /* InfoPlist.strings in Resources */,
 				1DDD58160DA1D0A300B32029 /* MainMenu.xib in Resources */,
 				F58CEB061307418B00421DDD /* X07.bin in Resources */,
@@ -351,6 +362,7 @@
 				E5429E781F1BAA2700839A60 /* X07.bin in Resources */,
 				E5429E771F1BAA2500839A60 /* XP150.bin in Resources */,
 				02A7AEF52F26C2C100203941 /* X720.bin in Resources */,
+				02F100000000000000000104 /* X720SD.bin in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -399,6 +411,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				021791F62FDB455800EC9460 /* EmulC.c in Sources */,
+				02F100000000000000000101 /* sd_port.c in Sources */,
 				02C100000000000000000101 /* Emul.swift in Sources */,
 				02C100000000000000000102 /* LcdView.swift in Sources */,
 				02D100000000000000000101 /* ContentView.swift in Sources */,
@@ -425,6 +438,7 @@
 				02E100000000000000000103 /* X720Fonts.c in Sources */,
 				02C100000000000000000203 /* SquareWavePlayer.swift in Sources */,
 				021791F92FDB455800EC9460 /* EmulC.c in Sources */,
+				02F100000000000000000102 /* sd_port.c in Sources */,
 				02C100000000000000000201 /* Emul.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

@@ -57,6 +57,10 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     HMENU setup = CreatePopupMenu();
     AppendMenuW(setup, MF_STRING, CMD_SETUP_X720, L"X-720 interface");
     AppendMenuW(setup, MF_STRING, CMD_SETUP_X720_SNOW, L"X-720 snow");
+    AppendMenuW(setup, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(setup, MF_STRING, CMD_SETUP_SD_ROM, L"SD card BASIC extension");
+    AppendMenuW(setup, MF_STRING, CMD_SETUP_SD_FOLDER, L"SD Card &Folder...\tCtrl+D");
+    AppendMenuW(setup, MF_STRING, CMD_SETUP_SD_REMOVE, L"Remove SD Card\tCtrl+Shift+D");
 
     HMENU machine = CreatePopupMenu();
     AppendMenuW(machine, MF_STRING, CMD_MACHINE_ON, L"&ON / BREAK\tEsc");
@@ -78,7 +82,8 @@ void PlatformInstallMenu(SDL_Window *window, Uint32 commandEventType) {
     SDL_SetWindowSize(window, w, h);
 }
 
-void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow) {
+void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow,
+                        bool basicExtension, bool sdCard) {
     if (!menuBar) {
         return;
     }
@@ -89,6 +94,10 @@ void PlatformUpdateMenu(bool tapeInserted, bool x720Interface, bool x720Snow) {
     EnableMenuItem(menuBar, CMD_SHOW_X720, MF_BYCOMMAND | (x720Interface ? MF_ENABLED : MF_GRAYED));
     CheckMenuItem(menuBar, CMD_SETUP_X720_SNOW, MF_BYCOMMAND | (x720Snow ? MF_CHECKED : MF_UNCHECKED));
     EnableMenuItem(menuBar, CMD_SETUP_X720_SNOW, MF_BYCOMMAND | (x720Interface ? MF_ENABLED : MF_GRAYED));
+    CheckMenuItem(menuBar, CMD_SETUP_SD_ROM, MF_BYCOMMAND | (basicExtension ? MF_CHECKED : MF_UNCHECKED));
+    EnableMenuItem(menuBar, CMD_SETUP_SD_FOLDER, MF_BYCOMMAND | (basicExtension ? MF_ENABLED : MF_GRAYED));
+    CheckMenuItem(menuBar, CMD_SETUP_SD_FOLDER, MF_BYCOMMAND | (sdCard ? MF_CHECKED : MF_UNCHECKED));
+    EnableMenuItem(menuBar, CMD_SETUP_SD_REMOVE, MF_BYCOMMAND | (basicExtension && sdCard ? MF_ENABLED : MF_GRAYED));
 }
 
 // The emulator core sleeps 1 ms every 1000 cycles: Sleep() would wait up to

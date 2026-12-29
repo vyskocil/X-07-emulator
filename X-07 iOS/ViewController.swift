@@ -930,18 +930,11 @@ final class X07SideMenu: UIViewController {
 
         // The snow of the CPU accesses to the VRAM of the X-720, as on the
         // real interface (off by default)
-        let snow = UISwitch()
-        snow.isOn = Emul.x720SnowSetting
-        snow.onTintColor = UIColor(red: 0.45, green: 0.65, blue: 0.85, alpha: 1)
-        snow.addTarget(self, action: #selector(snowChanged(_:)), for: .valueChanged)
-        let snowLabel = UILabel()
-        snowLabel.text = "X-720 TV snow"
-        snowLabel.font = .systemFont(ofSize: 17)
-        snowLabel.textColor = .white
-        let snowRow = UIStackView(arrangedSubviews: [snow, snowLabel])
-        snowRow.axis = .horizontal
-        snowRow.alignment = .center
-        snowRow.spacing = 12
+        let snowRow = switchRow("X-720 TV snow", isOn: Emul.x720SnowSetting,
+                                action: #selector(snowChanged(_:)))
+        // The ROM of LOAD"SD:NAME", SAVE"SD:NAME" and @DIR, on by default
+        let extensionRow = switchRow("SD card BASIC extension", isOn: Emul.basicExtensionSetting,
+                                     action: #selector(extensionChanged(_:)))
 
         var resetConfiguration = configuration
         resetConfiguration.title = "Reset"
@@ -969,8 +962,8 @@ final class X07SideMenu: UIViewController {
         firstColumn.setCustomSpacing(32, after: labels)
         firstColumn.setCustomSpacing(24, after: cardLabel)
 
-        // Second column: the volume and the X-720 settings
-        let secondColumn = UIStackView(arrangedSubviews: [volume, snowRow])
+        // Second column: the volume, the X-720 and the SD card settings
+        let secondColumn = UIStackView(arrangedSubviews: [volume, snowRow, extensionRow])
         secondColumn.axis = .vertical
         secondColumn.alignment = .leading
         secondColumn.spacing = 24
@@ -1003,6 +996,24 @@ final class X07SideMenu: UIViewController {
             stack.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -24),
             content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
         ])
+    }
+
+    /// A switch and its title
+    private func switchRow(_ title: String, isOn: Bool, action: Selector) -> UIStackView {
+        let toggle = UISwitch()
+        toggle.isOn = isOn
+        toggle.onTintColor = UIColor(red: 0.45, green: 0.65, blue: 0.85, alpha: 1)
+        toggle.accessibilityLabel = title
+        toggle.addTarget(self, action: action, for: .valueChanged)
+        let label = UILabel()
+        label.text = title
+        label.font = .systemFont(ofSize: 17)
+        label.textColor = .white
+        let row = UIStackView(arrangedSubviews: [toggle, label])
+        row.axis = .horizontal
+        row.alignment = .center
+        row.spacing = 12
+        return row
     }
 
     private func updateLabels() {
@@ -1047,6 +1058,25 @@ final class X07SideMenu: UIViewController {
 
     @objc private func snowChanged(_ snow: UISwitch) {
         emul?.setX720SnowEnabled(snow.isOn)
+    }
+
+    /// Adding or removing the ROM resets the X-07, so ask first
+    @objc private func extensionChanged(_ toggle: UISwitch) {
+        let enable = toggle.isOn
+        let alert = UIAlertController(
+            title: enable ? "Enable the SD card BASIC extension?"
+                          : "Disable the SD card BASIC extension?",
+            message: "The X-07 is reset to " + (enable ? "add" : "remove")
+                + " the ROM of LOAD\"SD:NAME\", SAVE\"SD:NAME\" and @DIR: the BASIC program in memory is erased.",
+            preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in
+            toggle.setOn(!enable, animated: true)
+        })
+        alert.addAction(UIAlertAction(title: "Reset", style: .destructive) { [weak self] _ in
+            self?.emul?.setBasicExtension(enable)
+            self?.onDone?()
+        })
+        present(alert, animated: true)
     }
 
     /// A short beep at the new volume, when the slider is released
